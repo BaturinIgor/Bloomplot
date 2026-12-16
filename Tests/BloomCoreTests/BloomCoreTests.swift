@@ -144,7 +144,10 @@ final class PlayTests: XCTestCase {
     func testHintFindsWrongSprout() {
         var s = PlayState(p)
         let sol = Set(p.solution)
-        let wrong = (0..<p.cellCount).first { !sol.contains($0) && !s.isLocked($0) }!
+        // A wrong cell that breaks no rule by itself (not next to a given, not in a given's line).
+        let wrong = (0..<p.cellCount).first { c in
+            !sol.contains(c) && !s.isLocked(c) && Rules.violations(p, sprouts: s.sprouts.union([c])).isEmpty
+        }!
         s.toggleSprout(wrong)
         let h = HintEngine.hint(for: s)
         XCTAssertEqual(h, .wrongSprout(cell: wrong))

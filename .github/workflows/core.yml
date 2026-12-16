@@ -23,4 +23,5 @@ jobs:
       - name: Unit tests
         run: swift test -c release
       - name: Level generator bench
+        if: always()
         run: swift run -c release bloomgen bench 1 ${{ inputs.bench_to || '120' }}

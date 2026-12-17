@@ -139,6 +139,16 @@ struct BoardView: View {
             }
         }
         let t = max(5, cell * 0.15)
+        // Post caps where boards turn or meet (not on straight runs), so corners never show a seam.
+        func vSeg(_ col: Int, _ row: Int) -> Bool { row >= 0 && row < n && r[row * n + col] != r[row * n + col + 1] }
+        func hSeg(_ row: Int, _ col: Int) -> Bool { col >= 0 && col < n && r[row * n + col] != r[(row + 1) * n + col] }
+        var posts: [(Int, Int)] = []
+        for row in 0..<(n - 1) { for col in 0..<(n - 1) {
+            let up = vSeg(col, row), down = vSeg(col, row + 1), left = hSeg(row, col), right = hSeg(row, col + 1)
+            let count = [up, down, left, right].filter { $0 }.count
+            if count >= 3 || (count == 2 && !(up && down) && !(left && right)) { posts.append((col + 1, row + 1)) }
+        } }
+        let ps = t * 1.6
         // Keep the board ends along the run's length only (the thickness is drawn much smaller than the art).
         let capH = EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30)
         let capV = EdgeInsets(top: 30, leading: 0, bottom: 30, trailing: 0)
@@ -152,6 +162,10 @@ struct BoardView: View {
                 let len = CGFloat(e.2) * cell + t
                 Art.image("edging_0").resizable(capInsets: capV).frame(width: t, height: len)
                     .offset(x: CGFloat(e.0 + 1) * cell - t / 2, y: CGFloat(e.1) * cell - t / 2)
+            }
+            ForEach(Array(posts.enumerated()), id: \.offset) { _, p in
+                Art.image("edging_post").resizable().frame(width: ps, height: ps)
+                    .offset(x: CGFloat(p.0) * cell - ps / 2, y: CGFloat(p.1) * cell - ps / 2)
             }
         }
         .frame(width: side, height: side, alignment: .topLeading)

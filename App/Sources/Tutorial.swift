@@ -31,7 +31,7 @@ struct TutorialBubble: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(4).minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: width - 56)
+                .frame(width: width - 92)   // clear of the bubble's painted rim (cap insets 48)
             if showButton {
                 PillButton(bg: "btn_green", text: L10n.t(.gotIt), height: 46, width: 160, size: 17) { Sound.play(.click); onNext() }
             }

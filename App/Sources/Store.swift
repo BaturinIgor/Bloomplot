@@ -9,7 +9,7 @@ final class Store: ObservableObject {
 
     struct Pack { let id: String; let coins: Int; let dew: Int; let seeds: Int; let boosters: Int; let icon: String; let fallback: String }
     static let packs: [Pack] = [
-        Pack(id: "starter", coins: 1500, dew: 30, seeds: 3, boosters: 3, icon: "shop_bundle", fallback: "$1.99"),
+        Pack(id: "starter", coins: 1500, dew: 40, seeds: 0, boosters: 3, icon: "shop_bundle", fallback: "$1.99"),
         Pack(id: "coins_s", coins: 600, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_1", fallback: "$0.99"),
         Pack(id: "coins_m", coins: 3500, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_3", fallback: "$4.99"),
         Pack(id: "coins_l", coins: 8000, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_5", fallback: "$9.99"),
@@ -38,9 +38,20 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Contents of a pack. A repeat starter purchase still delivers everything.
+    static func add(_ p: Pack, to d: inout PlayerData) {
+        if p.id == "starter" { d.starterBought = true }
+        d.coins += p.coins; d.dew += p.dew; d.seeds += p.seeds
+        for b in ["hint", "automark", "magic"] { d.boosters[b, default: 0] += p.boosters }
+    }
+
+    /// Called at launch so interrupted / Ask-to-Buy purchases are delivered right away.
+    func start() { if products.isEmpty { Task { await load() } } }
+
     func price(_ id: String) -> String { products[id]?.displayPrice ?? Store.packs.first { $0.id == id }?.fallback ?? "" }
 
     func buy(_ id: String) async {
+        if products[id] == nil { await load() }   // first open was offline: try again
         guard let p = products[id] else { message = L10n.t(.storeUnavailable); return }
         busy = true; defer { busy = false }
         Analytics.log("iap_start", ["id": id])
@@ -61,21 +72,23 @@ final class Store: ObservableObject {
         guard case .verified(let t) = r else { return }
         let id = t.productID.replacingOccurrences(of: Store.prefix, with: "")
         if t.revocationDate == nil, let pack = Store.packs.first(where: { $0.id == id }) {
-            let done = "tx_\(t.id)"
-            if !UserDefaults.standard.bool(forKey: done) {
-                UserDefaults.standard.set(true, forKey: done)
+            let tx = String(t.id)
+            let pr = Progress.shared
+            if pr.d.paidTx[tx] == nil && !UserDefaults.standard.bool(forKey: "tx_\(tx)") {
                 if !(restoring && id != "starter") { grant(pack) }
-                Analytics.log("purchase", ["id": id])
+                pr.d.paidTx[tx] = id
+                UserDefaults.standard.set(true, forKey: "tx_\(tx)")
+                pr.saveNow()   // persist before finishing the transaction
+                let price = products[id]
+                Analytics.log("purchase", ["id": id, "value": NSDecimalNumber(decimal: price?.price ?? 0).doubleValue,
+                                           "currency": price?.priceFormatStyle.currencyCode ?? ""])
             }
         }
         await t.finish()
     }
 
     private func grant(_ p: Pack) {
-        let pr = Progress.shared
-        if p.id == "starter" { if pr.d.starterBought { return }; pr.d.starterBought = true }
-        pr.d.coins += p.coins; pr.d.dew += p.dew; pr.d.seeds += p.seeds
-        for b in ["hint", "automark", "magic"] { pr.d.boosters[b, default: 0] += p.boosters }
+        Store.add(p, to: &Progress.shared.d)
         Sound.play(.coin)
         message = L10n.t(.thanks)
     }
@@ -89,6 +102,7 @@ struct ShopScreen: View {
     let onClose: () -> Void
 
     static let boosterPrices: [(String, Int)] = [("hint", 150), ("automark", 120), ("magic", 250)]
+    static let magicDew = 15
 
     var body: some View {
         Popup(title: L10n.t(.shop), width: 356, onClose: onClose) {
@@ -113,10 +127,16 @@ struct ShopScreen: View {
                 PillButton(bg: "btn_blue", text: "+50", icon: "ic_video", height: 50, width: 150, size: 18, disabled: !ads.canReward("shop_coins")) {
                     ads.showRewarded(place: "shop_coins") { progress.d.coins += 50 }
                 }
-                PillButton(bg: "btn_purple", text: "1", icon: "mystery_seed_closed", height: 50, width: 150, size: 18) {
-                    if progress.d.dew >= 12 { progress.d.dew -= 12; progress.d.seeds += 1; Sound.play(.coin) }
+                // Dew buys the strongest booster. Seeds are never sold (no paid random rewards).
+                PillButton(bg: "btn_purple", text: "×3", icon: "b_magic_can", height: 50, width: 150, size: 18, disabled: progress.d.dew < Self.magicDew) {
+                    if progress.d.dew >= Self.magicDew {
+                        progress.d.dew -= Self.magicDew; progress.d.boosters["magic", default: 0] += 3; Sound.play(.coin)
+                        Analytics.log("spend_dew", ["item": "magic3", "dew": Self.magicDew])
+                    }
                 }
-                .overlay(alignment: .bottom) { HStack(spacing: 2) { Art.image("cur_dew").resizable().scaledToFit().frame(height: 14); Text("12").font(.nunito(11)).foregroundColor(.white) }.offset(y: 10) }
+                .overlay(alignment: .bottom) {
+                    HStack(spacing: 2) { Art.image("cur_dew").resizable().scaledToFit().frame(height: 16); OutlinedText(text: "\(Self.magicDew)", size: 13) }.offset(y: 11)
+                }
             }
             if let m = store.message { InkText(text: m, size: 13).onTapGesture { store.message = nil } }
         }
@@ -168,6 +188,6 @@ struct ShopScreen: View {
         .buttonStyle(Squish())
     }
     private func mini(_ icon: String, _ n: Int) -> some View {
-        VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(11)).foregroundColor(.white) }
+        VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(12)).foregroundColor(.white) }
     }
 }

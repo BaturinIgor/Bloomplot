@@ -27,6 +27,10 @@ struct PlayerData: Codable, Equatable {
     var tutorialDone = false
     var seenIntro = false
     var savedAt: Double = 0
+    /// Purchase journal: StoreKit transaction id -> pack id. Survives iCloud merges so paid items are never lost.
+    var paidTx: [String: String] = [:]
+    /// Levels already won once (replays don't feed the clean streak).
+    var maxWon = 0
 
     init() {}
     // Tolerant decoding: new fields get defaults when an older save is read.
@@ -39,6 +43,7 @@ struct PlayerData: Codable, Equatable {
         bestStreak = v(.bestStreak, 0); dailyDone = v(.dailyDone, []); race = v(.race, nil); raceWins = v(.raceWins, 0)
         sound = v(.sound, true); music = v(.music, true); noAds = v(.noAds, false); starterBought = v(.starterBought, false)
         tutorialDone = v(.tutorialDone, false); seenIntro = v(.seenIntro, false); savedAt = v(.savedAt, 0)
+        paidTx = v(.paidTx, [:]); maxWon = v(.maxWon, max(0, level - 1))
     }
 }
 
@@ -59,24 +64,42 @@ final class Progress: ObservableObject {
             let cloud = NSUbiquitousKeyValueStore.default
             cloud.synchronize()
             if let data = cloud.data(forKey: key), let remote = try? JSONDecoder().decode(PlayerData.self, from: data),
-               Progress.better(remote, than: local) { local = remote }
+               remote != local { local = Progress.merge(local, remote) }
         }
-        if let lv = Launch.int("-level") { local.level = max(local.level, lv); local.tutorialDone = true; local.seenIntro = true }
+        if let lv = Launch.int("-level") { local.level = max(local.level, lv); local.tutorialDone = Launch.value("-screen") != "tutorial"; local.seenIntro = true }
         if Launch.isScreenshot { Progress.screenshotFill(&local) }
         d = local
         NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
                                                object: NSUbiquitousKeyValueStore.default, queue: .main) { [weak self] _ in
             guard let self, let data = NSUbiquitousKeyValueStore.default.data(forKey: self.key),
                   let remote = try? JSONDecoder().decode(PlayerData.self, from: data),
-                  Progress.better(remote, than: self.d) else { return }
-            self.d = remote
+                  remote != self.d else { return }
+            self.d = Progress.merge(self.d, remote)
         }
     }
 
-    /// Cloud wins only when it is clearly further (another device played more).
-    static func better(_ a: PlayerData, than b: PlayerData) -> Bool {
-        if a.level != b.level { return a.level > b.level }
-        return a.stars.values.reduce(0, +) > b.stars.values.reduce(0, +)
+    /// Field-by-field merge of two saves (this device + iCloud). Progress fields take the best of both;
+    /// spendable balances come from the newer save; any purchase only one side knows about is granted on top.
+    static func merge(_ a: PlayerData, _ b: PlayerData) -> PlayerData {
+        let newer = a.savedAt >= b.savedAt ? a : b, older = a.savedAt >= b.savedAt ? b : a
+        var m = newer
+        m.level = max(a.level, b.level)
+        m.maxWon = max(a.maxWon, b.maxWon)
+        m.stars = a.stars.merging(b.stars, uniquingKeysWith: max)
+        m.decor = a.decor.merging(b.decor, uniquingKeysWith: max)
+        m.cards = a.cards.merging(b.cards, uniquingKeysWith: max)
+        m.dailyDone = Array(Set(a.dailyDone).union(b.dailyDone)).sorted().suffix(60).map { $0 }
+        m.bestStreak = max(a.bestStreak, b.bestStreak)
+        m.raceWins = max(a.raceWins, b.raceWins)
+        m.starterBought = a.starterBought || b.starterBought
+        m.noAds = a.noAds || b.noAds
+        m.tutorialDone = a.tutorialDone || b.tutorialDone
+        m.seenIntro = a.seenIntro || b.seenIntro
+        for (tx, pack) in older.paidTx where newer.paidTx[tx] == nil {
+            m.paidTx[tx] = pack
+            if let p = Store.packs.first(where: { $0.id == pack }) { Store.add(p, to: &m) }
+        }
+        return m
     }
 
     private func scheduleSave() {
@@ -104,14 +127,17 @@ final class Progress: ObservableObject {
     /// A finished main-path level. Returns what was granted, for the win screen.
     @discardableResult
     func finish(level: Int, kind: Progression.Kind, stars: Int, mistakes: Int, hints: Int) -> WinReward {
-        let firstTime = level >= d.level
+        let firstTime = level > d.maxWon && level >= d.level
         let prev = d.stars[level] ?? 0
         d.stars[level] = max(prev, stars)
         let newStars = max(0, stars - prev)
         let garden = kind == .boss ? newStars * 2 : newStars
         d.gardenStars += garden
-        // Clean solve (no mistakes, no hints) keeps the streak alive.
-        if mistakes == 0 && hints == 0 { d.streak += 1 } else { d.streak = 0 }
+        // Clean first-time solve (no mistakes, no hints) grows the streak; replays never change it.
+        if firstTime {
+            if mistakes == 0 && hints == 0 { d.streak += 1 } else { d.streak = 0 }
+            d.maxWon = max(d.maxWon, level)
+        }
         d.bestStreak = max(d.bestStreak, d.streak)
         let mult = Streak.multiplier(d.streak)
         let base = Scoring.coins(kind: kind, stars: stars)

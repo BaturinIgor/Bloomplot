@@ -31,11 +31,17 @@ struct IconButton: View {
     var size: CGFloat = 58
     var badge: Int = 0
     var label: String? = nil
+    /// Feature not open yet: grey icon with a lock and the unlock level instead of the label.
+    var lockedUntil: Int? = nil
     let action: () -> Void
     var body: some View {
-        Button { Sound.play(.click); action() } label: {
+        Button { if lockedUntil != nil { Sound.play(.thud); return }; Sound.play(.click); action() } label: {
             VStack(spacing: 0) {
                 Art.image(icon).resizable().scaledToFit().frame(width: size, height: size)
+                    .saturation(lockedUntil == nil ? 1 : 0).opacity(lockedUntil == nil ? 1 : 0.75)
+                    .overlay(alignment: .bottomTrailing) {
+                        if lockedUntil != nil { Art.image("ui_lock").resizable().scaledToFit().frame(width: 24, height: 24).offset(x: 4, y: 2) }
+                    }
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
@@ -45,7 +51,8 @@ struct IconButton: View {
                             }.offset(x: 6, y: -4)
                         }
                     }
-                if let label { OutlinedText(text: label, size: 12).frame(width: size + 18) }
+                if let lv = lockedUntil { OutlinedText(text: L10n.level(lv), size: 12).frame(width: size + 18) }
+                else if let label { OutlinedText(text: label, size: 12).frame(width: size + 18) }
             }
         }
         .buttonStyle(Squish())
@@ -86,9 +93,14 @@ enum Format {
         if v >= 10_000 { return String(format: "%.1fK", Double(v) / 1000) }
         return "\(v)"
     }
+    /// "23 h 59 min" in the game's language (abbreviated units from the system).
     static func duration(_ s: Int) -> String {
-        let h = s / 3600, m = (s % 3600) / 60
-        return h > 0 ? "\(h)h \(m)m" : "\(m)m \(s % 60)s"
+        let f = DateComponentsFormatter()
+        f.unitsStyle = .abbreviated
+        f.allowedUnits = s >= 3600 ? [.hour, .minute] : [.minute, .second]
+        var cal = Calendar(identifier: .gregorian); cal.locale = Locale(identifier: L10n.code)
+        f.calendar = cal
+        return f.string(from: TimeInterval(max(0, s))) ?? ""
     }
 }
 
@@ -106,28 +118,40 @@ struct Popup<Content: View>: View {
     let onClose: () -> Void
     @ViewBuilder let content: () -> Content
     @State private var shown = false
+    @State private var cardH: CGFloat = 0
     var body: some View {
-        ZStack {
-            Color.black.opacity(shown ? 0.45 : 0).ignoresSafeArea().onTapGesture { close() }
-            VStack(spacing: 12) {
-                content()
+        GeometryReader { g in
+            // Never wider than the screen minus 16 pt margins (close button included), never taller than the safe area.
+            let w = min(width, g.size.width - 42)
+            let availH = g.size.height - 40
+            let fit = cardH > 0 ? min(1, availH / cardH) : 1
+            ZStack {
+                Color.black.opacity(shown ? 0.45 : 0).ignoresSafeArea().onTapGesture { close() }
+                VStack(spacing: 12) {
+                    content()
+                }
+                .padding(.top, 46).padding(.bottom, 22).padding(.horizontal, 18)
+                .frame(width: w)
+                .background(Parchment())
+                .overlay(alignment: .top) {
+                    ZStack {
+                        Art.image("ui_ribbon_pink").resizable().frame(width: min(w - 20, 290), height: 62)
+                        OutlinedText(text: title, size: 22).frame(width: min(w - 90, 220)).offset(y: -3)
+                    }.offset(y: -30)
+                }
+                .overlay(alignment: .topTrailing) {
+                    Button { Sound.play(.click); close() } label: {
+                        Art.image("btn_close").resizable().frame(width: 44, height: 44)
+                    }.buttonStyle(Squish()).offset(x: 10, y: -14)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { c in Color.clear.preference(key: PopupHeight.self, value: c.size.height + 44) })
+                .scaleEffect((shown ? 1 : 0.85) * fit).opacity(shown ? 1 : 0)
+                .offset(y: 15)
             }
-            .padding(.top, 46).padding(.bottom, 22).padding(.horizontal, 18)
-            .frame(width: width)
-            .background(Parchment())
-            .overlay(alignment: .top) {
-                ZStack {
-                    Art.image("ui_ribbon_pink").resizable().frame(width: min(width - 20, 290), height: 62)
-                    OutlinedText(text: title, size: 22).frame(width: min(width - 90, 220)).offset(y: -3)
-                }.offset(y: -30)
-            }
-            .overlay(alignment: .topTrailing) {
-                Button { Sound.play(.click); close() } label: {
-                    Art.image("btn_close").resizable().frame(width: 44, height: 44)
-                }.buttonStyle(Squish()).offset(x: 10, y: -14)
-            }
-            .scaleEffect(shown ? 1 : 0.85).opacity(shown ? 1 : 0)
+            .frame(width: g.size.width, height: g.size.height)
         }
+        .onPreferenceChange(PopupHeight.self) { cardH = $0 }
         .onAppear { withAnimation(.spring(response: 0.32, dampingFraction: 0.75)) { shown = true } }
     }
     private func close() {
@@ -184,4 +208,9 @@ struct SunRays: View {
         .onAppear { spin = true }
         .allowsHitTesting(false)
     }
+}
+
+private struct PopupHeight: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }

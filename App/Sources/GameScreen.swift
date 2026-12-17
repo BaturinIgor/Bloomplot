@@ -29,6 +29,9 @@ struct GameScreen: View {
     @StateObject private var model: GameModel
     @EnvironmentObject var progress: Progress
     @State private var outOf: String? = nil
+    @State private var tut: [L10n.Key] = []
+    @State private var showRules = false
+    @State private var showShop = false
 
     init(level: Int, onExit: @escaping () -> Void, onNext: @escaping () -> Void) {
         self.level = level; self.onExit = onExit; self.onNext = onNext
@@ -47,11 +50,25 @@ struct GameScreen: View {
                     Art.frame(border: frameBorder)
                         .frame(width: boardSide + frameBorder * 2, height: boardSide + frameBorder * 2)
                     BoardView(model: model, side: boardSide).environment(\.layoutDirection, .leftToRight)
+                    if tut.first == .tapPlant, let c = tutorialCell {
+                        let cs = boardSide / CGFloat(model.size)
+                        TapHand()
+                            .position(x: (CGFloat(c % model.size) + 0.5) * cs, y: (CGFloat(c / model.size) + 0.5) * cs)
+                            .frame(width: boardSide, height: boardSide)
+                    }
                 }
                 .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 Spacer(minLength: 8)
                 GardenerView(mood: model.mood)
                     .frame(height: min(h * 0.17, 150))
+                    .opacity(model.showWin ? 0 : 1)   // the win screen has its own cheering hedgehog
+                    .overlay(alignment: .bottom) {
+                        if let k = tut.first, !model.showWin {
+                            TutorialBubble(text: L10n.t(k)) { nextTip() }
+                                .frame(width: min(w - 32, 360))
+                                .padding(.bottom, min(h * 0.17, 150) * 0.15)
+                        }
+                    }
                 Spacer(minLength: 6)
                 boosters.padding(.horizontal, 16).padding(.bottom, 8)
             }
@@ -63,14 +80,38 @@ struct GameScreen: View {
                 WinOverlay(model: model, onNext: model.isDaily ? onExit : onNext, onHome: onExit).transition(.opacity)
             }
         }
-        .overlay { if let id = outOf { OutOfBoosterPopup(id: id, onClose: { withAnimation { outOf = nil } }) } }
-        .onAppear { Sound.music(model.kind == .boss || model.isDaily ? "golden" : "merge") }
+        .overlay { if let id = outOf { OutOfBoosterPopup(id: id, onClose: { withAnimation { outOf = nil } },
+                                                          onShop: { withAnimation { outOf = nil; showShop = true } }) } }
+        .overlay { if showShop { ShopScreen(onClose: { withAnimation { showShop = false } }) } }
+        .overlay { if showRules { RulesPopup(onClose: { withAnimation { showRules = false } }) } }
+        .onAppear {
+            Sound.music(model.kind == .boss || model.isDaily ? "golden" : "merge")
+            if !model.isDaily { tut = Tutorial.steps(level: level) }
+            if Launch.value("-sheet") == "rules" { showRules = true }
+        }
+        .onChange(of: model.state.sprouts.count) { _ in
+            // The hand step ends as soon as the first flower is planted.
+            if tut.first == .tapPlant, model.state.sprouts.count > 0 { nextTip() }
+        }
+    }
+
+    /// First unplanted solution cell in the middle rows: where the hand points on level 1.
+    private var tutorialCell: Int? {
+        model.puzzle.solution.sorted { abs($0 / model.size - model.size / 2) < abs($1 / model.size - model.size / 2) }
+            .first { !model.state.isLocked($0) && !model.state.sprouts.contains($0) }
+    }
+
+    private func nextTip() {
+        withAnimation(.easeInOut(duration: 0.25)) { tut.removeFirst() }
+        if tut.isEmpty { Tutorial.finish(level: level) }
     }
 
     private var topBar: some View {
         HStack(spacing: 12) {
             Button { Sound.play(.click); onExit() } label: { Art.image("btn_back").resizable().frame(width: 48, height: 48) }
                 .buttonStyle(Squish()).accessibilityLabel(L10n.back)
+            Button { Sound.play(.click); withAnimation { showRules = true } } label: { Art.image("ic_help").resizable().scaledToFit().frame(width: 40, height: 40) }
+                .buttonStyle(Squish()).accessibilityLabel(L10n.t(.howTo))
             Spacer()
             VStack(spacing: 0) {
                 OutlinedText(text: model.isDaily ? "\(L10n.t(.daily)) #\(DailyPuzzle.number)" : L10n.level(level), size: 26)
@@ -80,7 +121,7 @@ struct GameScreen: View {
                 }
             }
             Spacer()
-            StreakBadge(streak: progress.d.streak).frame(width: 96, alignment: .trailing)
+            StreakBadge(streak: progress.d.streak).frame(width: 100, alignment: .trailing)
         }
         .frame(height: 50)
     }

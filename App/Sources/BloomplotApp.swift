@@ -7,12 +7,14 @@ struct BloomplotApp: App {
         Analytics.start()
         Analytics.setUser("lang", L10n.code)
     }
+    @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(progress)
                 .preferredColorScheme(.light)
                 .environment(\.layoutDirection, L10n.direction)
+                .onChange(of: phase) { p in if p != .active { progress.saveNow() } }
         }
     }
 }
@@ -47,7 +49,7 @@ struct RootView: View {
         }
         .onAppear {
             if let s = Launch.value("-screen"), s != "home" { playing = Launch.int("-level") ?? progress.level }
-            if !Launch.isScreenshot { Ads.shared.start(); GameCenter.start() }
+            if !Launch.isScreenshot { Store.shared.start(); Ads.shared.start(); GameCenter.start() }
         }
     }
 }

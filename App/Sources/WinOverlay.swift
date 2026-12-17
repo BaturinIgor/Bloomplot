@@ -20,20 +20,22 @@ struct WinOverlay: View {
             VStack(spacing: 12) {
                 ZStack {
                     Art.image("win_wreath").resizable().scaledToFit().frame(width: 300)
-                    VStack(spacing: 4) {
-                        HStack(spacing: 8) {
-                            ForEach(0..<3, id: \.self) { i in
-                                Art.image(i < model.stars ? "star_gold" : "star_empty").resizable().scaledToFit()
-                                    .frame(width: i == 1 ? 70 : 56, height: i == 1 ? 70 : 56)
-                                    .scaleEffect(shown > i ? 1 : 0.2).opacity(shown > i ? 1 : 0)
-                                    .offset(y: i == 1 ? -8 : 0)
-                            }
+                    HStack(spacing: 8) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Art.image(i < model.stars ? "star_gold" : "star_empty").resizable().scaledToFit()
+                                .frame(width: i == 1 ? 70 : 56, height: i == 1 ? 70 : 56)
+                                .scaleEffect(shown > i ? 1 : 0.2).opacity(shown > i ? 1 : 0)
+                                .offset(y: i == 1 ? -8 : 0)
                         }
-                        OutlinedText(text: L10n.win, size: 26, color: Color(red: 1, green: 0.93, blue: 0.6))
-                            .frame(width: 250).minimumScaleFactor(0.6)
                     }
+                    .offset(y: -6)
+                    // Title sits on the wreath's ribbon.
+                    InkText(text: L10n.win, size: 22)
+                        .lineLimit(1).minimumScaleFactor(0.55)
+                        .frame(width: 168, height: 30)
+                        .offset(y: 101)
                 }
-                .frame(height: 210)
+                .frame(width: 300, height: 292)
                 // rewards row
                 HStack(spacing: 10) {
                     rewardChip("cur_coin", "+\(r.coins * (doubled ? 2 : 1))")
@@ -116,6 +118,7 @@ struct StreakBadge: View {
 struct OutOfBoosterPopup: View {
     let id: String
     let onClose: () -> Void
+    var onShop: (() -> Void)? = nil
     @EnvironmentObject var progress: Progress
     var body: some View {
         let price = Boosters.price(id)
@@ -130,10 +133,13 @@ struct OutOfBoosterPopup: View {
                 Analytics.log("booster_buy", ["id": id, "via": "coins"])
                 onClose()
             }
-            if id == "hint" && Ads.shared.canReward("free_hint") {
+            if progress.d.coins < price, let onShop {
+                PillButton(bg: "btn_green", text: L10n.t(.getCoins), icon: "cur_coin", height: 52, width: 250, size: 18) { onShop() }
+            }
+            if Ads.shared.canReward("free_\(id)") {
                 PillButton(bg: "btn_purple", text: L10n.t(.free), icon: "ic_video", height: 52, width: 250, size: 18) {
-                    Ads.shared.showRewarded(place: "free_hint") {
-                        progress.d.boosters["hint", default: 0] += 1
+                    Ads.shared.showRewarded(place: "free_\(id)") {
+                        progress.d.boosters[id, default: 0] += 1
                         Analytics.log("booster_buy", ["id": id, "via": "ad"])
                         onClose()
                     }

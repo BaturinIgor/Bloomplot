@@ -2,6 +2,9 @@ import SwiftUI
 import BloomCore
 
 /// Which popup / sheet is open over the garden.
+/// Features open as the player learns the game (not all on day one).
+enum Unlocks { static let race = 8; static let daily = 12 }
+
 enum HomeSheet: Identifiable, Equatable {
     case shop, album, race, settings, seeds, daily, map, restore(String), noStars
     var id: String { "\(self)" }
@@ -35,14 +38,16 @@ struct GardenScreen: View {
                     topBar.padding(.horizontal, 12).padding(.top, 4)
                     HStack(alignment: .top) {
                         VStack(spacing: 10) {
-                            IconButton(icon: "dq_trophy", size: 50, badge: raceBadge, label: L10n.t(.race)) { open(.race) }
+                            IconButton(icon: "dq_trophy", size: 50, badge: progress.level >= Unlocks.race ? raceBadge : 0, label: L10n.t(.race),
+                                       lockedUntil: progress.level >= Unlocks.race ? nil : Unlocks.race) { open(.race) }
                             IconButton(icon: "pack_1", size: 50, badge: progress.d.seeds, label: L10n.t(.seeds)) { open(.seeds) }
                             IconButton(icon: "card_back", size: 50, label: L10n.t(.album)) { open(.album) }
                         }
                         Spacer()
                         VStack(spacing: 10) {
                             IconButton(icon: "ic_shop", size: 50, label: L10n.t(.shop)) { open(.shop) }
-                            IconButton(icon: "ic_daily", size: 50, badge: DailyPuzzle.doneToday ? 0 : 1, label: L10n.t(.daily)) { open(.daily) }
+                            IconButton(icon: "ic_daily", size: 50, badge: DailyPuzzle.doneToday || progress.level < Unlocks.daily ? 0 : 1, label: L10n.t(.daily),
+                                       lockedUntil: progress.level >= Unlocks.daily ? nil : Unlocks.daily) { open(.daily) }
                             IconButton(icon: "ic_settings", size: 46, label: nil) { open(.settings) }
                         }
                     }
@@ -65,6 +70,7 @@ struct GardenScreen: View {
         .onAppear {
             Sound.music("main")
             progress.d.race?.tick()
+            LevelCache.prefetch(progress.level)
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { bob = true }
             if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s) }
         }

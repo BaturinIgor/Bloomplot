@@ -34,7 +34,7 @@ final class GameModel: ObservableObject {
 
     init(level: Int) {
         self.level = level
-        let g = level == DailyPuzzle.levelCode ? DailyPuzzle.puzzle() : Progression.puzzle(level: level)
+        let g = level == DailyPuzzle.levelCode ? DailyPuzzle.puzzle() : LevelCache.get(level)
         puzzle = g.puzzle
         kind = level == DailyPuzzle.levelCode ? .hard : Progression.kind(level)
         geometry = Geometry(g.puzzle)
@@ -84,27 +84,33 @@ final class GameModel: ObservableObject {
     func useBooster(_ id: String) -> Bool {
         let p = Progress.shared
         guard p.boosters(id) > 0 else { return false }
-        p.d.boosters[id, default: 0] -= 1
-        boostersUsed += 1
-        Analytics.log("booster_use", ["id": id, "level": level])
+        guard !state.solved else { return true }
+        // Spend only when the booster actually did something.
+        var worked = true
         switch id {
         case "hint": hint()
-        case "automark": autoMark()
-        case "magic": magic()
-        default: break
+        case "automark": worked = autoMark()
+        case "magic": worked = magic()
+        default: worked = false
         }
+        guard worked else { return true }
+        p.d.boosters[id, default: 0] -= 1
+        // Pebbles only marks what logic already proves, so it never breaks the clean streak.
+        if id != "automark" { boostersUsed += 1 }
+        Analytics.log("booster_use", ["id": id, "level": level])
         return true
     }
 
     /// Magic watering can: plants one correct sprout in the bed that is furthest from done.
-    func magic() {
-        guard !state.solved else { return }
+    @discardableResult
+    func magic() -> Bool {
+        guard !state.solved else { return false }
         let sprouts = state.sprouts
         let missing = puzzle.solution.filter { !sprouts.contains($0) }
         guard let c = missing.min(by: { a, b in
             let ra = geometry.regionCells[puzzle.regions[a]].filter { sprouts.contains($0) }.count
             let rb = geometry.regionCells[puzzle.regions[b]].filter { sprouts.contains($0) }.count
-            return ra < rb }) else { return }
+            return ra < rb }) else { return false }
         // Clear a pebble or wrong mark there first, then plant.
         state.set([c], to: .sprout)
         lastPlanted = c
@@ -118,13 +124,16 @@ final class GameModel: ObservableObject {
             withAnimation(.easeOut(duration: 0.4)) { self?.hintCells = [] }
         }
         afterMove()
+        return true
     }
 
-    func autoMark() {
+    @discardableResult
+    func autoMark() -> Bool {
         let marked = state.autoMark()
-        if marked.isEmpty { setMood(.thinking, for: 1.0); return }
+        if marked.isEmpty { setMood(.thinking, for: 1.0); return false }
         Haptics.soft()
         setMood(.water1, for: 0.4) { self.setMood(.water2, for: 0.5) }
+        return true
     }
 
     func hint() {
@@ -197,7 +206,10 @@ final class GameModel: ObservableObject {
         if state.solved { win() }
     }
 
-    var shareText: String { DailyShare.text(puzzle: puzzle, solution: puzzle.solution, seconds: seconds, mistakes: state.mistakes) }
+    var shareText: String { DailyShare.text(number: dailyNumber, seconds: seconds, stars: stars, hints: state.hintsUsed, mistakes: state.mistakes) }
+    /// The daily is pinned to the day it was opened, so a solve after midnight still counts for that day.
+    let dailyKey = DailyPuzzle.key
+    let dailyNumber = DailyPuzzle.number
 
     private func win() {
         seconds = Int(Date().timeIntervalSince(startedAt))
@@ -221,13 +233,14 @@ final class GameModel: ObservableObject {
         }
         if isDaily {
             let p = Progress.shared
-            if !DailyPuzzle.doneToday {
-                p.d.dailyDone = Array((p.d.dailyDone + [DailyPuzzle.key]).suffix(60))
+            if !p.d.dailyDone.contains(dailyKey) {
+                p.d.dailyDone = Array((p.d.dailyDone + [dailyKey]).suffix(60))
                 p.d.coins += DailyPuzzle.prize.coins; p.d.dew += DailyPuzzle.prize.dew
             }
             reward = WinReward(coins: DailyPuzzle.prize.coins)
             Analytics.log("daily_win", ["seconds": seconds, "stars": stars])
         } else {
+            LevelCache.prefetch(level + 1)
             reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
                                             mistakes: state.mistakes, hints: state.hintsUsed + boostersUsed)
             RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)

@@ -98,7 +98,7 @@ enum Streak {
     static func multiplier(_ s: Int) -> Double { [1.0, 1.0, 1.25, 1.5, 2.0][tier(s)] }
 }
 
-/// «Flower Race»: 24-hour race up 12 steps against four bot gardeners. Each new level won = one step.
+/// «Flower Race»: 24-hour race up 10 steps (matches the painted track) against four bot gardeners. Each new level won = one step.
 struct RaceState: Codable, Equatable {
     var startedAt: Double
     var endsAt: Double
@@ -108,7 +108,7 @@ struct RaceState: Codable, Equatable {
     var place: Int? = nil       // finishing place, 1-based, once the player reaches the top
 
     struct Bot: Codable, Equatable { var name: String; var guest: String; var pace: Double; var steps = 0 }
-    static let goal = 12
+    static let goal = 10
 
     var active: Bool { !claimed && Date().timeIntervalSince1970 < endsAt && place == nil }
 
@@ -116,8 +116,8 @@ struct RaceState: Codable, Equatable {
         var rng = SplitMix64(seed: UInt64(now.timeIntervalSince1970))
         let guests = ["bunny", "fox", "squirrel", "frog", "owl", "duckling", "kitten", "robin"]
         var g = guests; rng.shuffle(&g)
-        // Bots finish in 5–20 hours; one is always fast so the race feels alive.
-        let paces = [5.5, 9.0, 13.0, 19.0].map { $0 + Double(rng.next() % 30) / 10 }
+        // Paced for a casual player: the fastest bot needs ~18 h, the slowest never finishes in a day.
+        let paces = [18.0, 24.0, 32.0, 44.0].map { $0 + Double(rng.next() % 40) / 10 }
         let bots = zip(g.prefix(4), paces).map { Bot(name: $0.0, guest: "guest_\($0.0)", pace: $0.1) }
         let t = now.timeIntervalSince1970
         return RaceState(startedAt: t, endsAt: t + 24 * 3600, bots: bots)
@@ -134,6 +134,9 @@ struct RaceState: Codable, Equatable {
         player = min(RaceState.goal, player + 1)
         if player >= RaceState.goal && place == nil { place = 1 + bots.filter { $0.steps >= RaceState.goal }.count }
     }
+
+    /// Place when time runs out: everyone ranked by steps (ties go to the player).
+    var finalPlace: Int { place ?? (1 + bots.filter { $0.steps > player }.count) }
 
     func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
         switch place { case 1: return (600, 20, 2); case 2: return (350, 10, 1); case 3: return (200, 5, 1); default: return (80, 0, 0) }

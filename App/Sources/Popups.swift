@@ -12,7 +12,7 @@ enum DailyPuzzle {
     }
     static var key: String { let t = today; return "\(t.y)-\(t.m)-\(t.d)" }
     static var doneToday: Bool { Progress.shared.d.dailyDone.contains(key) }
-    static var number: Int { let t = today; return max(1, Daily.number(year: t.y, month: t.m, day: t.d) + 400) }
+    static var number: Int { let t = today; return max(1, Daily.number(year: t.y, month: t.m, day: t.d)) }
     static func puzzle() -> GeneratedPuzzle { let t = today; return Daily.puzzle(year: t.y, month: t.m, day: t.d) }
     static let prize = (coins: 150, dew: 3)
 }
@@ -48,7 +48,7 @@ struct SettingsPopup: View {
     var body: some View {
         Popup(title: L10n.t(.settings), onClose: onClose) {
             if credits {
-                ScrollView { Text(Self.creditsText).font(.system(size: 11)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12)) }
+                ScrollView { Text(Self.creditsText).font(.system(size: 13)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12)) }
                     .frame(height: 300)
                 PillButton(bg: "btn_wood", text: L10n.back, height: 50, width: 180) { credits = false }
             } else {
@@ -182,8 +182,9 @@ struct RacePopup: View {
                     HStack(spacing: 4) { Art.image("label_timer").resizable().scaledToFit().frame(height: 30); InkText(text: Format.duration(Int(r.endsAt - now.timeIntervalSince1970)), size: 16) }
                     PillButton(bg: "btn_green", text: L10n.play, height: 56, width: 200, action: onPlay)
                 } else {
-                    InkText(text: L10n.t(.raceOver), size: 16)
-                    PillButton(bg: "btn_wood", text: L10n.t(.claim), height: 56, width: 200) { claim(5) }
+                    InkText(text: L10n.t(.raceOver) + " " + L10n.place(r.finalPlace), size: 16)
+                    prizeRow(r.prize(place: r.finalPlace))
+                    PillButton(bg: "btn_gold", text: L10n.t(.claim), height: 56, width: 200) { claim(r.finalPlace) }
                 }
             } else {
                 Art.image("dq_trophy").resizable().scaledToFit().frame(height: 110)

@@ -415,7 +415,7 @@ def cmd_certs_revoke_api():
 # no violence/horror/etc., has ads, paid random card packs (loot boxes), no chat/UGC/web.
 AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
             "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber"}
-AGE_YES = {"advertising", "lootBox"}
+AGE_YES = {"advertising"}  # seeds are earned only, never sold → no loot box
 
 def _age_decls():
     out = []

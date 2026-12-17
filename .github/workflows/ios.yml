@@ -97,6 +97,9 @@ jobs:
             NAME=garden0; shot -screen home -level 1 -gstars 3
             NAME=garden6; shot -screen home -level 60 -decor 6 -gstars 40
             NAME=garden12; shot -screen home -level 200 -decor 12
+            NAME=tut;     shot -screen tutorial -level 1
+            NAME=rules;   shot -screen game -level 25 -sheet rules
+            NAME=album_se; shot -screen home -level 30 -sheet album -cards 40
             for SH in shop album race seeds daily settings map; do NAME=sheet_$SH; shot -screen home -level 30 -sheet $SH -cards 12 -seeds 2 -race 1 -decor 3; done
             if [ "$TAG" = "iPhoneSE3rdgeneration" ]; then
               # Every language on the smallest phone: text must fit everywhere.
@@ -104,6 +107,8 @@ jobs:
                 NAME=lang_${LG}_home; shot -screen home -level 1 -lang $LG
                 NAME=lang_${LG}_game; shot -screen game -level 25 -fill 0.5 -lang $LG
                 NAME=lang_${LG}_win;  shot -screen win -level 7 -fill 1 -streak 4 -lang $LG
+                NAME=lang_${LG}_tut;  shot -screen tutorial -level 1 -lang $LG
+                NAME=lang_${LG}_rules; shot -screen game -level 25 -sheet rules -lang $LG
                 for SH in shop race seeds daily settings; do NAME=lang_${LG}_$SH; shot -screen home -level 30 -sheet $SH -seeds 2 -race 1 -decor 3 -lang $LG; done
               done
             fi

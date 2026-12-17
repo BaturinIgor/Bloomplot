@@ -158,8 +158,8 @@ final class DailyTests: XCTestCase {
     func testWeekdayAndNumber() {
         XCTAssertEqual(Daily.weekday(year: 2026, month: 12, day: 16), 3)   // Wednesday
         XCTAssertEqual(Daily.weekday(year: 2027, month: 1, day: 4), 1)     // Monday
-        XCTAssertEqual(Daily.number(year: 2027, month: 1, day: 1), 1)
-        XCTAssertEqual(Daily.number(year: 2027, month: 2, day: 1), 32)
+        XCTAssertEqual(Daily.number(year: 2026, month: 12, day: 1), 1)
+        XCTAssertEqual(Daily.number(year: 2027, month: 1, day: 1), 32)
     }
 
     func testDailyDeterministicAndUnique() {

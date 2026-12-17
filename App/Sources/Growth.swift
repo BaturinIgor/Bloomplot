@@ -48,25 +48,33 @@ enum RatingAsk {
     }
 }
 
-/// Wordle-style text: the board as coloured squares with a flower on every planted cell.
+/// Spoiler-free share: number, time, stars and a row of flowers for a clean solve. Never the board.
 enum DailyShare {
-    static let link = "https://baturinigor.github.io/bloomplot/"
-    private static let squares = ["🟥", "🟧", "🟨", "🟩", "🟦", "🟪", "🟫", "⬜", "🟩", "🟦"]
+    static let link = "https://apps.apple.com/app/bloomplot-garden-logic-puzzle/id\(AppInfo.appStoreId)"
+    static func text(number: Int, seconds: Int, stars: Int, hints: Int, mistakes: Int) -> String {
+        Daily.shareText(number: number, seconds: seconds, stars: stars, hintsUsed: hints, mistakes: mistakes) + "\n" + link
+    }
+}
 
-    static func text(puzzle: Puzzle, solution: [Int], seconds: Int, mistakes: Int) -> String {
-        let n = puzzle.size
-        let flowers = Set(solution)
-        var rows: [String] = []
-        for r in 0..<n {
-            var line = ""
-            for c in 0..<n {
-                let i = r * n + c
-                line += flowers.contains(i) ? "🌸" : squares[puzzle.regions[i] % squares.count]
-            }
-            rows.append(line)
+/// Puzzles are built off the main thread ahead of time (next level while the win screen shows,
+/// current level while the player is on the home screen), so entering a level never freezes.
+enum LevelCache {
+    private static var store: [Int: GeneratedPuzzle] = [:]
+    private static let lock = NSLock()
+    private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .userInitiated)
+
+    static func get(_ level: Int) -> GeneratedPuzzle {
+        lock.lock(); let hit = store.removeValue(forKey: level); lock.unlock()
+        return hit ?? Progression.puzzle(level: level)
+    }
+
+    static func prefetch(_ level: Int) {
+        guard level >= 1 else { return }
+        lock.lock(); let have = store[level] != nil; lock.unlock()
+        guard !have else { return }
+        queue.async {
+            let g = Progression.puzzle(level: level)
+            lock.lock(); store[level] = g; if store.count > 4 { store.removeValue(forKey: store.keys.min()!) }; lock.unlock()
         }
-        let time = String(format: "%d:%02d", seconds / 60, seconds % 60)
-        let clean = mistakes == 0 ? " ✨" : ""
-        return "Bloomplot #\(DailyPuzzle.number)  ⏱ \(time)\(clean)\n" + rows.joined(separator: "\n") + "\n" + link
     }
 }

@@ -80,7 +80,7 @@ public enum Scoring {
 public enum Daily {
     public static let salt: UInt64 = 0xDA11_7000_0001
     /// Day 1 of the daily numbering (for «Bloomplot #123»).
-    public static let epoch = (year: 2027, month: 1, day: 1)
+    public static let epoch = (year: 2026, month: 12, day: 1)
 
     /// weekday: 1 = Monday … 7 = Sunday. Monday is gentle, weekend is big.
     public static func config(weekday: Int) -> GeneratorConfig {

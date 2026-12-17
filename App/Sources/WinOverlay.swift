@@ -68,6 +68,13 @@ struct WinOverlay: View {
                     if r.racePoints > 0 { rewardChip("dq_trophy", "+\(r.racePoints)") }
                 }
                 .opacity(shown >= 3 ? 1 : 0).offset(y: shown >= 3 ? 0 : 12)
+                // Time · mistakes · hints, for players who like to measure themselves.
+                HStack(spacing: 14) {
+                    statChip("label_timer", String(format: "%d:%02d", model.seconds / 60, model.seconds % 60))
+                    statChip("sprout_wilted", "\(model.state.mistakes)")
+                    statChip("b_hint", "\(model.state.hintsUsed)")
+                }
+                .opacity(shown >= 3 ? 0.95 : 0)
                 if r.streak > 0 {
                     HStack(spacing: 6) {
                         StreakBadge(streak: r.streak)
@@ -111,6 +118,13 @@ struct WinOverlay: View {
                 }
             }
             .padding(.horizontal, 16)
+    }
+
+    private func statChip(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 3) {
+            Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22)
+            OutlinedText(text: text, size: 15).fixedSize()
+        }
     }
 
     private func rewardChip(_ icon: String, _ text: String) -> some View {

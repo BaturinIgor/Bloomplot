@@ -1,0 +1,76 @@
+# iOS app build. Run by hand or via API.
+#   mode=compile : simulator build, no signing
+#   mode=screens : simulator build + screenshots on iPhone SE / 17 / 17 Pro Max (artifact "screens")
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "compile | screens"
+        required: true
+        default: screens
+        type: choice
+        options: [compile, screens]
+  push:
+    paths: ["App/**", "Sources/**", ".github/workflows/ios.yml"]
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      BUNDLE_ID: ${{ vars.BUNDLE_ID || 'com.dawnwell.bloomplot' }}
+      MARKETING_VERSION: "1.0.0"
+      DEVELOPMENT_TEAM: ""
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: Tools
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Generate project
+        working-directory: App
+        run: xcodegen generate
+      - name: Build for simulator
+        working-directory: App
+        run: |
+          set -o pipefail
+          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -80
+      - name: Screenshots
+        if: inputs.mode == 'screens' || github.event_name == 'push'
+        working-directory: App
+        run: |
+          APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
+          mkdir -p ../screens
+          xcrun simctl list devicetypes | grep -i iphone | tail -15
+          for DEV in "iPhone SE (3rd generation)" "iPhone 17" "iPhone 17 Pro Max"; do
+            UDID=$(xcrun simctl create "shot" "$DEV" 2>/dev/null) || { echo "no $DEV"; continue; }
+            xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            TAG=$(echo "$DEV" | tr -cd 'A-Za-z0-9')
+            shot() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                     xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 6
+                     xcrun simctl io "$UDID" screenshot "../screens/${TAG}_$NAME.png"; }
+            NAME=home;    shot -screen home -level 1
+            NAME=l1;      shot -screen game -level 1 -fill 0.4
+            NAME=l25;     shot -screen game -level 25 -fill 0.5
+            NAME=l120;    shot -screen game -level 120 -fill 0.3
+            NAME=win;     shot -screen win -level 7 -fill 1
+            xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
+          done
+          ls -la ../screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens/
+          if-no-files-found: ignore

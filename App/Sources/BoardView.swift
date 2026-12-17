@@ -1,0 +1,168 @@
+import SwiftUI
+import BloomCore
+
+/// The garden board: beds, wooden edging between beds, sprouts, pebbles, flowers and glows.
+struct BoardView: View {
+    @ObservedObject var model: GameModel
+    let side: CGFloat
+    @State private var dragCells: [Int] = []
+    @State private var dragStart: Int? = nil
+
+    var cell: CGFloat { side / CGFloat(model.size) }
+
+    var body: some View {
+        let n = model.size
+        ZStack(alignment: .topLeading) {
+            // Beds
+            ForEach(0..<(n * n), id: \.self) { c in
+                Art.image(model.bed(of: c).bed).resizable()
+                    .frame(width: cell, height: cell)
+                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+            }
+            // Thin grid inside beds
+            Path { p in
+                for i in 1..<n {
+                    p.move(to: CGPoint(x: CGFloat(i) * cell, y: 0)); p.addLine(to: CGPoint(x: CGFloat(i) * cell, y: side))
+                    p.move(to: CGPoint(x: 0, y: CGFloat(i) * cell)); p.addLine(to: CGPoint(x: side, y: CGFloat(i) * cell))
+                }
+            }
+            .stroke(Color(red: 0.35, green: 0.22, blue: 0.12).opacity(0.18), lineWidth: 1)
+            // Glows under content
+            ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
+            // Wooden edging between beds
+            edging
+            // Cell content
+            ForEach(0..<(n * n), id: \.self) { c in
+                CellContent(model: model, c: c, cell: cell)
+                    .frame(width: cell, height: cell)
+                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+            }
+        }
+        .frame(width: side, height: side, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .gesture(dragGesture)
+    }
+
+    private func index(at p: CGPoint) -> Int? {
+        let n = model.size
+        let col = Int(p.x / cell), row = Int(p.y / cell)
+        guard col >= 0, col < n, row >= 0, row < n else { return nil }
+        return row * n + col
+    }
+
+    /// Tap = cycle pebble → sprout → empty. Drag from an empty cell = paint pebbles.
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { v in
+                guard let c = index(at: v.location) else { return }
+                if dragStart == nil { dragStart = index(at: v.startLocation) }
+                let moved = hypot(v.translation.width, v.translation.height) > cell * 0.45
+                if moved, let s = dragStart, model.state.marks[s] == .empty || dragCells.contains(s) {
+                    if dragCells.isEmpty { dragCells = [s]; model.pebble([s]) }
+                    if !dragCells.contains(c) { dragCells.append(c); model.pebble([c]) }
+                }
+            }
+            .onEnded { v in
+                if dragCells.isEmpty, let c = index(at: v.location), c == dragStart {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { model.tap(c) }
+                }
+                dragCells = []
+                dragStart = nil
+            }
+    }
+
+    @ViewBuilder private func glow(_ c: Int) -> some View {
+        let color: Color? = {
+            if model.hintCells.contains(c) { return Color(red: 1.0, green: 0.82, blue: 0.3) }
+            if model.conflicts.contains(c) && model.state.marks[c] == .sprout { return Color(red: 0.95, green: 0.35, blue: 0.3) }
+            if model.completedUnits.contains(c) { return Color(red: 0.55, green: 0.9, blue: 0.45) }
+            if model.hintUnits.contains(c) { return Color(red: 1.0, green: 0.92, blue: 0.6) }
+            return nil
+        }()
+        if let color {
+            RoundedRectangle(cornerRadius: cell * 0.18)
+                .fill(RadialGradient(colors: [color.opacity(0.85), color.opacity(0.35)], center: .center, startRadius: 0, endRadius: cell * 0.7))
+                .frame(width: cell * 0.92, height: cell * 0.92)
+                .blur(radius: cell * 0.05)
+                .offset(x: cell * 0.04, y: cell * 0.04)
+                .transition(.opacity)
+        }
+    }
+
+    /// Edging pieces on every edge between two different beds.
+    private var edging: some View {
+        let n = model.size
+        let r = model.puzzle.regions
+        var vertical: [(Int, Int)] = []   // (row, col) edge on the right of cell
+        var horizontal: [(Int, Int)] = [] // edge below cell
+        for row in 0..<n { for col in 0..<n {
+            let c = row * n + col
+            if col < n - 1 && r[c] != r[c + 1] { vertical.append((row, col)) }
+            if row < n - 1 && r[c] != r[c + n] { horizontal.append((row, col)) }
+        } }
+        let t = max(5, cell * 0.15)
+        let len = cell + t * 0.9
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(vertical.enumerated()), id: \.offset) { _, e in
+                Art.image("edging_0").resizable().frame(width: t, height: len)
+                    .offset(x: CGFloat(e.1 + 1) * cell - t / 2, y: CGFloat(e.0) * cell - (len - cell) / 2)
+            }
+            ForEach(Array(horizontal.enumerated()), id: \.offset) { _, e in
+                Art.image("edging_1").resizable().frame(width: len, height: t)
+                    .offset(x: CGFloat(e.1) * cell - (len - cell) / 2, y: CGFloat(e.0 + 1) * cell - t / 2)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct CellContent: View {
+    @ObservedObject var model: GameModel
+    let c: Int
+    let cell: CGFloat
+
+    var body: some View {
+        let mark = model.state.marks[c]
+        let isStone = model.puzzle.stones.contains(c)
+        let isGiven = model.puzzle.givens.contains(c)
+        let bad = model.conflicts.contains(c)
+        ZStack {
+            if isStone {
+                Art.image("t_stone").resizable().scaledToFit().padding(cell * 0.06)
+            } else if model.bloomed.contains(c) {
+                Art.image("flower_\(model.bed(of: c).flower)_bloom").resizable().scaledToFit()
+                    .padding(cell * 0.02).scaleEffect(1.12).offset(y: -cell * 0.08)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else if model.budded.contains(c) {
+                Art.image("flower_\(model.bed(of: c).flower)_bud").resizable().scaledToFit()
+                    .padding(cell * 0.06).offset(y: -cell * 0.04)
+                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+            } else if mark == .sprout {
+                ZStack {
+                    if isGiven {
+                        Art.image("t_golden_sprout").resizable().scaledToFit().padding(cell * 0.1)
+                    } else {
+                        Art.image(bad ? "sprout_wilted" : "sprout").resizable().scaledToFit().padding(cell * 0.1)
+                    }
+                }
+                .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
+            } else if mark == .pebble {
+                Art.image("pebble").resizable().scaledToFit().padding(cell * 0.3)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+        }
+        .modifier(Shake(amount: model.shakeCell == c ? 1 : 0))
+        .animation(.linear(duration: 0.4), value: model.shakeCell == c)
+        .animation(.spring(response: 0.3, dampingFraction: 0.55), value: mark)
+        .animation(.easeInOut(duration: 0.25), value: bad)
+        .allowsHitTesting(false)
+    }
+}
+
+struct Shake: GeometryEffect {
+    var amount: CGFloat
+    var animatableData: CGFloat { get { amount } set { amount = newValue } }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: sin(amount * .pi * 6) * 5, y: 0))
+    }
+}

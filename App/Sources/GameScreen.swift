@@ -1,0 +1,156 @@
+import SwiftUI
+import BloomCore
+
+/// Soft garden backdrop until the zone background art arrives.
+struct GardenBackground: View {
+    var body: some View {
+        LinearGradient(colors: [Color(red: 0.80, green: 0.92, blue: 0.70), Color(red: 0.56, green: 0.78, blue: 0.48)],
+                       startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+    }
+}
+
+struct GameScreen: View {
+    let level: Int
+    let onExit: () -> Void
+    let onNext: () -> Void
+    @StateObject private var model: GameModel
+    @EnvironmentObject var progress: Progress
+
+    init(level: Int, onExit: @escaping () -> Void, onNext: @escaping () -> Void) {
+        self.level = level; self.onExit = onExit; self.onNext = onNext
+        _model = StateObject(wrappedValue: GameModel(level: level))
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let frameBorder = min(w, h) * 0.05
+            let boardSide = min(w - 32 - frameBorder * 2, h * 0.56)
+            VStack(spacing: 0) {
+                topBar.padding(.horizontal, 16).padding(.top, 6)
+                Spacer(minLength: 8)
+                ZStack {
+                    Art.frame(border: frameBorder)
+                        .frame(width: boardSide + frameBorder * 2, height: boardSide + frameBorder * 2)
+                    BoardView(model: model, side: boardSide)
+                }
+                .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
+                Spacer(minLength: 8)
+                GardenerView(mood: model.mood)
+                    .frame(height: min(h * 0.17, 150))
+                Spacer(minLength: 6)
+                boosters.padding(.horizontal, 16).padding(.bottom, 8)
+            }
+            .frame(width: w, height: h)
+        }
+        .background(GardenBackground())
+        .overlay {
+            if model.showWin || Launch.value("-screen") == "win" && model.state.solved {
+                WinOverlay(model: model, onNext: onNext, onHome: onExit).transition(.opacity)
+            }
+        }
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 12) {
+            RoundIcon(image: "b_undo", size: 44, action: onExit).rotationEffect(.degrees(0))
+                .accessibilityLabel("Back")
+            Spacer()
+            VStack(spacing: 0) {
+                OutlinedText(text: "Level \(level)", size: 26)
+                if model.kind != .normal {
+                    OutlinedText(text: model.kind == .boss ? "Big garden" : "Tricky bed", size: 14,
+                                 color: Color(red: 1, green: 0.88, blue: 0.5))
+                }
+            }
+            Spacer()
+            HStack(spacing: 4) {
+                Art.image("cur_coin").resizable().scaledToFit().frame(width: 26, height: 26)
+                OutlinedText(text: "\(progress.coins)", size: 18)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(Capsule().fill(Color.black.opacity(0.18)))
+        }
+        .frame(height: 50)
+    }
+
+    private var boosters: some View {
+        HStack(spacing: 0) {
+            BoosterButton(image: "b_undo", label: "Undo") { model.undo() }
+            Spacer()
+            BoosterButton(image: "b_automark", label: "Pebbles") { model.autoMark() }
+            Spacer()
+            BoosterButton(image: "b_hint", label: "Hint") { model.hint() }
+        }
+        .padding(.horizontal, 12)
+    }
+}
+
+struct RoundIcon: View {
+    let image: String
+    var size: CGFloat = 44
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Art.image(image).resizable().scaledToFit().padding(size * 0.16)
+                .frame(width: size, height: size)
+                .background(Circle().fill(Color.white.opacity(0.75)))
+                .overlay(Circle().stroke(Color(red: 0.45, green: 0.3, blue: 0.15).opacity(0.6), lineWidth: 2))
+        }
+        .buttonStyle(Squish())
+    }
+}
+
+struct BoosterButton: View {
+    let image: String
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Art.image(image).resizable().scaledToFit().padding(10)
+                    .frame(width: 70, height: 70)
+                    .background(Circle().fill(Color(red: 1, green: 0.97, blue: 0.88)))
+                    .overlay(Circle().stroke(Color(red: 0.55, green: 0.36, blue: 0.18), lineWidth: 3))
+                    .shadow(color: .black.opacity(0.2), radius: 3, y: 3)
+                OutlinedText(text: label, size: 14)
+            }
+        }
+        .buttonStyle(Squish())
+    }
+}
+
+struct Squish: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.5), value: configuration.isPressed)
+    }
+}
+
+/// The hedgehog gardener: swaps mood frames, breathes, blinks now and then.
+struct GardenerView: View {
+    let mood: GardenerMood
+    @State private var breathe = false
+    @State private var blinking = false
+
+    var body: some View {
+        let frame = (mood == .idle && blinking) ? GardenerMood.blink : mood
+        Art.image("gardener_\(frame.rawValue)").resizable().scaledToFit()
+            .scaleEffect(x: 1, y: breathe ? 1.025 : 0.985, anchor: .bottom)
+            .id(frame)
+            .transition(.opacity)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathe = true }
+            }
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: UInt64.random(in: 2_500_000_000...4_500_000_000))
+                    blinking = true
+                    try? await Task.sleep(nanoseconds: 140_000_000)
+                    blinking = false
+                }
+            }
+    }
+}

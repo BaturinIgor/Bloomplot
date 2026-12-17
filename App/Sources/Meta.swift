@@ -24,11 +24,30 @@ struct Decor: Identifiable {
         Decor(id: "gazebo",     x: 0.73, y: 0.38, w: 0.32, z: 2,  costs: [7, 10, 14]),
         Decor(id: "fence",      x: 0.74, y: 0.82, w: 0.32, z: 9,  costs: [4, 6, 8]),
     ]
-    static func byId(_ id: String) -> Decor? { all.first { $0.id == id } }
+    /// Japanese garden (opens when the cottage garden is fully golden). Sprites decor_japan_<obj>_<stage>.
+    static let japan: [Decor] = [
+        Decor(id: "japan_lantern",  x: 0.17, y: 0.73, w: 0.20, z: 8, costs: [6, 9, 12]),
+        Decor(id: "japan_bridge",   x: 0.28, y: 0.41, w: 0.40, z: 2, costs: [7, 10, 14]),
+        Decor(id: "japan_koi",      x: 0.27, y: 0.56, w: 0.44, z: 4, costs: [8, 11, 15]),
+        Decor(id: "japan_bonsai",   x: 0.82, y: 0.60, w: 0.24, z: 6, costs: [7, 10, 13]),
+        Decor(id: "japan_teahouse", x: 0.72, y: 0.43, w: 0.44, z: 3, costs: [9, 13, 18]),
+        Decor(id: "japan_bamboo",   x: 0.80, y: 0.75, w: 0.28, z: 9, costs: [6, 9, 12]),
+    ]
+    static func byId(_ id: String) -> Decor? { Garden.all.lazy.flatMap(\.decor).first { $0.id == id } }
     static var totalCost: Int { all.reduce(0) { $0 + $1.costs.reduce(0, +) } }
     /// Coins on top of stars only for the last (golden) stage, 40 per star: the first two passes
     /// through the garden are stars only, so there is no early coin wall (review r2).
     static func coinCost(stars: Int, stage: Int) -> Int { stage >= 2 ? stars * 40 : 0 }
+}
+
+/// Gardens are restored one after another; the next opens when every object of the last one is golden.
+struct Garden {
+    let zone: Zone
+    let decor: [Decor]
+    static let all: [Garden] = [Garden(zone: .cottage, decor: Decor.all), Garden(zone: .japan, decor: Decor.japan)]
+    func done(_ d: [String: Int]) -> Bool { decor.allSatisfy { (d[$0.id] ?? 0) >= 3 } }
+    /// The garden the player is working on now (the last one once everything is golden).
+    static func current(_ d: [String: Int]) -> Garden { all.first { !$0.done(d) } ?? all[all.count - 1] }
 }
 
 enum Rarity: Int, CaseIterable, Codable {

@@ -21,8 +21,10 @@ struct GardenScreen: View {
 
     /// Stage by stage: first every object gets stage 1, then stage 2, then the golden stage 3,
     /// so the garden fills up early and coins are only asked for in the last pass.
+    var garden: Garden { Garden.current(progress.d.decor) }
+
     var nextTask: (Decor, Int)? {
-        for stage in 0..<3 { for o in Decor.all where (progress.d.decor[o.id] ?? 0) == stage { return (o, stage) } }
+        for stage in 0..<3 { for o in garden.decor where (progress.d.decor[o.id] ?? 0) == stage { return (o, stage) } }
         return nil
     }
 
@@ -30,7 +32,8 @@ struct GardenScreen: View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             ZStack {
-                GardenBackground(zone: .cottage, puzzle: false)
+                GardenBackground(zone: garden.zone, puzzle: false)
+                    .id(garden.zone).transition(.opacity)
                 decorLayer(w: w, h: h)
                 // Hedgehog on the lawn
                 GardenerView(mood: .wave).frame(height: min(h * 0.2, 170))
@@ -104,7 +107,7 @@ struct GardenScreen: View {
     }
 
     @ViewBuilder private func decorLayer(w: CGFloat, h: CGFloat) -> some View {
-        ForEach(Decor.all.sorted { $0.z < $1.z }) { o in
+        ForEach(garden.decor.sorted { $0.z < $1.z }) { o in
             let stage = progress.d.decor[o.id] ?? 0
             let isNext = nextTask?.0.id == o.id
             if stage > 0 || isNext {

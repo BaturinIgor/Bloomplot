@@ -20,6 +20,8 @@ def cut(path):
     soft = alpha < 0.999
     lab, _ = ndimage.label(soft)
     border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    # enclosed holes (lattice, broken planks) are keyed too when they hold pure magenta
+    border |= set(np.unique(lab[d < 80])) - {0}
     outside = np.isin(lab, list(border))
     alpha = np.where(outside, alpha, 1.0)
     # un-blend the magenta from edge pixels

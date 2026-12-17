@@ -19,6 +19,9 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-26
@@ -74,3 +77,10 @@ jobs:
           name: screens
           path: screens/
           if-no-files-found: ignore
+      - name: Push screenshots to branch `screens`
+        if: always()
+        run: |
+          cd screens || exit 0
+          git init -q -b screens && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens run ${{ github.run_number }} (${{ github.sha }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:screens

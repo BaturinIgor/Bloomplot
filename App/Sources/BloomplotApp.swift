@@ -8,6 +8,7 @@ struct BloomplotApp: App {
             RootView()
                 .environmentObject(progress)
                 .preferredColorScheme(.light)
+                .environment(\.layoutDirection, L10n.direction)
         }
     }
 }

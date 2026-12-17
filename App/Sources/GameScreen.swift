@@ -45,7 +45,7 @@ struct GameScreen: View {
                 ZStack {
                     Art.frame(border: frameBorder)
                         .frame(width: boardSide + frameBorder * 2, height: boardSide + frameBorder * 2)
-                    BoardView(model: model, side: boardSide)
+                    BoardView(model: model, side: boardSide).environment(\.layoutDirection, .leftToRight)
                 }
                 .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 Spacer(minLength: 8)
@@ -67,12 +67,12 @@ struct GameScreen: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             RoundIcon(image: "b_undo", size: 44, action: onExit).rotationEffect(.degrees(0))
-                .accessibilityLabel("Back")
+                .accessibilityLabel(L10n.back)
             Spacer()
             VStack(spacing: 0) {
-                OutlinedText(text: "Level \(level)", size: 26)
+                OutlinedText(text: L10n.level(level), size: 26)
                 if model.kind != .normal {
-                    OutlinedText(text: model.kind == .boss ? "Big garden" : "Tricky bed", size: 14,
+                    OutlinedText(text: model.kind == .boss ? L10n.boss : L10n.tricky, size: 14,
                                  color: Color(red: 1, green: 0.88, blue: 0.5))
                 }
             }
@@ -89,11 +89,11 @@ struct GameScreen: View {
 
     private var boosters: some View {
         HStack(spacing: 0) {
-            BoosterButton(image: "b_undo", label: "Undo") { model.undo() }
+            BoosterButton(image: "b_undo", label: L10n.undo) { model.undo() }
             Spacer()
-            BoosterButton(image: "b_automark", label: "Pebbles") { model.autoMark() }
+            BoosterButton(image: "b_automark", label: L10n.pebbles) { model.autoMark() }
             Spacer()
-            BoosterButton(image: "b_hint", label: "Hint") { model.hint() }
+            BoosterButton(image: "b_hint", label: L10n.hint) { model.hint() }
         }
         .padding(.horizontal, 12)
     }
@@ -126,7 +126,7 @@ struct BoosterButton: View {
                     .background(Circle().fill(Color(red: 1, green: 0.97, blue: 0.88)))
                     .overlay(Circle().stroke(Color(red: 0.55, green: 0.36, blue: 0.18), lineWidth: 3))
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 3)
-                OutlinedText(text: label, size: 14)
+                OutlinedText(text: label, size: 14).frame(width: 92)
             }
         }
         .buttonStyle(Squish())

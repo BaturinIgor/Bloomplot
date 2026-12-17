@@ -45,6 +45,9 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: ["UIInterfaceOrientationPortrait"]
         CFBundleDisplayName: Bloomplot
+        CFBundleDevelopmentRegion: en
+        CFBundleAllowMixedLocalizations: true
+        CFBundleLocalizations: ["en","ru","de","fr","es","it","pt-BR","nl","pl","tr","uk","sv","ja","ko","zh-Hans","zh-Hant","ar","th","vi","id","hi","ms"]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false

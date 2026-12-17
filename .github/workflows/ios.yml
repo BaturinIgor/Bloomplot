@@ -68,6 +68,14 @@ jobs:
             NAME=l25;     shot -screen game -level 25 -fill 0.5
             NAME=l120;    shot -screen game -level 120 -fill 0.3
             NAME=win;     shot -screen win -level 7 -fill 1
+            if [ "$TAG" = "iPhoneSE3rdgeneration" ]; then
+              # Every language on the smallest phone: text must fit everywhere.
+              for LG in en ru de fr es it pt nl pl tr uk sv ja ko zh-Hans zh-Hant ar th vi id hi ms; do
+                NAME=lang_${LG}_home; shot -screen home -level 1 -lang $LG
+                NAME=lang_${LG}_game; shot -screen game -level 25 -fill 0.5 -lang $LG
+                NAME=lang_${LG}_win;  shot -screen win -level 7 -fill 1 -lang $LG
+              done
+            fi
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           ls -la ../screens

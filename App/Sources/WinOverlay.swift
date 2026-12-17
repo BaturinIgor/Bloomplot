@@ -12,7 +12,7 @@ struct WinOverlay: View {
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea()
             VStack(spacing: 14) {
-                OutlinedText(text: "Garden in bloom!", size: 34, color: Color(red: 1, green: 0.93, blue: 0.6))
+                OutlinedText(text: L10n.win, size: 34, color: Color(red: 1, green: 0.93, blue: 0.6))
                 HStack(spacing: 10) {
                     ForEach(0..<3, id: \.self) { i in
                         Art.image("cur_star").resizable().scaledToFit()
@@ -30,13 +30,13 @@ struct WinOverlay: View {
                 Art.image("gardener_cheer").resizable().scaledToFit().frame(height: 150)
                     .offset(y: petals ? -6 : 6)
                 Button(action: onNext) {
-                    OutlinedText(text: "Next garden", size: 24)
+                    OutlinedText(text: L10n.next, size: 24)
                         .padding(.horizontal, 36).padding(.vertical, 14)
                         .background(Capsule().fill(Color(red: 0.42, green: 0.72, blue: 0.3)))
                         .overlay(Capsule().stroke(Color(red: 0.25, green: 0.45, blue: 0.15), lineWidth: 3))
                 }
                 .buttonStyle(Squish())
-                Button(action: onHome) { OutlinedText(text: "Home", size: 18) }.buttonStyle(Squish())
+                Button(action: onHome) { OutlinedText(text: L10n.home, size: 18) }.buttonStyle(Squish())
             }
             .padding(24)
         }
@@ -63,7 +63,7 @@ struct HomeScreen: View {
             VStack(spacing: 18) {
                 Spacer()
                 OutlinedText(text: "Bloomplot", size: 52, color: Color(red: 1, green: 0.95, blue: 0.75))
-                OutlinedText(text: "Garden Logic Puzzle", size: 18)
+                OutlinedText(text: L10n.tagline, size: 18)
                 Art.image("gardener_wave").resizable().scaledToFit().frame(maxHeight: 280)
                     .offset(y: bob ? -5 : 5)
                 HStack(spacing: 6) {
@@ -71,7 +71,7 @@ struct HomeScreen: View {
                     OutlinedText(text: "\(progress.totalStars)", size: 20)
                 }
                 Button(action: onPlay) {
-                    OutlinedText(text: "Play  ·  Level \(progress.level)", size: 26)
+                    OutlinedText(text: "\(L10n.play)  ·  \(L10n.level(progress.level))", size: 26)
                         .padding(.horizontal, 36).padding(.vertical, 16)
                         .background(Capsule().fill(Color(red: 0.42, green: 0.72, blue: 0.3)))
                         .overlay(Capsule().stroke(Color(red: 0.25, green: 0.45, blue: 0.15), lineWidth: 3))

@@ -167,7 +167,7 @@ struct GardenScreen: View {
                 Analytics.log("star_chest")
             } label: {
                 HStack(spacing: 10) {
-                    Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 46, height: 46)
+                    Art.image("star_chest").resizable().scaledToFit().frame(width: 52, height: 52)
                     VStack(alignment: .leading, spacing: 0) {
                         InkText(text: L10n.t(.starChest), size: 17)
                         InkText(text: L10n.t(.starChestText), size: 12).multilineTextAlignment(.leading)

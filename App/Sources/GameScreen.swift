@@ -200,8 +200,7 @@ struct BoosterButton: View {
                     .overlay(alignment: .topTrailing) {
                         if let count {
                             ZStack {
-                                Circle().fill(count > 0 ? Color(red: 0.42, green: 0.72, blue: 0.3) : Color(red: 0.95, green: 0.7, blue: 0.2)).frame(width: 26, height: 26)
-                                    .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                                Art.image("count_badge").resizable().frame(width: 28, height: 28)
                                 Text(count > 0 ? "\(count)" : "+").font(.nunito(13)).foregroundColor(.white)
                             }.offset(x: 4, y: -2)
                         }

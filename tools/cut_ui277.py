@@ -7,7 +7,7 @@ RAW = sys.argv[1]
 OUT = os.path.join(os.path.dirname(__file__), "..", "App", "Resources", "Sprites")
 # upload order -> sprite name, target height in px (None = keep, capped at 512)
 MAP = {1: ("hud_plaque", 120), 2: ("hud_plus", 128), 3: ("booster_disc", 256), 5: ("reward_chip", 120),
-       6: ("btn_wide_green", 180), 7: ("btn_wide_gold", 180), 8: ("btn_wide_blue", 180), 9: ("btn_wide_purple", 180)}
+       6: ("btn_wide_green", 180), 14: ("count_badge", 96), 15: ("star_chest", 320), 7: ("btn_wide_gold", 180), 8: ("btn_wide_blue", 180), 9: ("btn_wide_purple", 180)}
 
 def cut(path):
     a = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)

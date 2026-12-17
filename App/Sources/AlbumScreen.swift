@@ -12,6 +12,15 @@ struct CardView: View {
                 Art.image(id).resizable().scaledToFill().padding(7).clipped()
                 Art.image(rarity.frame).resizable()
                 Art.image(rarity.leaf).resizable().scaledToFit().frame(width: 22).position(x: 16, y: 16)
+                // Flower name on the frame's ribbon.
+                GeometryReader { g in
+                    Text(L10n.raw(id))
+                        .font(.nunito(max(12, g.size.width * 0.13)))
+                        .foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: g.size.width * 0.66)
+                        .position(x: g.size.width / 2, y: g.size.height * 0.875)
+                }
             } else {
                 Art.image("card_back").resizable().saturation(0.2).opacity(0.75)
             }

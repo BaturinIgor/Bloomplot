@@ -1,0 +1,30 @@
+Bloomplot: audio and font credits
+=================================
+
+MUSIC
+music_main.m4a          "lvl 2 - The Village"      \
+music_event_merge.m4a   "lvl 3 - The Grassland"     |  from "Indie Meditations FREE Music Pack"
+music_golden.m4a        "lvl 1 - The Royal Palace" /   Music by Yanni Ziangos a.k.a. YannZ, CC BY 4.0
+                        https://opengameart.org/content/indie-meditations-free-music-pack
+                        https://creativecommons.org/licenses/by/4.0/
+  (converted to AAC 64 kbps and loudness-normalised; otherwise unchanged)
+
+SOUND EFFECTS
+sfx_win.caf             "Level Up! - piano" by bart, CC BY 3.0
+sfx_dig_reveal.caf      "Level Up! - glassbell" by bart, CC BY 3.0
+                        https://opengameart.org/content/level-up-sound-effects
+                        https://creativecommons.org/licenses/by/3.0/
+sfx_fanfare.caf         "Won!" (orchestral winning jingle) by spuispuin, CC BY 4.0
+                        https://opengameart.org/content/won-orchestral-winning-jingle
+sfx_click, sfx_tick, sfx_fail, sfx_sparkle, sfx_thud, sfx_board_hop
+                        Kenney "Interface Sounds", CC0 - www.kenney.nl
+sfx_card_flip, sfx_pack_open
+                        Kenney "Casino Audio", CC0 - www.kenney.nl
+sfx_coin, sfx_stamp     Kenney "RPG Audio", CC0 - www.kenney.nl
+sfx_merge_pop           "100 CC0 SFX" by rubberduck, CC0
+                        https://opengameart.org/content/100-cc0-sfx
+Changes to SFX: trimmed silence, mono 44.1 kHz, level-normalised.
+
+FONTS
+Nunito Black            Copyright 2014 The Nunito Project Authors, SIL Open Font License 1.1
+Yeseva One              Copyright Cyreal, SIL Open Font License 1.1

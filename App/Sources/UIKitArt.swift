@@ -1,0 +1,187 @@
+import SwiftUI
+
+/// Wide painted button (btn_green, btn_gold, btn_blue …) with an outlined label. Fixed height, text shrinks to fit.
+struct PillButton: View {
+    let bg: String
+    let text: String
+    var icon: String? = nil
+    var height: CGFloat = 60
+    var width: CGFloat? = nil
+    var size: CGFloat = 22
+    var disabled = false
+    let action: () -> Void
+    var body: some View {
+        Button { Sound.play(.click); action() } label: {
+            HStack(spacing: 6) {
+                if let icon { Art.image(icon).resizable().scaledToFit().frame(height: height * 0.5) }
+                OutlinedText(text: text, size: size)
+            }
+            .padding(.horizontal, height * 0.42)
+            .frame(width: width, height: height)
+            .background(Art.image(bg).resizable(capInsets: EdgeInsets(top: 20, leading: 40, bottom: 20, trailing: 40)))
+            .saturation(disabled ? 0 : 1).opacity(disabled ? 0.75 : 1)
+        }
+        .buttonStyle(Squish())
+    }
+}
+
+/// Round icon button on a cream disc, with an optional red badge count.
+struct IconButton: View {
+    let icon: String
+    var size: CGFloat = 58
+    var badge: Int = 0
+    var label: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button { Sound.play(.click); action() } label: {
+            VStack(spacing: 0) {
+                Art.image(icon).resizable().scaledToFit().frame(width: size, height: size)
+                    .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            ZStack {
+                                Art.image("ui_dot").resizable().frame(width: 24, height: 24)
+                                Text("\(min(badge, 99))").font(.nunito(12)).foregroundColor(.white)
+                            }.offset(x: 6, y: -4)
+                        }
+                    }
+                if let label { OutlinedText(text: label, size: 12).frame(width: size + 18) }
+            }
+        }
+        .buttonStyle(Squish())
+    }
+}
+
+/// Currency counter: icon + number on a wooden pill, optional "+" opens the shop.
+struct CurrencyPill: View {
+    let icon: String
+    let value: Int
+    var width: CGFloat = 104
+    var plus: (() -> Void)? = nil
+    var body: some View {
+        HStack(spacing: 2) {
+            Art.image(icon).resizable().scaledToFit().frame(width: 30, height: 30)
+            Spacer(minLength: 0)
+            OutlinedText(text: Format.short(value), size: 17)
+            Spacer(minLength: 0)
+            if let plus {
+                Button { Sound.play(.click); plus() } label: {
+                    Text("+").font(.nunito(18)).foregroundColor(.white)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Color(red: 0.4, green: 0.72, blue: 0.28)))
+                        .overlay(Circle().stroke(Color(red: 0.2, green: 0.4, blue: 0.1), lineWidth: 2))
+                }
+            }
+        }
+        .padding(.leading, 2).padding(.trailing, 4)
+        .frame(width: width, height: 36)
+        .background(Capsule().fill(Color(red: 0.36, green: 0.22, blue: 0.12).opacity(0.78)))
+        .overlay(Capsule().stroke(Color(red: 0.95, green: 0.82, blue: 0.55).opacity(0.8), lineWidth: 2))
+    }
+}
+
+enum Format {
+    static func short(_ v: Int) -> String {
+        if v >= 100_000 { return "\(v / 1000)K" }
+        if v >= 10_000 { return String(format: "%.1fK", Double(v) / 1000) }
+        return "\(v)"
+    }
+    static func duration(_ s: Int) -> String {
+        let h = s / 3600, m = (s % 3600) / 60
+        return h > 0 ? "\(h)h \(m)m" : "\(m)m \(s % 60)s"
+    }
+}
+
+/// Painted parchment panel (9-slice) used by every popup.
+struct Parchment: View {
+    var body: some View {
+        Art.image("panel_square").resizable(capInsets: EdgeInsets(top: 60, leading: 60, bottom: 60, trailing: 60))
+    }
+}
+
+/// Popup chrome: dim, parchment card with ribbon title and a close button. Content gets a fixed width.
+struct Popup<Content: View>: View {
+    let title: String
+    var width: CGFloat = 330
+    let onClose: () -> Void
+    @ViewBuilder let content: () -> Content
+    @State private var shown = false
+    var body: some View {
+        ZStack {
+            Color.black.opacity(shown ? 0.45 : 0).ignoresSafeArea().onTapGesture { close() }
+            VStack(spacing: 12) {
+                content()
+            }
+            .padding(.top, 46).padding(.bottom, 22).padding(.horizontal, 18)
+            .frame(width: width)
+            .background(Parchment())
+            .overlay(alignment: .top) {
+                ZStack {
+                    Art.image("ui_ribbon_pink").resizable().frame(width: min(width - 20, 290), height: 62)
+                    OutlinedText(text: title, size: 22).frame(width: min(width - 90, 220)).offset(y: -3)
+                }.offset(y: -30)
+            }
+            .overlay(alignment: .topTrailing) {
+                Button { Sound.play(.click); close() } label: {
+                    Art.image("btn_close").resizable().frame(width: 44, height: 44)
+                }.buttonStyle(Squish()).offset(x: 10, y: -14)
+            }
+            .scaleEffect(shown ? 1 : 0.85).opacity(shown ? 1 : 0)
+        }
+        .onAppear { withAnimation(.spring(response: 0.32, dampingFraction: 0.75)) { shown = true } }
+    }
+    private func close() {
+        withAnimation(.easeIn(duration: 0.15)) { shown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { onClose() }
+    }
+}
+
+/// Dark text for parchment backgrounds.
+struct InkText: View {
+    let text: String
+    var size: CGFloat = 16
+    var body: some View {
+        Text(text).font(.nunito(size)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
+            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
+    }
+}
+
+/// Floating petals and butterflies (painted sprites) for celebratory moments.
+struct PetalRain: View {
+    var count = 18
+    @State private var go = false
+    var body: some View {
+        GeometryReader { g in
+            ForEach(0..<count, id: \.self) { i in
+                let names = ["fx_petal_pink", "fx_petal_yellow", "fx_petal_white", "fx_petal_lilac", "fx_leaf_1", "fx_leaf_2"]
+                let x = CGFloat((i * 53) % 100) / 100 * g.size.width
+                Art.image(names[i % names.count]).resizable().scaledToFit().frame(width: 22 + CGFloat(i % 3) * 6)
+                    .rotationEffect(.degrees(go ? Double(200 + i * 40) : 0))
+                    .position(x: x + (go ? CGFloat((i % 5) - 2) * 30 : 0), y: go ? g.size.height + 40 : -40 - CGFloat(i * 23))
+                    .animation(.easeIn(duration: 2.4 + Double(i % 5) * 0.35).delay(Double(i) * 0.06), value: go)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { go = true }
+    }
+}
+
+/// Soft sun rays behind a prize (code effect: Gemini glows always bleed pink).
+struct SunRays: View {
+    var color = Color(red: 1, green: 0.93, blue: 0.6)
+    @State private var spin = false
+    var body: some View {
+        ZStack {
+            ForEach(0..<12, id: \.self) { i in
+                Capsule().fill(LinearGradient(colors: [color.opacity(0.55), color.opacity(0)], startPoint: .bottom, endPoint: .top))
+                    .frame(width: 26, height: 150).offset(y: -75).rotationEffect(.degrees(Double(i) * 30))
+            }
+            Circle().fill(RadialGradient(colors: [color.opacity(0.8), color.opacity(0)], center: .center, startRadius: 4, endRadius: 90))
+                .frame(width: 180, height: 180)
+        }
+        .rotationEffect(.degrees(spin ? 360 : 0))
+        .animation(.linear(duration: 16).repeatForever(autoreverses: false), value: spin)
+        .onAppear { spin = true }
+        .allowsHitTesting(false)
+    }
+}

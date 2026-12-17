@@ -1,0 +1,176 @@
+import XCTest
+@testable import BloomCore
+
+final class RulesTests: XCTestCase {
+    func testGeometry() {
+        let g = Geometry(Puzzle(rows: ["AB", "AB"]))
+        XCTAssertEqual(g.rows, [[0, 1], [2, 3]])
+        XCTAssertEqual(g.cols, [[0, 2], [1, 3]])
+        XCTAssertEqual(g.neighbors[0].sorted(), [1, 2, 3])
+    }
+
+    func testViolations() {
+        let q = Puzzle(rows: ["AAA", "BBB", "CCC"])
+        XCTAssertEqual(Rules.violations(q, sprouts: [0, 4]), [0, 4])        // touch diagonally
+        XCTAssertEqual(Rules.violations(q, sprouts: [0, 2]), [0, 2])        // same row
+        XCTAssertTrue(Rules.violations(q, sprouts: [0, 5]).isEmpty)
+    }
+
+    func testCombinations() {
+        var seen: [[Int]] = []
+        forEachCombination(4, 2) { seen.append($0); return false }
+        XCTAssertEqual(seen, [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]])
+    }
+}
+
+final class SolverTests: XCTestCase {
+    func testFindsKnownSolution() {
+        // Beds hand-made around solution (0,0) (1,2) (2,4) (3,1) (4,3).
+        let p = Puzzle(rows: ["ABBBB",
+                              "AACBB",
+                              "AACCE",
+                              "DDDCE",
+                              "DDEEE"])
+        let sols = Solver.solutions(p, limit: 5)
+        XCTAssertFalse(sols.isEmpty)
+        for s in sols { XCTAssertTrue(Rules.isSolution(p, sprouts: Set(s))) }
+    }
+
+    func testTwoPerUnitSolutionGenerator() {
+        var rng = SplitMix64(seed: 7)
+        let cfg = GeneratorConfig(size: 10, perUnit: 2)
+        let sol = Generator.randomSolution(cfg, &rng)
+        XCTAssertNotNil(sol)
+        XCTAssertEqual(sol?.count, 20)
+    }
+}
+
+final class GeneratorTests: XCTestCase {
+    func testDeterministic() {
+        let a = Progression.puzzle(level: 12).puzzle
+        let b = Progression.puzzle(level: 12).puzzle
+        XCTAssertEqual(a, b)
+    }
+
+    func testFirstLevelsAreUniqueAndLogical() {
+        for lv in 1...40 {
+            let g = Progression.puzzle(level: lv)
+            let p = g.puzzle
+            XCTAssertTrue(Rules.isWellFormed(p), "level \(lv) beds")
+            XCTAssertTrue(Solver.isUnique(p), "level \(lv) unique")
+            XCTAssertTrue(Rules.isSolution(p, sprouts: Set(p.solution)), "level \(lv) solution")
+            XCTAssertTrue(g.grade.solvedByLogic, "level \(lv) logic")
+            XCTAssertEqual(p.size, Progression.spec(lv).config.size)
+        }
+    }
+
+    func testLaterSizesAndStones() {
+        for lv in [61, 100, 161, 241, 361] {
+            let g = Progression.puzzle(level: lv)
+            XCTAssertTrue(Solver.isUnique(g.puzzle), "level \(lv)")
+            XCTAssertTrue(g.grade.solvedByLogic, "level \(lv)")
+            for s in g.puzzle.stones { XCTAssertFalse(g.puzzle.solution.contains(s)) }
+        }
+    }
+
+    func testTwoPerRowBoss() {
+        let lv = 200
+        XCTAssertEqual(Progression.spec(lv).config.perUnit, 2)
+        let g = Progression.puzzle(level: lv)
+        XCTAssertEqual(g.puzzle.solution.count, 20)
+        XCTAssertTrue(Solver.isUnique(g.puzzle))
+        XCTAssertTrue(Rules.isWellFormed(g.puzzle))
+    }
+
+    func testLogicSolutionMatchesSolver() {
+        let p = Progression.puzzle(level: 33).puzzle
+        let e = LogicEngine(p)
+        let (grid, _) = e.solve()
+        let sprouts = (0..<p.cellCount).filter { grid[$0] == .sprout }
+        XCTAssertEqual(sprouts, p.solution)
+    }
+}
+
+final class PlayTests: XCTestCase {
+    var p: Puzzle { Progression.puzzle(level: 7).puzzle }
+
+    func testTapCycleAndUndo() {
+        var s = PlayState(p)
+        let c = (0..<p.cellCount).first { !s.isLocked($0) }!
+        XCTAssertEqual(s.tap(c), .pebble)
+        XCTAssertEqual(s.tap(c), .sprout)
+        XCTAssertEqual(s.tap(c), .empty)
+        s.undo()
+        XCTAssertEqual(s.marks[c], .sprout)
+    }
+
+    func testSolveByPlantingSolution() {
+        var s = PlayState(p)
+        for c in p.solution where s.marks[c] != .sprout { s.toggleSprout(c) }
+        XCTAssertTrue(s.solved)
+        XCTAssertEqual(s.mistakes, 0)
+        XCTAssertEqual(Scoring.stars(mistakes: s.mistakes, hintsUsed: s.hintsUsed), 3)
+    }
+
+    func testMistakeCounted() {
+        var s = PlayState(p)
+        let a = p.solution[0]
+        let g = Geometry(p)
+        s.toggleSprout(a)
+        let touching = g.neighbors[a].first { !s.isLocked($0) }!
+        s.toggleSprout(touching)
+        XCTAssertEqual(s.mistakes, 1)
+        XCTAssertFalse(s.conflicts.isEmpty)
+    }
+
+    func testAutoMarkClearsAround() {
+        var s = PlayState(p)
+        let a = p.solution.first { !p.givens.contains($0) }!
+        s.toggleSprout(a)
+        let marked = s.autoMark()
+        XCTAssertFalse(marked.isEmpty)
+        for c in marked { XCTAssertFalse(p.solution.contains(c)) }
+    }
+
+    func testHintsSolveWholeBoard() {
+        for lv in [1, 9, 27, 55, 120] {
+            var s = PlayState(Progression.puzzle(level: lv).puzzle)
+            var guardCount = 0
+            while !s.solved && guardCount < 400 { HintEngine.useHint(on: &s); guardCount += 1 }
+            XCTAssertTrue(s.solved, "level \(lv)")
+        }
+    }
+
+    func testHintFindsWrongSprout() {
+        var s = PlayState(p)
+        let sol = Set(p.solution)
+        // A wrong cell that breaks no rule by itself (not next to a given, not in a given's line).
+        let wrong = (0..<p.cellCount).first { c in
+            !sol.contains(c) && !s.isLocked(c) && Rules.violations(p, sprouts: s.sprouts.union([c])).isEmpty
+        }!
+        s.toggleSprout(wrong)
+        let h = HintEngine.hint(for: s)
+        XCTAssertEqual(h, .wrongSprout(cell: wrong))
+    }
+}
+
+final class DailyTests: XCTestCase {
+    func testWeekdayAndNumber() {
+        XCTAssertEqual(Daily.weekday(year: 2026, month: 12, day: 16), 3)   // Wednesday
+        XCTAssertEqual(Daily.weekday(year: 2027, month: 1, day: 4), 1)     // Monday
+        XCTAssertEqual(Daily.number(year: 2027, month: 1, day: 1), 1)
+        XCTAssertEqual(Daily.number(year: 2027, month: 2, day: 1), 32)
+    }
+
+    func testDailyDeterministicAndUnique() {
+        let a = Daily.puzzle(year: 2027, month: 3, day: 14)
+        let b = Daily.puzzle(year: 2027, month: 3, day: 14)
+        XCTAssertEqual(a.puzzle, b.puzzle)
+        XCTAssertTrue(Solver.isUnique(a.puzzle))
+    }
+
+    func testShareText() {
+        let t = Daily.shareText(number: 42, seconds: 67, stars: 3, hintsUsed: 0, mistakes: 1)
+        XCTAssertTrue(t.hasPrefix("Bloomplot #42 🌼 1:07 ⭐⭐⭐"))
+    }
+}

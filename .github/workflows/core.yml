@@ -1,0 +1,27 @@
+# Core logic tests on Linux (cheap, no Mac runner). Runs on every push and PR.
+name: Core tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      bench_to:
+        description: "Generate levels 1..N and print grades"
+        required: false
+        default: "120"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build -c release
+      - name: Unit tests
+        run: swift test -c release
+      - name: Level generator bench
+        if: always()
+        run: swift run -c release bloomgen bench 1 ${{ inputs.bench_to || '120' }}

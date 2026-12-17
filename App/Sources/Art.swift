@@ -1,0 +1,67 @@
+import SwiftUI
+import UIKit
+
+/// Sprites live as loose PNGs in the "Sprites" folder of the bundle. Cached after first load.
+enum Art {
+    private static var cache: [String: UIImage] = [:]
+
+    static func ui(_ name: String) -> UIImage? {
+        if let i = cache[name] { return i }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Sprites")
+                ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Sprites"),
+              let img = UIImage(contentsOfFile: url.path) else { return nil }
+        cache[name] = img
+        return img
+    }
+
+    static func image(_ name: String) -> Image {
+        if let u = ui(name) { return Image(uiImage: u) }
+        return Image(systemName: "questionmark").renderingMode(.template)
+    }
+
+    /// Wooden board frame as a 9-slice: the 186 px caps are shown at `border` points.
+    static func frame(border: CGFloat) -> Image {
+        guard let src = ui("board_frame"), let cg = src.cgImage else { return Image(systemName: "square") }
+        let scale = 186.0 / max(1, border)
+        let img = UIImage(cgImage: cg, scale: scale, orientation: .up)
+        let cap = 186.0 / scale
+        return Image(uiImage: img).resizable(capInsets: EdgeInsets(top: cap, leading: cap, bottom: cap, trailing: cap), resizingMode: .stretch)
+    }
+}
+
+/// The 10 bed kinds: texture, its flower, and an accent colour for glows and labels.
+struct BedKind {
+    let bed: String
+    let flower: String
+    let accent: Color
+
+    static let all: [BedKind] = [
+        BedKind(bed: "bed_pink", flower: "rose", accent: Color(red: 0.95, green: 0.55, blue: 0.6)),
+        BedKind(bed: "bed_yellow", flower: "sunflower", accent: Color(red: 0.98, green: 0.78, blue: 0.25)),
+        BedKind(bed: "bed_blue", flower: "cornflower", accent: Color(red: 0.4, green: 0.55, blue: 0.95)),
+        BedKind(bed: "bed_mint", flower: "lily", accent: Color(red: 0.5, green: 0.85, blue: 0.6)),
+        BedKind(bed: "bed_lilac", flower: "hyacinth", accent: Color(red: 0.55, green: 0.4, blue: 0.75)),
+        BedKind(bed: "bed_peach", flower: "peony", accent: Color(red: 0.98, green: 0.65, blue: 0.5)),
+        BedKind(bed: "bed_coral", flower: "poppy", accent: Color(red: 0.9, green: 0.35, blue: 0.3)),
+        BedKind(bed: "bed_cream", flower: "daisy", accent: Color(red: 0.98, green: 0.92, blue: 0.75)),
+        BedKind(bed: "bed_lavender", flower: "lavender", accent: Color(red: 0.75, green: 0.65, blue: 0.9)),
+        BedKind(bed: "bed_teal", flower: "hydrangea", accent: Color(red: 0.25, green: 0.7, blue: 0.72)),
+    ]
+}
+
+extension Font {
+    static func nunito(_ size: CGFloat) -> Font { .custom("Nunito-Black", size: size) }
+}
+
+/// Warm text with a soft dark outline, readable on any bed or background.
+struct OutlinedText: View {
+    let text: String
+    var size: CGFloat = 20
+    var color: Color = .white
+    var body: some View {
+        Text(text).font(.nunito(size)).foregroundColor(color)
+            .shadow(color: Color(red: 0.3, green: 0.18, blue: 0.08).opacity(0.85), radius: 0, x: 0, y: 2)
+            .shadow(color: Color(red: 0.3, green: 0.18, blue: 0.08).opacity(0.5), radius: 2)
+            .lineLimit(1).minimumScaleFactor(0.6)
+    }
+}

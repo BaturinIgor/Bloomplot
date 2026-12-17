@@ -1,0 +1,173 @@
+import StoreKit
+import SwiftUI
+
+/// StoreKit 2. Product ids are created in App Store Connect from tools/ci/store_catalog.json.
+@MainActor
+final class Store: ObservableObject {
+    static let shared = Store()
+    static let prefix = "com.dawnwell.bloomplot."
+
+    struct Pack { let id: String; let coins: Int; let dew: Int; let seeds: Int; let boosters: Int; let icon: String; let fallback: String }
+    static let packs: [Pack] = [
+        Pack(id: "starter", coins: 1500, dew: 30, seeds: 3, boosters: 3, icon: "shop_bundle", fallback: "$1.99"),
+        Pack(id: "coins_s", coins: 600, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_1", fallback: "$0.99"),
+        Pack(id: "coins_m", coins: 3500, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_3", fallback: "$4.99"),
+        Pack(id: "coins_l", coins: 8000, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_5", fallback: "$9.99"),
+        Pack(id: "dew_s", coins: 0, dew: 40, seeds: 0, boosters: 0, icon: "shop_dew_1", fallback: "$1.99"),
+        Pack(id: "dew_m", coins: 0, dew: 120, seeds: 0, boosters: 0, icon: "shop_dew_3", fallback: "$4.99"),
+        Pack(id: "dew_l", coins: 0, dew: 600, seeds: 0, boosters: 0, icon: "shop_dew_5", fallback: "$19.99"),
+    ]
+
+    @Published private(set) var products: [String: Product] = [:]
+    @Published var busy = false
+    @Published var message: String? = nil
+    private var updates: Task<Void, Never>?
+
+    private init() {
+        updates = Task { [weak self] in
+            for await r in StoreKit.Transaction.updates { await self?.handle(r) }
+        }
+        Task { await load() }
+    }
+
+    func load() async {
+        guard !Launch.isScreenshot else { return }
+        let ids = Store.packs.map { Store.prefix + $0.id }
+        if let ps = try? await Product.products(for: ids) {
+            products = Dictionary(uniqueKeysWithValues: ps.map { ($0.id.replacingOccurrences(of: Store.prefix, with: ""), $0) })
+        }
+    }
+
+    func price(_ id: String) -> String { products[id]?.displayPrice ?? Store.packs.first { $0.id == id }?.fallback ?? "" }
+
+    func buy(_ id: String) async {
+        guard let p = products[id] else { message = L10n.t(.storeUnavailable); return }
+        busy = true; defer { busy = false }
+        Analytics.log("iap_start", ["id": id])
+        do {
+            let r = try await p.purchase()
+            if case .success(let v) = r { await handle(v) }
+        } catch { message = L10n.t(.storeUnavailable) }
+    }
+
+    func restore() async {
+        busy = true; defer { busy = false }
+        try? await AppStore.sync()
+        for await r in StoreKit.Transaction.currentEntitlements { await handle(r, restoring: true) }
+        message = L10n.t(.restored)
+    }
+
+    private func handle(_ r: VerificationResult<StoreKit.Transaction>, restoring: Bool = false) async {
+        guard case .verified(let t) = r else { return }
+        let id = t.productID.replacingOccurrences(of: Store.prefix, with: "")
+        if t.revocationDate == nil, let pack = Store.packs.first(where: { $0.id == id }) {
+            let done = "tx_\(t.id)"
+            if !UserDefaults.standard.bool(forKey: done) {
+                UserDefaults.standard.set(true, forKey: done)
+                if !(restoring && id != "starter") { grant(pack) }
+                Analytics.log("purchase", ["id": id])
+            }
+        }
+        await t.finish()
+    }
+
+    private func grant(_ p: Pack) {
+        let pr = Progress.shared
+        if p.id == "starter" { if pr.d.starterBought { return }; pr.d.starterBought = true }
+        pr.d.coins += p.coins; pr.d.dew += p.dew; pr.d.seeds += p.seeds
+        for b in ["hint", "automark", "magic"] { pr.d.boosters[b, default: 0] += p.boosters }
+        Sound.play(.coin)
+        message = L10n.t(.thanks)
+    }
+}
+
+/// Shop: one page, no scrolling. Starter bundle, boosters for coins, coin and dew packs, free ad coins.
+struct ShopScreen: View {
+    @EnvironmentObject var progress: Progress
+    @ObservedObject var store = Store.shared
+    @ObservedObject var ads = Ads.shared
+    let onClose: () -> Void
+
+    static let boosterPrices: [(String, Int)] = [("hint", 150), ("automark", 120), ("magic", 250)]
+
+    var body: some View {
+        Popup(title: L10n.t(.shop), width: 356, onClose: onClose) {
+            if !progress.d.starterBought {
+                packRow(Store.packs[0], big: true)
+            }
+            HStack(spacing: 8) {
+                ForEach(Self.boosterPrices, id: \.0) { b in
+                    VStack(spacing: 2) {
+                        Art.image(Boosters.icon(b.0)).resizable().scaledToFit().frame(width: 52, height: 52)
+                            .overlay(alignment: .bottomTrailing) { OutlinedText(text: "×3", size: 14) }
+                        Button { buyBooster(b.0, b.1) } label: {
+                            HStack(spacing: 2) { Art.image("cur_coin").resizable().frame(width: 18, height: 18); OutlinedText(text: "\(b.1 * 3)", size: 14) }
+                                .frame(width: 90, height: 34).background(Art.image(progress.d.coins >= b.1 * 3 ? "btn_green" : "btn_grey").resizable())
+                        }.buttonStyle(Squish())
+                    }
+                }
+            }
+            HStack(spacing: 8) { ForEach(Store.packs[1...3], id: \.id) { packTile($0) } }
+            HStack(spacing: 8) { ForEach(Store.packs[4...6], id: \.id) { packTile($0) } }
+            HStack(spacing: 10) {
+                PillButton(bg: "btn_blue", text: "+50", icon: "ic_video", height: 50, width: 150, size: 18, disabled: !ads.canReward("shop_coins")) {
+                    ads.showRewarded(place: "shop_coins") { progress.d.coins += 50 }
+                }
+                PillButton(bg: "btn_purple", text: "1", icon: "mystery_seed_closed", height: 50, width: 150, size: 18) {
+                    if progress.d.dew >= 12 { progress.d.dew -= 12; progress.d.seeds += 1; Sound.play(.coin) }
+                }
+                .overlay(alignment: .bottom) { HStack(spacing: 2) { Art.image("cur_dew").resizable().scaledToFit().frame(height: 14); Text("12").font(.nunito(11)).foregroundColor(.white) }.offset(y: 10) }
+            }
+            if let m = store.message { InkText(text: m, size: 13).onTapGesture { store.message = nil } }
+        }
+        .overlay { if store.busy { ProgressView().scaleEffect(1.4) } }
+    }
+
+    private func buyBooster(_ id: String, _ price: Int) {
+        guard progress.d.coins >= price * 3 else { Sound.play(.fail); return }
+        progress.d.coins -= price * 3
+        progress.d.boosters[id, default: 0] += 3
+        Sound.play(.coin)
+        Analytics.log("booster_buy", ["id": id])
+    }
+
+    private func packTile(_ p: Store.Pack) -> some View {
+        Button { Task { await store.buy(p.id) } } label: {
+            VStack(spacing: 0) {
+                Art.image(p.icon).resizable().scaledToFit().frame(width: 66, height: 56)
+                HStack(spacing: 2) {
+                    Art.image(p.coins > 0 ? "cur_coin" : "cur_dew").resizable().scaledToFit().frame(width: 16, height: 16)
+                    InkText(text: Format.short(max(p.coins, p.dew)), size: 15)
+                }
+                OutlinedText(text: store.price(p.id), size: 14)
+                    .frame(width: 88, height: 30).background(Art.image("btn_gold").resizable())
+            }
+            .frame(width: 100, height: 120)
+            .background(Art.image("btn_cream").resizable(capInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)))
+        }
+        .buttonStyle(Squish())
+    }
+
+    private func packRow(_ p: Store.Pack, big: Bool) -> some View {
+        Button { Task { await store.buy(p.id) } } label: {
+            HStack(spacing: 8) {
+                Art.image(p.icon).resizable().scaledToFit().frame(width: 84, height: 74)
+                VStack(alignment: .leading, spacing: 2) {
+                    OutlinedText(text: L10n.t(.starter), size: 18, color: Color(red: 1, green: 0.92, blue: 0.55))
+                    HStack(spacing: 6) {
+                        mini("cur_coin", p.coins); mini("cur_dew", p.dew); mini("mystery_seed_closed", p.seeds); mini("b_hint", p.boosters)
+                    }
+                }
+                Spacer(minLength: 0)
+                OutlinedText(text: store.price(p.id), size: 16).frame(width: 72, height: 40).background(Art.image("btn_green").resizable())
+            }
+            .padding(8).frame(width: 316)
+            .background(Art.image("tile_gold").resizable(capInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)))
+            .overlay(alignment: .topLeading) { Art.image("ui_ribbon_sale").resizable().frame(width: 46, height: 46).offset(x: -10, y: -12) }
+        }
+        .buttonStyle(Squish())
+    }
+    private func mini(_ icon: String, _ n: Int) -> some View {
+        VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(11)).foregroundColor(.white) }
+    }
+}

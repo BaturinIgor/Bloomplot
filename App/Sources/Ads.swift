@@ -1,0 +1,107 @@
+import SwiftUI
+import UIKit
+#if canImport(GoogleMobileAds)
+import GoogleMobileAds
+#endif
+#if canImport(UserMessagingPlatform)
+import UserMessagingPlatform
+#endif
+
+/// Rewarded ads only (never forced). Non-personalised (npa=1), no ATT prompt. Consent via Google UMP.
+@MainActor
+final class Ads: NSObject, ObservableObject {
+    static let shared = Ads()
+    static let rewardedUnit = "ca-app-pub-9867750696429328/4660695380"
+    /// Daily caps per placement.
+    static let caps: [String: Int] = ["shop_coins": 3, "win_double": 5, "free_hint": 3]
+
+    @Published private(set) var ready = false
+    private var started = false
+    #if canImport(GoogleMobileAds)
+    private var ad: RewardedAd?
+    #endif
+    private var onReward: (() -> Void)?
+    private var earned = false
+
+    func start() {
+        guard !started, !Launch.isScreenshot else { return }
+        started = true
+        Task { await consentThenLoad() }
+    }
+
+    private func consentThenLoad() async {
+        #if canImport(UserMessagingPlatform)
+        let params = RequestParameters()
+        _ = await withCheckedContinuation { (c: CheckedContinuation<Error?, Never>) in
+            ConsentInformation.shared.requestConsentInfoUpdate(with: params) { c.resume(returning: $0) }
+        }
+        if ConsentInformation.shared.consentStatus == .required, let vc = Ads.topVC() {
+            _ = await withCheckedContinuation { (c: CheckedContinuation<Error?, Never>) in
+                ConsentForm.loadAndPresentIfRequired(from: vc) { c.resume(returning: $0) }
+            }
+        }
+        guard ConsentInformation.shared.canRequestAds else { return }
+        #endif
+        #if canImport(GoogleMobileAds)
+        MobileAds.shared.start { [weak self] _ in Task { @MainActor in self?.load() } }
+        #endif
+    }
+
+    private func load() {
+        #if canImport(GoogleMobileAds)
+        let req = Request()
+        let extras = Extras(); extras.additionalParameters = ["npa": "1"]; req.register(extras)
+        RewardedAd.load(with: Ads.rewardedUnit, request: req) { [weak self] ad, err in
+            Task { @MainActor in
+                guard let self else { return }
+                self.ad = ad; self.ad?.fullScreenContentDelegate = self
+                self.ready = ad != nil
+                if err != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 30) { self.load() } }
+            }
+        }
+        #endif
+    }
+
+    private func dayKey(_ place: String) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return "ads_\(place)_\(c.year!)_\(c.month!)_\(c.day!)"
+    }
+    func canReward(_ place: String) -> Bool { ready && UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
+
+    func showRewarded(place: String, reward: @escaping () -> Void) {
+        #if canImport(GoogleMobileAds)
+        guard canReward(place), let ad, let vc = Ads.topVC() else { return }
+        onReward = reward; earned = false
+        Analytics.log("ad_show", ["place": place])
+        ad.present(from: vc) { [weak self] in
+            Task { @MainActor in
+                self?.earned = true
+                UserDefaults.standard.set(UserDefaults.standard.integer(forKey: self?.dayKey(place) ?? "") + 1, forKey: self?.dayKey(place) ?? "")
+                Analytics.log("ad_reward", ["place": place])
+            }
+        }
+        #endif
+    }
+
+    static func topVC() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        var top = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+        while let p = top?.presentedViewController { top = p }
+        return top
+    }
+}
+
+#if canImport(GoogleMobileAds)
+extension Ads: FullScreenContentDelegate {
+    nonisolated func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        Task { @MainActor in
+            if self.earned { self.onReward?(); Sound.play(.coin) }
+            self.onReward = nil; self.ad = nil; self.ready = false
+            self.load()
+        }
+    }
+    nonisolated func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        Task { @MainActor in self.ad = nil; self.ready = false; self.load() }
+    }
+}
+#endif

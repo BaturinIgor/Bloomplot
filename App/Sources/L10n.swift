@@ -27,7 +27,7 @@ enum L10n {
         "ru": ["Уровень %d","Большой сад","Хитрая грядка","Сад расцвёл!","Следующий сад","Домой","Садовая логика","Играть","Отмена","Камешки","Подсказка","Назад"],
         "de": ["Level %d","Großer Garten","Kniffliges Beet","Der Garten blüht!","Nächster Garten","Start","Garten-Logikrätsel","Spielen","Rückgängig","Kiesel","Tipp","Zurück"],
         "fr": ["Niveau %d","Grand jardin","Parterre rusé","Le jardin fleurit !","Jardin suivant","Accueil","Énigmes du jardin","Jouer","Annuler","Cailloux","Indice","Retour"],
-        "es": ["Nivel %d","Gran jardín","Bancal difícil","¡El jardín florece!","Siguiente jardín","Inicio","Lógica del jardín","Jugar","Deshacer","Piedras","Pista","Atrás"],
+        "es": ["Nivel %d","Gran jardín","Bancal difícil","¡El jardín florece!","Siguiente jardín","Inicio","Lógica del jardín","Jugar","Deshacer","Guijarros","Pista","Atrás"],
         "it": ["Livello %d","Grande giardino","Aiuola difficile","Il giardino fiorisce!","Giardino successivo","Home","Logica del giardino","Gioca","Annulla","Sassolini","Indizio","Indietro"],
         "pt": ["Nível %d","Grande jardim","Canteiro difícil","O jardim floresceu!","Próximo jardim","Início","Lógica do jardim","Jogar","Desfazer","Pedrinhas","Dica","Voltar"],
         "nl": ["Level %d","Grote tuin","Lastig bed","De tuin bloeit!","Volgende tuin","Start","Tuinlogica","Spelen","Ongedaan","Kiezels","Hint","Terug"],

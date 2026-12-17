@@ -129,15 +129,24 @@ struct ShopScreen: View {
                     ads.showRewarded(place: "shop_coins") { progress.d.coins += 50 }
                 }
                 // Dew buys the strongest booster. Seeds are never sold (no paid random rewards).
-                PillButton(bg: "btn_purple", text: "×3", icon: "b_magic_can", height: 50, width: 150, size: 18, disabled: progress.d.dew < Self.magicDew) {
-                    if progress.d.dew >= Self.magicDew {
-                        progress.d.dew -= Self.magicDew; progress.d.boosters["magic", default: 0] += 3; Sound.play(.coin)
-                        Analytics.log("spend_dew", ["item": "magic3", "dew": Self.magicDew])
+                // Price inside the button: magic can ×3 for 15 dew.
+                let canDew = progress.d.dew >= Self.magicDew
+                Button {
+                    guard canDew else { Sound.play(.fail); return }
+                    progress.d.dew -= Self.magicDew; progress.d.boosters["magic", default: 0] += 3; Sound.play(.coin)
+                    Analytics.log("spend_dew", ["item": "magic3", "dew": Self.magicDew])
+                } label: {
+                    HStack(spacing: 4) {
+                        Art.image("b_magic_can").resizable().scaledToFit().frame(height: 30)
+                        OutlinedText(text: "×3", size: 16).fixedSize()
+                        Art.image("cur_dew").resizable().scaledToFit().frame(height: 20)
+                        OutlinedText(text: "\(Self.magicDew)", size: 16).fixedSize()
                     }
+                    .frame(width: 150, height: 50)
+                    .background(Art.image("btn_purple").resizable())
+                    .saturation(canDew ? 1 : 0).opacity(canDew ? 1 : 0.75)
                 }
-                .overlay(alignment: .bottom) {
-                    HStack(spacing: 2) { Art.image("cur_dew").resizable().scaledToFit().frame(height: 16); OutlinedText(text: "\(Self.magicDew)", size: 13) }.offset(y: 11)
-                }
+                .buttonStyle(Squish())
             }
             if let m = store.message { InkText(text: m, size: 13).onTapGesture { store.message = nil } }
         }

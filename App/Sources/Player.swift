@@ -214,8 +214,9 @@ final class Progress: ObservableObject {
         let garden = kind == .boss ? newStars * 2 : newStars
         d.gardenStars += garden
         // Clean first-time solve (no mistakes, no hints) grows the streak; replays never change it.
+        var lost = 0
         if firstTime {
-            if mistakes == 0 && hints == 0 { d.streak += 1 } else { d.streak = 0 }
+            if mistakes == 0 && hints == 0 { d.streak += 1 } else { if d.streak >= 3 { lost = d.streak }; d.streak = 0 }
             d.maxWon = max(d.maxWon, level)
         }
         d.bestStreak = max(d.bestStreak, d.streak)
@@ -229,7 +230,7 @@ final class Progress: ObservableObject {
         if firstTime, var r = d.race, r.active { racePts = 1; r.addPlayerWin(); d.race = r }
         Analytics.log("level_win", ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak])
         if firstTime && [10, 25, 50, 100].contains(level) { Analytics.log("level_\(level)_reached") }
-        return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime)
+        return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime, lostStreak: lost)
     }
 
     static func screenshotFill(_ p: inout PlayerData) {
@@ -250,4 +251,6 @@ struct WinReward: Equatable {
     var multiplier = 1.0
     var racePoints = 0
     var firstTime = false
+    /// Clean streak that this win broke (≥ 3): the win screen offers to keep it once.
+    var lostStreak = 0
 }

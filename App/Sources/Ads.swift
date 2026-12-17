@@ -13,7 +13,7 @@ final class Ads: NSObject, ObservableObject {
     static let shared = Ads()
     static let rewardedUnit = "ca-app-pub-9867750696429328/4660695380"
     /// Daily caps per placement.
-    static let caps: [String: Int] = ["shop_coins": 3, "win_double": 5, "free_hint": 3, "free_automark": 2, "free_magic": 1]
+    static let caps: [String: Int] = ["shop_coins": 3, "win_double": 5, "free_hint": 3, "free_automark": 2, "free_magic": 1, "keep_streak": 1]
 
     @Published private(set) var ready = false
     /// EEA/UK: the user must be able to change their ad consent later (Settings button).

@@ -10,6 +10,15 @@ struct WinOverlay: View {
     @State private var shown = 0
     @State private var bob = false
     @State private var doubled = false
+    @State private var kept = false
+
+    private func keep(_ n: Int, via: String) {
+        progress.d.streak = n
+        progress.d.bestStreak = max(progress.d.bestStreak, n)
+        Sound.play(.reveal)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { kept = true }
+        Analytics.log("keep_streak", ["streak": n, "via": via])
+    }
     @State private var contentH: CGFloat = 0
 
     private var r: WinReward { model.reward }
@@ -85,6 +94,29 @@ struct WinOverlay: View {
                 }
                 Art.image("gardener_cheer").resizable().scaledToFit().frame(height: model.isDaily ? 104 : 120)
                     .offset(y: bob ? -5 : 5)
+                // A broken clean streak (3+) can be kept once: for an ad, or for 10 dew.
+                if r.lostStreak > 0 && !kept {
+                    HStack(spacing: 8) {
+                        if ads.hasCap("keep_streak") {
+                            PillButton(bg: "btn_purple", text: String(format: L10n.raw("keepStreak"), r.lostStreak), icon: "ic_video",
+                                       height: 50, width: 200, size: 16, disabled: !ads.canReward("keep_streak")) {
+                                ads.showRewarded(place: "keep_streak") { keep(r.lostStreak, via: "ad") }
+                            }
+                        }
+                        Button {
+                            guard progress.d.dew >= 10 else { Sound.play(.fail); return }
+                            progress.d.dew -= 10; keep(r.lostStreak, via: "dew")
+                        } label: {
+                            HStack(spacing: 3) {
+                                Art.image("cur_dew").resizable().scaledToFit().frame(height: 22)
+                                OutlinedText(text: "10", size: 16).fixedSize()
+                            }
+                            .frame(width: 80, height: 50).background(Art.image("btn_blue").resizable())
+                            .saturation(progress.d.dew >= 10 ? 1 : 0)
+                        }
+                        .buttonStyle(Squish())
+                    }
+                }
                 // First wins only (doubling a replay's few coins would just burn the daily cap);
                 // greyed, not hidden, while no ad is loaded.
                 if r.firstTime && r.coins > 0 && !doubled && ads.hasCap("win_double") {

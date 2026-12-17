@@ -185,13 +185,15 @@ struct ShopScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     OutlinedText(text: L10n.t(.starter), size: 18, color: Color(red: 1, green: 0.92, blue: 0.55))
                     HStack(spacing: 6) {
-                        mini("cur_coin", p.coins); mini("cur_dew", p.dew); if p.seeds > 0 { mini("mystery_seed_closed", p.seeds) }; mini("b_hint", p.boosters)
+                        mini("cur_coin", p.coins); mini("cur_dew", p.dew); if p.seeds > 0 { mini("mystery_seed_closed", p.seeds) }
+                        // All three boosters, ×3 each (not one hint icon).
+                        mini("b_hint", p.boosters); mini("b_automark", p.boosters); mini("b_magic_can", p.boosters)
                     }
                 }
                 Spacer(minLength: 0)
                 OutlinedText(text: store.price(p.id), size: 16).frame(width: 72, height: 40).background(Art.image("btn_green").resizable())
             }
-            .padding(8).frame(width: 316)
+            .padding(8).frame(maxWidth: 316)
             .background(Art.image("tile_gold").resizable(capInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)))
             .overlay(alignment: .topLeading) { Art.image("ui_ribbon_sale").resizable().frame(width: 46, height: 46).offset(x: -10, y: -12) }
         }

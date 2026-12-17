@@ -229,7 +229,8 @@ struct RacePopup: View {
                         InkText(text: L10n.place(r.finalPlace), size: 16).fixedSize()
                         prizeRow(r.prize(place: r.finalPlace))
                     }
-                    HStack(spacing: 4) { Art.image("label_timer").resizable().scaledToFit().frame(height: 30); InkText(text: Format.duration(Int(r.endsAt - now.timeIntervalSince1970)), size: 16) }
+                    HStack(spacing: 4) { Art.image("label_timer").resizable().scaledToFit().frame(height: 30); Text(Date(timeIntervalSince1970: r.endsAt), style: .timer)   // ticks by itself
+                        .font(.nunito(16)).monospacedDigit().foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12)) }
                     PillButton(bg: "btn_green", text: L10n.play, height: 56, width: 200, action: onPlay)
                 } else {
                     InkText(text: L10n.t(.raceOver) + " " + L10n.place(r.finalPlace), size: 16)

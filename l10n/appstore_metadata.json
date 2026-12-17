@@ -1,0 +1,157 @@
+{
+ "_rules": "name max 30, subtitle max 30, keywords max 100 (comma, no spaces), promo max 170. Name stays 'Bloomplot: Garden Logic Puzzle' everywhere except where a native tagline fits.",
+ "en-US": {
+  "name": "Bloomplot: Garden Logic Puzzle",
+  "subtitle": "Plant, think, watch it bloom",
+  "keywords": "queens,logic,puzzle,brain,garden,flowers,star battle,sudoku,daily,relax,nonogram,cozy,grid,mind",
+  "promo": "One sprout per row, column and bed, and no two may touch. Solve calm logic gardens, collect 54 flower cards and grow your own secret garden.",
+  "description": "Bloomplot is a cozy logic puzzle. Plant exactly one sprout in every row, every column and every colored bed, and keep sprouts from touching, even diagonally. Solve it and the whole garden bursts into bloom.\n\n• Hundreds of hand-checked puzzles, each with one solution\n• Mark empty cells with pebbles, use hints when stuck\n• A new daily garden to share with friends\n• Collect 54 flower cards in 6 albums\n• Welcome 12 garden guests and decorate 5 gardens\n• No timers, no pressure, play offline"
+ },
+ "ru": {
+  "name": "Bloomplot: садовая логика",
+  "subtitle": "Сажай, думай и смотри на цветы",
+  "keywords": "головоломка,логика,ферзи,королевы,сад,цветы,судоку,мозг,ежедневная,расслабление,уютная,нонограмма",
+  "promo": "Один росток в каждом ряду, столбце и грядке, и ростки не касаются. Решай спокойные садовые головоломки, собирай 54 карточки цветов и выращивай свой тайный сад.",
+  "description": "Bloomplot — уютная логическая головоломка. Посади ровно один росток в каждый ряд, каждый столбец и каждую цветную грядку, и следи, чтобы ростки не касались друг друга даже по диагонали. Реши — и весь сад расцветёт.\n\n• Сотни проверенных головоломок, у каждой одно решение\n• Отмечай пустые клетки камешками, бери подсказку, если застрял\n• Новый ежедневный сад, которым можно поделиться\n• 54 карточки цветов в 6 альбомах\n• 12 садовых гостей и 5 садов для украшения\n• Без таймеров и спешки, играй без интернета"
+ },
+ "de-DE": {
+  "name": "Bloomplot: Garten-Logikrätsel",
+  "subtitle": "Pflanzen, denken, aufblühen",
+  "keywords": "logik,rätsel,damen,königinnen,garten,blumen,sudoku,gehirn,täglich,entspannen,denkspiel,gemütlich",
+  "promo": "Ein Spross pro Reihe, Spalte und Beet, und keine zwei berühren sich. Löse ruhige Logikgärten, sammle 54 Blumenkarten und lass deinen Geheimgarten wachsen.",
+  "description": "Bloomplot ist ein gemütliches Logikrätsel. Setze genau einen Spross in jede Reihe, jede Spalte und jedes farbige Beet, ohne dass sich Sprosse berühren, auch nicht diagonal. Gelöst? Dann erblüht der ganze Garten.\n\n• Hunderte geprüfte Rätsel mit je einer Lösung\n• Markiere leere Felder mit Kieseln, nutze Tipps\n• Jeden Tag ein neuer Garten zum Teilen\n• 54 Blumenkarten in 6 Alben\n• 12 Gartengäste und 5 Gärten zum Schmücken\n• Kein Zeitdruck, offline spielbar"
+ },
+ "fr-FR": {
+  "name": "Bloomplot : jardin logique",
+  "subtitle": "Plantez, pensez, fleurissez",
+  "keywords": "logique,casse-tête,reines,jardin,fleurs,sudoku,cerveau,quotidien,détente,puzzle,cosy,réflexion",
+  "promo": "Une pousse par ligne, colonne et parterre, sans contact. Résolvez des jardins logiques, collectionnez 54 cartes fleurs et faites grandir votre jardin secret.",
+  "description": "Bloomplot est un casse-tête logique tout doux. Plantez une seule pousse par ligne, par colonne et par parterre coloré, sans que deux pousses se touchent, même en diagonale. Résolvez-le et tout le jardin fleurit.\n\n• Des centaines de grilles vérifiées, une seule solution\n• Marquez les cases vides avec des cailloux, demandez un indice\n• Un jardin du jour à partager\n• 54 cartes fleurs dans 6 albums\n• 12 visiteurs et 5 jardins à décorer\n• Sans chrono, jouable hors ligne"
+ },
+ "es-ES": {
+  "name": "Bloomplot: lógica del jardín",
+  "subtitle": "Planta, piensa y mira florecer",
+  "keywords": "lógica,puzle,reinas,jardín,flores,sudoku,cerebro,diario,relajante,rompecabezas,mente,acogedor",
+  "promo": "Un brote por fila, columna y bancal, y ninguno puede tocarse. Resuelve jardines lógicos, colecciona 54 cartas de flores y haz crecer tu jardín secreto.",
+  "description": "Bloomplot es un puzle de lógica acogedor. Planta exactamente un brote en cada fila, columna y bancal de color, sin que se toquen, ni siquiera en diagonal. Resuélvelo y todo el jardín florecerá.\n\n• Cientos de puzles revisados, cada uno con una solución\n• Marca casillas vacías con piedras y usa pistas\n• Un jardín diario para compartir\n• 54 cartas de flores en 6 álbumes\n• 12 visitantes y 5 jardines para decorar\n• Sin cronómetro, juega sin conexión"
+ },
+ "it": {
+  "name": "Bloomplot: logica in giardino",
+  "subtitle": "Pianta, pensa e guarda fiorire",
+  "keywords": "logica,rompicapo,regine,giardino,fiori,sudoku,cervello,quotidiano,relax,puzzle,mente,rilassante",
+  "promo": "Un germoglio per riga, colonna e aiuola, e nessuno si tocca. Risolvi giardini logici, colleziona 54 carte fiore e fai crescere il tuo giardino segreto.",
+  "description": "Bloomplot è un rompicapo logico rilassante. Pianta un solo germoglio in ogni riga, colonna e aiuola colorata, senza che si tocchino, nemmeno in diagonale. Risolvilo e il giardino sboccia.\n\n• Centinaia di puzzle verificati, una sola soluzione\n• Segna le caselle vuote con sassolini, usa gli indizi\n• Un giardino del giorno da condividere\n• 54 carte fiore in 6 album\n• 12 ospiti e 5 giardini da decorare\n• Niente timer, gioca offline"
+ },
+ "pt-BR": {
+  "name": "Bloomplot: lógica do jardim",
+  "subtitle": "Plante, pense e veja florescer",
+  "keywords": "lógica,quebra-cabeça,rainhas,jardim,flores,sudoku,cérebro,diário,relaxar,puzzle,mente,aconchegante",
+  "promo": "Um broto por linha, coluna e canteiro, e nenhum pode se tocar. Resolva jardins lógicos, colecione 54 cartas de flores e cultive seu jardim secreto.",
+  "description": "Bloomplot é um quebra-cabeça lógico aconchegante. Plante exatamente um broto em cada linha, coluna e canteiro colorido, sem que se toquem, nem na diagonal. Resolva e o jardim inteiro floresce.\n\n• Centenas de desafios conferidos, cada um com uma solução\n• Marque casas vazias com pedrinhas e use dicas\n• Um jardim diário para compartilhar\n• 54 cartas de flores em 6 álbuns\n• 12 visitantes e 5 jardins para decorar\n• Sem cronômetro, jogue offline"
+ },
+ "nl-NL": {
+  "name": "Bloomplot: tuinlogica",
+  "subtitle": "Plant, denk en zie het bloeien",
+  "keywords": "logica,puzzel,koninginnen,tuin,bloemen,sudoku,brein,dagelijks,ontspannen,denkspel,gezellig,raster",
+  "promo": "Eén scheut per rij, kolom en bed, en geen twee raken elkaar. Los rustige tuinpuzzels op, verzamel 54 bloemkaarten en laat je geheime tuin groeien.",
+  "description": "Bloomplot is een gezellige logicapuzzel. Plant precies één scheut in elke rij, kolom en gekleurd bed, zonder dat scheuten elkaar raken, ook niet schuin. Opgelost? Dan bloeit de hele tuin.\n\n• Honderden geteste puzzels met één oplossing\n• Markeer lege vakjes met kiezels, gebruik hints\n• Elke dag een nieuwe tuin om te delen\n• 54 bloemkaarten in 6 albums\n• 12 tuingasten en 5 tuinen om te versieren\n• Geen tijdsdruk, speel offline"
+ },
+ "pl": {
+  "name": "Bloomplot: ogrodowa logika",
+  "subtitle": "Sadź, myśl, patrz jak kwitnie",
+  "keywords": "logika,łamigłówka,królowe,ogród,kwiaty,sudoku,mózg,codzienna,relaks,zagadka,umysł,przytulna",
+  "promo": "Jeden kiełek w rzędzie, kolumnie i grządce, i żadne dwa się nie stykają. Rozwiązuj ogrodowe łamigłówki, zbieraj 54 karty kwiatów i hoduj swój sekretny ogród.",
+  "description": "Bloomplot to przytulna łamigłówka logiczna. Posadź dokładnie jeden kiełek w każdym rzędzie, kolumnie i kolorowej grządce tak, by się nie stykały, nawet po skosie. Rozwiąż, a cały ogród zakwitnie.\n\n• Setki sprawdzonych zagadek z jednym rozwiązaniem\n• Zaznaczaj puste pola kamykami, korzystaj z pomocy\n• Codzienny ogród do udostępnienia\n• 54 karty kwiatów w 6 albumach\n• 12 gości i 5 ogrodów do ozdobienia\n• Bez pośpiechu, gra offline"
+ },
+ "tr": {
+  "name": "Bloomplot: Bahçe Mantığı",
+  "subtitle": "Dik, düşün ve çiçek açsın",
+  "keywords": "mantık,bulmaca,kraliçe,bahçe,çiçek,sudoku,beyin,günlük,rahatlatıcı,zeka,oyun,sakin",
+  "promo": "Her satır, sütun ve tarhta bir filiz, hiçbiri birbirine değmez. Sakin bahçe bulmacalarını çöz, 54 çiçek kartı topla ve gizli bahçeni büyüt.",
+  "description": "Bloomplot sıcacık bir mantık bulmacası. Her satıra, sütuna ve renkli tarha tam bir filiz dik; filizler çaprazdan bile birbirine değmesin. Çöz ve bütün bahçe çiçek açsın.\n\n• Tek çözümlü yüzlerce bulmaca\n• Boş kareleri çakılla işaretle, ipucu al\n• Paylaşabileceğin günlük bahçe\n• 6 albümde 54 çiçek kartı\n• 12 misafir ve süslenecek 5 bahçe\n• Süre baskısı yok, çevrimdışı oyna"
+ },
+ "uk": {
+  "name": "Bloomplot: садова логіка",
+  "subtitle": "Сади, думай, дивись як цвіте",
+  "keywords": "головоломка,логіка,королеви,сад,квіти,судоку,мозок,щоденна,релакс,затишна,гра,розум",
+  "promo": "Один паросток у кожному ряду, стовпці й грядці, і паростки не торкаються. Розв'язуй садові головоломки, збирай 54 картки квітів і вирощуй таємний сад.",
+  "description": "Bloomplot — затишна логічна головоломка. Посади рівно один паросток у кожен ряд, стовпець і кольорову грядку так, щоб вони не торкалися навіть по діагоналі. Розв'яжи — і весь сад розквітне.\n\n• Сотні перевірених головоломок з одним розв'язком\n• Познач порожні клітинки камінцями, бери підказки\n• Щоденний сад, яким можна поділитися\n• 54 картки квітів у 6 альбомах\n• 12 гостей і 5 садів для прикрашання\n• Без таймерів, гра без інтернету"
+ },
+ "sv": {
+  "name": "Bloomplot: trädgårdslogik",
+  "subtitle": "Plantera, tänk, se det blomma",
+  "keywords": "logik,pussel,drottningar,trädgård,blommor,sudoku,hjärna,daglig,avkoppling,tankespel,mysig,rutnät",
+  "promo": "Ett skott per rad, kolumn och rabatt, och inga två får röra varandra. Lös lugna trädgårdspussel, samla 54 blomkort och låt din hemliga trädgård växa.",
+  "description": "Bloomplot är ett mysigt logikpussel. Plantera exakt ett skott i varje rad, kolumn och färgad rabatt, utan att skotten rör varandra, inte ens diagonalt. Löst? Då blommar hela trädgården.\n\n• Hundratals kontrollerade pussel med en lösning\n• Markera tomma rutor med småsten, använd tips\n• En ny daglig trädgård att dela\n• 54 blomkort i 6 album\n• 12 gäster och 5 trädgårdar att pynta\n• Ingen tidspress, spela offline"
+ },
+ "ja": {
+  "name": "Bloomplot: お庭ロジックパズル",
+  "subtitle": "植えて、考えて、花が咲く",
+  "keywords": "パズル,ロジック,クイーン,脳トレ,庭,花,数独,デイリー,癒し,頭脳,ガーデン,思考",
+  "promo": "各行・各列・各花壇に芽をひとつずつ。芽どうしは隣り合えません。ほっこりロジックの庭を解いて、54枚の花カードを集め、秘密の庭を育てよう。",
+  "description": "Bloomplotは心やすらぐロジックパズル。すべての行、列、色つき花壇に芽をちょうど1つずつ植えましょう。芽は斜めでも隣り合えません。解けたら庭いっぱいに花が咲きます。\n\n• 答えがひとつに決まる数百のパズル\n• 空きマスは小石で印、困ったらヒント\n• 毎日の庭を友だちとシェア\n• 6冊のアルバムに54枚の花カード\n• 12匹のお客さんと飾れる5つの庭\n• 時間制限なし、オフラインで遊べる"
+ },
+ "ko": {
+  "name": "Bloomplot: 정원 논리 퍼즐",
+  "subtitle": "심고, 생각하고, 꽃피우기",
+  "keywords": "퍼즐,논리,퀸,두뇌,정원,꽃,스도쿠,데일리,힐링,brain,가든,생각",
+  "promo": "각 줄과 열, 화단마다 새싹 하나씩, 새싹끼리는 닿으면 안 돼요. 편안한 정원 퍼즐을 풀고 꽃 카드 54장을 모아 나만의 비밀 정원을 가꿔요.",
+  "description": "Bloomplot은 포근한 논리 퍼즐이에요. 모든 줄, 열, 색깔 화단에 새싹을 정확히 하나씩 심고, 대각선으로도 서로 닿지 않게 하세요. 풀면 정원 전체에 꽃이 활짝 피어요.\n\n• 정답이 하나뿐인 검증된 퍼즐 수백 개\n• 빈칸은 조약돌로 표시, 막히면 힌트\n• 친구와 나누는 매일의 정원\n• 앨범 6권, 꽃 카드 54장\n• 정원 손님 12명과 꾸밀 수 있는 정원 5곳\n• 시간 제한 없음, 오프라인 플레이"
+ },
+ "zh-Hans": {
+  "name": "Bloomplot：花园逻辑谜题",
+  "subtitle": "种下、思考、看它绽放",
+  "keywords": "逻辑,谜题,皇后,益智,花园,花朵,数独,每日,解压,烧脑,休闲,治愈",
+  "promo": "每行、每列、每个花坛各种一株嫩芽，嫩芽之间不能相邻。解开轻松的花园谜题，收集54张花卡，培育你的秘密花园。",
+  "description": "Bloomplot 是一款温馨的逻辑谜题。在每一行、每一列和每个彩色花坛里各种下一株嫩芽，嫩芽之间连斜角也不能相碰。解开后，整座花园都会绽放。\n\n• 数百道唯一解的精选谜题\n• 用石子标记空格，卡住时使用提示\n• 每日花园，与好友分享\n• 6本图鉴，54张花卡\n• 12位花园访客，5座可装饰的花园\n• 无计时，可离线游玩"
+ },
+ "zh-Hant": {
+  "name": "Bloomplot：花園邏輯謎題",
+  "subtitle": "種下、思考、看它綻放",
+  "keywords": "邏輯,謎題,皇后,益智,花園,花朵,數獨,每日,紓壓,燒腦,休閒,療癒",
+  "promo": "每行、每列、每個花壇各種一株嫩芽，嫩芽之間不能相鄰。解開輕鬆的花園謎題，收集54張花卡，培育你的祕密花園。",
+  "description": "Bloomplot 是一款溫馨的邏輯謎題。在每一行、每一列和每個彩色花壇裡各種下一株嫩芽，嫩芽之間連斜角也不能相碰。解開後，整座花園都會綻放。\n\n• 數百道唯一解的精選謎題\n• 用石子標記空格，卡關時使用提示\n• 每日花園，與好友分享\n• 6本圖鑑，54張花卡\n• 12位花園訪客，5座可裝飾的花園\n• 無計時，可離線遊玩"
+ },
+ "ar-SA": {
+  "name": "Bloomplot: ألغاز الحديقة",
+  "subtitle": "ازرع وفكّر وشاهدها تزهر",
+  "keywords": "ألغاز,منطق,ملكات,حديقة,زهور,سودوكو,ذكاء,يومي,استرخاء,تفكير,لعبة,عقل",
+  "promo": "برعم واحد في كل صف وعمود وحوض، ولا يتلامس برعمان. حلّ ألغاز الحديقة الهادئة واجمع 54 بطاقة زهور وازرع حديقتك السرية.",
+  "description": "Bloomplot لغز منطقي مريح. ازرع برعمًا واحدًا بالضبط في كل صف وكل عمود وكل حوض ملوّن، دون أن تتلامس البراعم ولو قطريًا. حلّه وستزهر الحديقة كلها.\n\n• مئات الألغاز المدققة ولكل منها حل واحد\n• علّم الخانات الفارغة بالحصى واستخدم التلميحات\n• حديقة يومية لمشاركتها مع الأصدقاء\n• 54 بطاقة زهور في 6 ألبومات\n• 12 ضيفًا و5 حدائق للتزيين\n• بلا مؤقت، العب دون اتصال"
+ },
+ "th": {
+  "name": "Bloomplot: ปริศนาสวน",
+  "subtitle": "ปลูก คิด แล้วดูดอกบาน",
+  "keywords": "ปริศนา,ตรรกะ,ควีน,ฝึกสมอง,สวน,ดอกไม้,ซูโดกุ,รายวัน,ผ่อนคลาย,เกมคิด,พัซเซิล,ชิล",
+  "promo": "ต้นอ่อนหนึ่งต้นต่อแถว คอลัมน์ และแปลง และห้ามแตะกัน ไขปริศนาสวนแสนสบาย สะสมการ์ดดอกไม้ 54 ใบ และปลูกสวนลับของคุณ",
+  "description": "Bloomplot คือปริศนาตรรกะแสนอบอุ่น ปลูกต้นอ่อนหนึ่งต้นพอดีในทุกแถว ทุกคอลัมน์ และทุกแปลงสี โดยห้ามแตะกันแม้แต่แนวทแยง ไขได้เมื่อไรทั้งสวนจะบานสะพรั่ง\n\n• ปริศนาหลายร้อยข้อ คำตอบเดียว\n• วางก้อนกรวดในช่องว่าง ใช้คำใบ้เมื่อติด\n• สวนประจำวันไว้แชร์\n• การ์ดดอกไม้ 54 ใบใน 6 อัลบั้ม\n• แขก 12 ตัวและสวน 5 แห่งให้ตกแต่ง\n• ไม่จับเวลา เล่นออฟไลน์ได้"
+ },
+ "vi": {
+  "name": "Bloomplot: Đố vui khu vườn",
+  "subtitle": "Trồng, nghĩ và ngắm hoa nở",
+  "keywords": "logic,đố vui,nữ hoàng,khu vườn,hoa,sudoku,trí tuệ,hằng ngày,thư giãn,câu đố,não,ấm áp",
+  "promo": "Mỗi hàng, cột và luống một mầm, và không mầm nào chạm nhau. Giải những khu vườn logic, sưu tầm 54 thẻ hoa và vun trồng khu vườn bí mật.",
+  "description": "Bloomplot là trò chơi logic ấm áp. Trồng đúng một mầm ở mỗi hàng, mỗi cột và mỗi luống màu, sao cho các mầm không chạm nhau, kể cả đường chéo. Giải xong, cả khu vườn nở rộ.\n\n• Hàng trăm câu đố đã kiểm tra, mỗi câu một lời giải\n• Đánh dấu ô trống bằng sỏi, dùng gợi ý khi bí\n• Khu vườn mỗi ngày để chia sẻ\n• 54 thẻ hoa trong 6 album\n• 12 vị khách và 5 khu vườn để trang trí\n• Không giới hạn thời gian, chơi ngoại tuyến"
+ },
+ "id": {
+  "name": "Bloomplot: Logika Taman",
+  "subtitle": "Tanam, pikir, lihat mekar",
+  "keywords": "logika,teka-teki,ratu,taman,bunga,sudoku,otak,harian,santai,asah otak,puzzle,cozy",
+  "promo": "Satu tunas di tiap baris, kolom, dan bedeng, dan tak boleh bersentuhan. Pecahkan teka-teki taman, kumpulkan 54 kartu bunga, dan rawat taman rahasiamu.",
+  "description": "Bloomplot adalah teka-teki logika yang menenangkan. Tanam tepat satu tunas di setiap baris, kolom, dan bedeng berwarna, tanpa saling bersentuhan, bahkan diagonal. Selesaikan dan seluruh taman bermekaran.\n\n• Ratusan teka-teki teruji dengan satu jawaban\n• Tandai kotak kosong dengan kerikil, pakai petunjuk\n• Taman harian untuk dibagikan\n• 54 kartu bunga dalam 6 album\n• 12 tamu dan 5 taman untuk dihias\n• Tanpa batas waktu, main offline"
+ },
+ "hi": {
+  "name": "Bloomplot: बगीचा पहेली",
+  "subtitle": "बोओ, सोचो और खिलते देखो",
+  "keywords": "पहेली,तर्क,क्वीन,दिमाग,बगीचा,फूल,सुडोकू,रोज़ाना,आराम,ब्रेन,गेम,सोच",
+  "promo": "हर पंक्ति, कॉलम और क्यारी में एक अंकुर, और कोई दो अंकुर छू न पाएँ। सुकून भरी बगीचा पहेलियाँ हल करें, 54 फूल कार्ड जुटाएँ और अपना गुप्त बगीचा उगाएँ।",
+  "description": "Bloomplot एक सुकून भरी तर्क पहेली है। हर पंक्ति, हर कॉलम और हर रंगीन क्यारी में ठीक एक अंकुर लगाएँ, और अंकुर तिरछे भी एक-दूसरे को न छुएँ। हल करते ही पूरा बगीचा खिल उठता है।\n\n• एक हल वाली सैकड़ों जाँची हुई पहेलियाँ\n• खाली खानों पर कंकड़ रखें, अटकें तो संकेत लें\n• रोज़ का बगीचा, दोस्तों से साझा करें\n• 6 एल्बम में 54 फूल कार्ड\n• 12 मेहमान और सजाने को 5 बगीचे\n• कोई टाइमर नहीं, ऑफ़लाइन खेलें"
+ },
+ "ms": {
+  "name": "Bloomplot: Logik Taman",
+  "subtitle": "Tanam, fikir, lihat berbunga",
+  "keywords": "logik,teka-teki,ratu,taman,bunga,sudoku,otak,harian,santai,minda,puzzle,tenang",
+  "promo": "Satu tunas bagi setiap baris, lajur dan batas, dan tiada yang bersentuhan. Selesaikan teka-teki taman, kumpul 54 kad bunga dan semai taman rahsia anda.",
+  "description": "Bloomplot ialah teka-teki logik yang menenangkan. Tanam tepat satu tunas dalam setiap baris, lajur dan batas berwarna, tanpa bersentuhan walaupun secara pepenjuru. Selesaikan dan seluruh taman berbunga.\n\n• Ratusan teka-teki disemak, satu jawapan\n• Tanda petak kosong dengan batu kecil, guna petunjuk\n• Taman harian untuk dikongsi\n• 54 kad bunga dalam 6 album\n• 12 tetamu dan 5 taman untuk dihias\n• Tiada pemasa, main luar talian"
+ }
+}

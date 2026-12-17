@@ -13,7 +13,7 @@ on:
         type: choice
         options: [compile, screens]
   push:
-    paths: ["App/**", "Sources/**", ".github/workflows/ios.yml"]
+    paths: ["App/**", "Sources/**", "Package.swift", ".github/workflows/ios.yml"]
 
 concurrency:
   group: ios-${{ github.ref }}

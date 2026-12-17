@@ -49,7 +49,7 @@ struct Decor: Identifiable {
         Decor(id: "tropic_parrot",    x: 0.85, y: 0.62, w: 0.20, z: 6, costs: [8, 11, 15]),
         Decor(id: "tropic_bananas",   x: 0.18, y: 0.68, w: 0.30, z: 7, costs: [8, 12, 16]),
         Decor(id: "tropic_lagoon",    x: 0.50, y: 0.36, w: 0.40, z: 1, costs: [9, 13, 18]),
-        Decor(id: "tropic_totem",     x: 0.78, y: 0.76, w: 0.28, z: 9, costs: [8, 11, 15]),
+        Decor(id: "tropic_totem",     x: 0.79, y: 0.75, w: 0.24, z: 9, costs: [8, 11, 15]),
     ]
     /// Moonlit garden, the last one.
     static let moon: [Decor] = [

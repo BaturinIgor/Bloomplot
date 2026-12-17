@@ -75,7 +75,11 @@ final class Progress: ObservableObject {
 
     /// Stable id of this install (only used as a tally key).
     static let device: String = {
+        // identifierForVendor differs on every physical device, also after a backup restore or Quick Start,
+        // so two phones never share one tally key.
         let ud = UserDefaults.standard
+        let vendor = UIDevice.current.identifierForVendor.map { String($0.uuidString.prefix(8)) }
+        if let v = vendor { ud.set(v, forKey: "device_id"); return v }
         if let id = ud.string(forKey: "device_id") { return id }
         let id = String(UUID().uuidString.prefix(8)); ud.set(id, forKey: "device_id"); return id
     }()
@@ -148,6 +152,15 @@ final class Progress: ObservableObject {
         m.cards = a.cards.merging(b.cards, uniquingKeysWith: max)
         m.dailyDone = Array(Ledger.sortedDays(Array(Set(a.dailyDone).union(b.dailyDone))).suffix(60))
         m.flags = a.flags.union(b.flags)
+        // Race: a race claimed anywhere is gone everywhere; otherwise the later race, best progress.
+        let races = [a.race, b.race].compactMap { $0 }.filter { !m.flags.contains("race_claimed_\(Int($0.startedAt))") }
+        if let latest = races.map(\.startedAt).max() {
+            let same = races.filter { $0.startedAt == latest }
+            m.race = same.max { ($0.player, $0.place == nil ? 0 : 1) < ($1.player, $1.place == nil ? 0 : 1) }
+        } else { m.race = nil }
+        // Clean streak belongs to the save that has gone further.
+        let further = a.maxWon >= b.maxWon ? a : b
+        m.streak = further.streak
         m.dailyShare = a.dailyShare.merging(b.dailyShare) { x, _ in x }.filter { m.dailyDone.contains($0.key) }
         m.paidTx = a.paidTx.merging(b.paidTx) { x, _ in x }
         m.bestStreak = max(a.bestStreak, b.bestStreak)

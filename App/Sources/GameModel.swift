@@ -38,9 +38,8 @@ final class GameModel: ObservableObject {
     private var moodTask: Task<Void, Never>?
     private var hintTask: Task<Void, Never>?
 
-    init(level: Int) {
+    init(level: Int, puzzle g: GeneratedPuzzle) {
         self.level = level
-        let g = LevelCache.get(level)
         puzzle = g.puzzle
         kind = level == DailyPuzzle.levelCode ? .hard : Progression.kind(level)
         geometry = Geometry(g.puzzle)
@@ -93,6 +92,7 @@ final class GameModel: ObservableObject {
     @discardableResult
     func useBooster(_ id: String) -> Bool {
         let p = Progress.shared
+        guard onlyCell == nil else { return true }   // tutorial hand step: only the shown cell
         guard p.boosters(id) > 0 else { return false }
         guard !state.solved else { return true }
         // Spend only when the booster actually did something.

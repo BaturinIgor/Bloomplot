@@ -64,10 +64,12 @@ struct OutlinedText: View {
     var size: CGFloat = 20
     var color: Color = .white
     var minScale: CGFloat = 0.6
+    var lines = 1
     var body: some View {
         Text(text).font(.nunito(size)).foregroundColor(color)
             .shadow(color: Color(red: 0.3, green: 0.18, blue: 0.08).opacity(0.85), radius: 0, x: 0, y: 2)
             .shadow(color: Color(red: 0.3, green: 0.18, blue: 0.08).opacity(0.5), radius: 2)
-            .lineLimit(1).minimumScaleFactor(min(1, max(minScale, 12 / size)))   // never below 12 pt
+            .lineLimit(lines).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: lines > 1)
+            .minimumScaleFactor(min(1, max(minScale, 12 / size)))   // never below 12 pt
     }
 }

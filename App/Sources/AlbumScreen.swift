@@ -65,10 +65,14 @@ struct AlbumScreen: View {
                         .onTapGesture { if n > 0 { withAnimation(.spring()) { zoom = c } } }
                 }
             }
-            HStack(spacing: 4) {
-                InkText(text: L10n.t(.albumPrize), size: 13)
-                Art.image("cur_coin").resizable().frame(width: 22, height: 22)
-                InkText(text: "\(Meta.albumPrize(album))", size: 15)
+            if have == 9 {
+                InkText(text: L10n.t(.albumDone), size: 14)
+            } else {
+                HStack(spacing: 4) {
+                    InkText(text: L10n.t(.albumPrize), size: 13)
+                    Art.image("cur_coin").resizable().frame(width: 22, height: 22)
+                    InkText(text: "\(Meta.albumPrize(album))", size: 15)
+                }
             }
             HStack {
                 arrow(-1).opacity(page > 0 ? 1 : 0.3)

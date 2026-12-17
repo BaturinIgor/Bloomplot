@@ -51,8 +51,9 @@ struct IconButton: View {
                             }.offset(x: 6, y: -4)
                         }
                     }
-                if let lv = lockedUntil { OutlinedText(text: L10n.level(lv), size: 12).frame(width: size + 18) }
-                else if let label { OutlinedText(text: label, size: 12).frame(width: size + 18) }
+                // Up to two lines, never "…" and never below 12 pt.
+                if let lv = lockedUntil { OutlinedText(text: L10n.level(lv), size: 12, lines: 2).frame(width: size + 30) }
+                else if let label { OutlinedText(text: label, size: 12, lines: 2).frame(width: size + 30) }
             }
         }
         .buttonStyle(Squish())

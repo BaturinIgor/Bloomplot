@@ -38,7 +38,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if let lv = playing {
-                GameScreen(level: lv, onExit: { withAnimation(.easeInOut(duration: 0.35)) { playing = nil } },
+                LevelLoader(level: lv, onExit: { withAnimation(.easeInOut(duration: 0.35)) { playing = nil } },
                            onNext: { withAnimation(.easeInOut(duration: 0.35)) { playing = progress.level } })
                     .id(lv)
                     .transition(.opacity)

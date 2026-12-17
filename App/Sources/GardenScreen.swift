@@ -158,7 +158,33 @@ struct GardenScreen: View {
             .buttonStyle(Squish())
             .offset(y: bob && can ? -3 : 0)
         } else {
-            OutlinedText(text: L10n.t(.gardenDone), size: 18)
+            // Garden finished: extra stars keep paying out (seed + coins per 25) until the next garden opens.
+            let ready = progress.d.gardenStars >= 25
+            Button {
+                guard ready else { return }
+                progress.d.gardenStars -= 25; progress.d.seeds += 1; progress.d.coins += 100
+                Sound.play(.reveal); Haptics.success()
+                Analytics.log("star_chest")
+            } label: {
+                HStack(spacing: 10) {
+                    Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 46, height: 46)
+                    VStack(alignment: .leading, spacing: 0) {
+                        InkText(text: L10n.t(.starChest), size: 17)
+                        InkText(text: L10n.t(.starChestText), size: 12).multilineTextAlignment(.leading)
+                    }
+                    .frame(width: 160, alignment: .leading)
+                    HStack(spacing: 2) {
+                        Art.image("cur_star").resizable().scaledToFit().frame(width: 26)
+                        OutlinedText(text: "\(min(progress.d.gardenStars, 25))/25", size: 16)
+                    }
+                    .padding(.horizontal, 8).frame(height: 40)
+                    .background(Art.image(ready ? "btn_gold" : "btn_grey").resizable())
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)))
+            }
+            .buttonStyle(Squish())
+            .offset(y: bob && ready ? -3 : 0)
         }
     }
 

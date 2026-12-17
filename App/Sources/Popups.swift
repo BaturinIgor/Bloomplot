@@ -263,6 +263,7 @@ struct RacePopup: View {
         r.claimed = true
         progress.d.coins += pz.coins; progress.d.dew += pz.dew; progress.d.seeds += pz.seeds
         if place == 1 { progress.d.raceWins += 1 }
+        progress.d.flags.insert("race_claimed_\(Int(r.startedAt))")   // another device can't pay it again
         progress.d.race = nil
         Sound.play(.coin)
         Analytics.log("race_claim", ["place": place])

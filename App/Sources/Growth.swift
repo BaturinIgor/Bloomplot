@@ -82,6 +82,18 @@ enum LevelCache {
         return hit ?? build(level)
     }
 
+    /// Board for a level, built on the level queue (never on the main thread). A prefetch already
+    /// running for it finishes first (serial queue), so it is picked up instead of building twice.
+    static func load(_ level: Int) async -> GeneratedPuzzle {
+        await withCheckedContinuation { (c: CheckedContinuation<GeneratedPuzzle, Never>) in
+            queue.async {
+                let k = key(level)
+                lock.lock(); let hit = store.removeValue(forKey: k); lock.unlock()
+                c.resume(returning: hit ?? build(level))
+            }
+        }
+    }
+
     static func prefetch(_ level: Int) {
         guard level >= 1 || level == DailyPuzzle.levelCode else { return }
         let k = key(level)

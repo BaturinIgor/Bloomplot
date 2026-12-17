@@ -34,9 +34,9 @@ struct GameScreen: View {
     @State private var newRule: (String, L10n.Key, String)? = nil
     @State private var showShop = false
 
-    init(level: Int, onExit: @escaping () -> Void, onNext: @escaping () -> Void) {
+    init(level: Int, puzzle: GeneratedPuzzle, onExit: @escaping () -> Void, onNext: @escaping () -> Void) {
         self.level = level; self.onExit = onExit; self.onNext = onNext
-        _model = StateObject(wrappedValue: GameModel(level: level))
+        _model = StateObject(wrappedValue: GameModel(level: level, puzzle: puzzle))
     }
 
     var body: some View {
@@ -245,5 +245,38 @@ struct GardenerView: View {
                     blinking = false
                 }
             }
+    }
+}
+
+/// Opens a level: shows the garden with a thinking hedgehog (and a way back) while a big board grows
+/// on the level queue, then fades into the game. The main thread never builds a board.
+struct LevelLoader: View {
+    let level: Int
+    let onExit: () -> Void
+    let onNext: () -> Void
+    @State private var puzzle: GeneratedPuzzle? = nil
+
+    var body: some View {
+        ZStack {
+            if let p = puzzle {
+                GameScreen(level: level, puzzle: p, onExit: onExit, onNext: onNext).transition(.opacity)
+            } else {
+                GeometryReader { g in
+                    ZStack {
+                        GardenerView(mood: .thinking).frame(height: min(g.size.height * 0.2, 170))
+                            .position(x: g.size.width / 2, y: g.size.height * 0.5)
+                        Button { Sound.play(.click); onExit() } label: { Art.image("btn_back").resizable().frame(width: 48, height: 48) }
+                            .buttonStyle(Squish()).accessibilityLabel(L10n.back)
+                            .position(x: 40, y: 31)
+                    }
+                }
+                .background(GardenBackground(zone: Zone.of(level: level)))
+                .transition(.opacity)
+            }
+        }
+        .task {
+            let p = await LevelCache.load(level)
+            withAnimation(.easeInOut(duration: 0.25)) { puzzle = p }
+        }
     }
 }

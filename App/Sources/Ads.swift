@@ -44,8 +44,7 @@ final class Ads: NSObject, ObservableObject {
             }
         }
         privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
-        let st = ConsentInformation.shared.consentStatus
-        Analytics.setAnalyticsConsent(st == .obtained || st == .notRequired)
+        Ads.applyAnalyticsConsent()
         guard ConsentInformation.shared.canRequestAds else { return }
         #else
         Analytics.setAnalyticsConsent(true)
@@ -56,11 +55,20 @@ final class Ads: NSObject, ObservableObject {
         #endif
     }
 
+    /// Analytics storage only with real consent: where GDPR applies, read the TCF string the consent
+    /// form wrote (purpose 1 = store/access on device); "form completed" alone is not consent.
+    static func applyAnalyticsConsent() {
+        let ud = UserDefaults.standard
+        let gdpr = ud.integer(forKey: "IABTCF_gdprApplies") == 1
+        let purposes = ud.string(forKey: "IABTCF_PurposeConsents") ?? ""
+        Analytics.setAnalyticsConsent(!gdpr || purposes.hasPrefix("1"))
+    }
+
     /// Opens Google's privacy options form (change or withdraw ad consent).
     func showPrivacyOptions() {
         #if canImport(UserMessagingPlatform)
         guard let vc = Ads.topVC() else { return }
-        ConsentForm.presentPrivacyOptionsForm(from: vc) { _ in }
+        ConsentForm.presentPrivacyOptionsForm(from: vc) { _ in Task { @MainActor in Ads.applyAnalyticsConsent() } }
         #endif
     }
 

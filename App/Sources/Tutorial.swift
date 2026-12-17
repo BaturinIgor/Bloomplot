@@ -51,9 +51,9 @@ struct TapHand: View {
     var body: some View {
         Art.image("tut_hand").resizable().scaledToFit()
             .frame(width: 64, height: 64)
-            // The fingertip sits at the top, a little right of centre in the picture (≈ +10, −30 pt):
-            // shift so the tip lands on the cell centre at the bottom of the tap.
-            .offset(x: -10, y: down ? 28 : 40)
+            // The index fingertip is at the picture's bottom-left (≈ −26, +26 pt from its centre):
+            // shift up-right so the tip lands on the cell centre at the bottom of the tap.
+            .offset(x: 26, y: down ? -25 : -35)
             .scaleEffect(down ? 0.9 : 1)
             .allowsHitTesting(false)
             .onAppear { withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) { down = true } }

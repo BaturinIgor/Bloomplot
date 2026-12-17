@@ -5,10 +5,11 @@ import UserNotifications
 /// Permission is asked once, right after the first daily win, when the reminder clearly makes sense.
 enum Notify {
     static func askAfterFirstDaily() {
-        guard !Launch.isScreenshot, !Progress.shared.d.flags.contains("notif_asked") else { return }
-        Progress.shared.d.flags.insert("notif_asked")
+        let ud = UserDefaults.standard   // per device: each phone asks once
+        guard !Launch.isScreenshot, !ud.bool(forKey: "notif_asked") else { return }
+        ud.set(true, forKey: "notif_asked")
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
                 Analytics.log("notif_permission", ["granted": ok ? 1 : 0])
                 if ok { DispatchQueue.main.async { reschedule() } }
             }
@@ -24,12 +25,17 @@ enum Notify {
             DispatchQueue.main.async {
                 c.removePendingNotificationRequests(withIdentifiers: ["daily", "race"])
                 let p = Progress.shared
+                // One reminder at the next 9:00 that has an unsolved daily (rebuilt every time the app
+                // goes to the background), so a solved day stays quiet and a player who stopped gets one, not forever.
                 if p.level >= Unlocks.daily {
+                    let cal = Calendar(identifier: .gregorian)
+                    var next = cal.date(bySettingHour: 9, minute: 0, second: 0, of: Date())!
+                    if next <= Date() || DailyPuzzle.doneToday { next = cal.date(byAdding: .day, value: 1, to: next)! }
                     let body = UNMutableNotificationContent()
                     body.title = "Bloomplot"; body.body = L10n.t(.notifDaily); body.sound = .default
-                    var at = DateComponents(); at.hour = 9
+                    let at = cal.dateComponents([.year, .month, .day, .hour, .minute], from: next)
                     c.add(UNNotificationRequest(identifier: "daily", content: body,
-                                                trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: true)))
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
                 }
                 if let r = p.d.race, r.active, r.place == nil {
                     let left = r.endsAt - Date().timeIntervalSince1970 - 3600

@@ -175,7 +175,7 @@ struct ShopScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     OutlinedText(text: L10n.t(.starter), size: 18, color: Color(red: 1, green: 0.92, blue: 0.55))
                     HStack(spacing: 6) {
-                        mini("cur_coin", p.coins); mini("cur_dew", p.dew); mini("mystery_seed_closed", p.seeds); mini("b_hint", p.boosters)
+                        mini("cur_coin", p.coins); mini("cur_dew", p.dew); if p.seeds > 0 { mini("mystery_seed_closed", p.seeds) }; mini("b_hint", p.boosters)
                     }
                 }
                 Spacer(minLength: 0)

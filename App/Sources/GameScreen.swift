@@ -64,8 +64,7 @@ struct GameScreen: View {
                     .opacity(model.showWin ? 0 : 1)   // the win screen has its own cheering hedgehog
                     .overlay(alignment: .bottom) {
                         if let k = tut.first, !model.showWin {
-                            TutorialBubble(text: L10n.t(k)) { nextTip() }
-                                .frame(width: min(w - 32, 360))
+                            TutorialBubble(text: L10n.t(k), width: min(w - 32, 360)) { nextTip() }
                                 .padding(.bottom, min(h * 0.17, 150) * 0.15)
                         }
                     }

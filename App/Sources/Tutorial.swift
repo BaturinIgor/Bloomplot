@@ -19,18 +19,22 @@ enum Tutorial {
 /// Speech bubble from the hedgehog with a «Got it» button. Sits above the gardener, never over the board.
 struct TutorialBubble: View {
     let text: String
+    var width: CGFloat = 340
     let onNext: () -> Void
     @State private var shown = false
     var body: some View {
         VStack(spacing: 8) {
-            InkText(text: text, size: 17)
+            Text(text)
+                .font(.nunito(17)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
                 .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
                 .lineLimit(4).minimumScaleFactor(0.8)
-            PillButton(bg: "btn_green", text: L10n.t(.gotIt), height: 44, width: 150, size: 17) { Sound.play(.click); onNext() }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: width - 56)
+            PillButton(bg: "btn_green", text: L10n.t(.gotIt), height: 46, width: 160, size: 17) { Sound.play(.click); onNext() }
         }
-        .padding(.horizontal, 22).padding(.top, 16).padding(.bottom, 22)
-        .background(Art.image("panel_bubble").resizable(capInsets: EdgeInsets(top: 30, leading: 40, bottom: 40, trailing: 40)))
+        .padding(.top, 18).padding(.bottom, 36)   // bottom room for the bubble's tail
+        .frame(width: width)
+        .background(Art.image("panel_bubble").resizable(capInsets: EdgeInsets(top: 36, leading: 48, bottom: 52, trailing: 48)))
         .scaleEffect(shown ? 1 : 0.8).opacity(shown ? 1 : 0)
         .onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { shown = true } }
         .id(text)

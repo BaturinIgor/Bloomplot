@@ -50,7 +50,12 @@ struct BedKind {
 }
 
 extension Font {
-    static func nunito(_ size: CGFloat) -> Font { .custom("Nunito-Black", size: size) }
+    /// Nunito Black for Latin/Cyrillic/Greek. Scripts Nunito lacks (CJK, Thai, Devanagari, Arabic) get the
+    /// system rounded heavy font for the whole string, so one line never mixes two weights.
+    static func nunito(_ size: CGFloat) -> Font {
+        Font.usesSystemScript ? .system(size: size * 0.95, weight: .heavy, design: .rounded) : .custom("Nunito-Black", size: size)
+    }
+    static let usesSystemScript: Bool = ["ja", "ko", "zh-Hans", "zh-Hant", "th", "hi", "ar"].contains(L10n.code)
 }
 
 /// Warm text with a soft dark outline, readable on any bed or background.

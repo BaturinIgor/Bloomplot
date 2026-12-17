@@ -119,8 +119,8 @@ struct RaceState: Codable, Equatable {
         var rng = SplitMix64(seed: UInt64(now.timeIntervalSince1970))
         let guests = ["bunny", "fox", "squirrel", "frog", "owl", "duckling", "kitten", "robin"]
         var g = guests; rng.shuffle(&g)
-        // Paced for a casual player: the fastest bot needs ~18 h, the slowest never finishes in a day.
-        let paces = [18.0, 24.0, 32.0, 44.0].map { $0 + Double(rng.next() % 40) / 10 }
+        // Paced for a casual player: the fastest bot needs ~14 h, the slowest never finishes in a day.
+        let paces = [14.0, 20.0, 28.0, 40.0].map { $0 + Double(rng.next() % 40) / 10 }
         let bots = zip(g.prefix(4), paces).map { Bot(name: $0.0, guest: "guest_\($0.0)", pace: $0.1) }
         let t = now.timeIntervalSince1970
         return RaceState(startedAt: t, endsAt: t + 24 * 3600, bots: bots)
@@ -141,8 +141,9 @@ struct RaceState: Codable, Equatable {
     /// Place when time runs out: everyone ranked by steps (ties go to the player).
     var finalPlace: Int { place ?? (1 + bots.filter { $0.steps > player }.count) }
 
+    static let firstPrize = (coins: 500, dew: 10, seeds: 1)
     func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
-        switch place { case 1: return (600, 20, 2); case 2: return (350, 10, 1); case 3: return (200, 5, 1); default: return (80, 0, 0) }
+        switch place { case 1: return (500, 10, 1); case 2: return (300, 5, 1); case 3: return (180, 3, 0); default: return (80, 0, 0) }
     }
 
     mutating func debugFill() { player = 7; bots[0].steps = 9; bots[1].steps = 6; bots[2].steps = 4; bots[3].steps = 2 }

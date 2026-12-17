@@ -72,7 +72,7 @@ struct WinOverlay: View {
                     HStack(spacing: 6) {
                         StreakBadge(streak: r.streak)
                         OutlinedText(text: L10n.t(.cleanStreak), size: 15)
-                        if r.multiplier > 1 { OutlinedText(text: "×\(String(format: "%g", r.multiplier))", size: 17, color: Color(red: 1, green: 0.85, blue: 0.3)) }
+                        if r.multiplier > 1 { OutlinedText(text: "×\(Format.mult(r.multiplier))", size: 17, color: Color(red: 1, green: 0.85, blue: 0.3)) }
                     }
                     .opacity(shown >= 3 ? 1 : 0)
                 }

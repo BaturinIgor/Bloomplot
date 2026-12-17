@@ -224,6 +224,11 @@ struct RacePopup: View {
                     PillButton(bg: "btn_gold", text: L10n.t(.claim), height: 56, width: 200) { claim(place) }
                 } else if r.active {
                     InkText(text: L10n.t(.raceText), size: 14)
+                    // Where the player stands now and what that place pays.
+                    HStack(spacing: 8) {
+                        InkText(text: L10n.place(r.finalPlace), size: 16)
+                        prizeRow(r.prize(place: r.finalPlace))
+                    }
                     HStack(spacing: 4) { Art.image("label_timer").resizable().scaledToFit().frame(height: 30); InkText(text: Format.duration(Int(r.endsAt - now.timeIntervalSince1970)), size: 16) }
                     PillButton(bg: "btn_green", text: L10n.play, height: 56, width: 200, action: onPlay)
                 } else {
@@ -234,7 +239,7 @@ struct RacePopup: View {
             } else {
                 Art.image("dq_trophy").resizable().scaledToFit().frame(height: 110)
                 InkText(text: L10n.t(.raceIntro), size: 15)
-                prizeRow((600, 20, 2))
+                prizeRow(RaceState.firstPrize)
                 PillButton(bg: "btn_green", text: L10n.t(.start), height: 58, width: 220) {
                     progress.d.race = RaceState.start(now: Date())
                     Analytics.log("race_start")
@@ -274,7 +279,12 @@ struct RacePopup: View {
                 ForEach(Array(lanes.enumerated()), id: \.offset) { i, lane in
                     let t = CGFloat(lane.1) / CGFloat(RaceState.goal)
                     let y = h * (0.16 + CGFloat(i) * 0.17)
+                    let rank = 1 + lanes.filter { $0.1 > lane.1 }.count
                     Art.image(lane.0).resizable().scaledToFit().frame(width: i == 4 ? 50 : 40, height: i == 4 ? 50 : 40)
+                        .overlay(alignment: .topTrailing) {
+                            OutlinedText(text: "\(rank)", size: 14, color: rank == 1 ? Color(red: 1, green: 0.85, blue: 0.3) : .white)
+                                .offset(x: 6, y: -4)
+                        }
                         .position(x: 24 + t * (w - 48), y: y)
                         .animation(.spring(response: 0.6, dampingFraction: 0.7), value: lane.1)
                 }

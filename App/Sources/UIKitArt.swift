@@ -88,10 +88,19 @@ struct CurrencyPill: View {
 }
 
 enum Format {
+    /// Compact number in the game's language ("12K", "1,2 тыс.", "1.2万"…); plain digits under 10 000.
     static func short(_ v: Int) -> String {
-        if v >= 100_000 { return "\(v / 1000)K" }
-        if v >= 10_000 { return String(format: "%.1fK", Double(v) / 1000) }
-        return "\(v)"
+        guard v >= 10_000 else { return "\(v)" }
+        if #available(iOS 15.0, *) {
+            return v.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)).locale(Locale(identifier: L10n.code)))
+        }
+        return "\(v / 1000)K"
+    }
+    /// Streak multiplier "1.25" / "1,25" by language.
+    static func mult(_ x: Double) -> String {
+        let f = NumberFormatter(); f.locale = Locale(identifier: L10n.code)
+        f.minimumFractionDigits = 0; f.maximumFractionDigits = 2
+        return f.string(from: NSNumber(value: x)) ?? "\(x)"
     }
     /// "23 h 59 min" in the game's language (abbreviated units from the system).
     static func duration(_ s: Int) -> String {

@@ -25,7 +25,7 @@ final class Store: ObservableObject {
 
     private init() {
         updates = Task { [weak self] in
-            for await r in Transaction.updates { await self?.handle(r) }
+            for await r in StoreKit.Transaction.updates { await self?.handle(r) }
         }
         Task { await load() }
     }
@@ -53,11 +53,11 @@ final class Store: ObservableObject {
     func restore() async {
         busy = true; defer { busy = false }
         try? await AppStore.sync()
-        for await r in Transaction.currentEntitlements { await handle(r, restoring: true) }
+        for await r in StoreKit.Transaction.currentEntitlements { await handle(r, restoring: true) }
         message = L10n.t(.restored)
     }
 
-    private func handle(_ r: VerificationResult<Transaction>, restoring: Bool = false) async {
+    private func handle(_ r: VerificationResult<StoreKit.Transaction>, restoring: Bool = false) async {
         guard case .verified(let t) = r else { return }
         let id = t.productID.replacingOccurrences(of: Store.prefix, with: "")
         if t.revocationDate == nil, let pack = Store.packs.first(where: { $0.id == id }) {

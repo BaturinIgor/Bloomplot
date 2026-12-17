@@ -8,7 +8,7 @@ final class Store: ObservableObject {
     static let prefix = "com.dawnwell.bloomplot."
 
     struct Pack { let id: String; let coins: Int; let dew: Int; let seeds: Int; let boosters: Int; let icon: String; let fallback: String }
-    static let packs: [Pack] = [
+    nonisolated static let packs: [Pack] = [
         Pack(id: "starter", coins: 1500, dew: 40, seeds: 0, boosters: 3, icon: "shop_bundle", fallback: "$1.99"),
         Pack(id: "coins_s", coins: 600, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_1", fallback: "$0.99"),
         Pack(id: "coins_m", coins: 3500, dew: 0, seeds: 0, boosters: 0, icon: "shop_coins_3", fallback: "$4.99"),
@@ -39,7 +39,7 @@ final class Store: ObservableObject {
     }
 
     /// Contents of a pack. A repeat starter purchase still delivers everything.
-    static func add(_ p: Pack, to d: inout PlayerData) {
+    nonisolated static func add(_ p: Pack, to d: inout PlayerData) {
         if p.id == "starter" { d.starterBought = true }
         d.coins += p.coins; d.dew += p.dew; d.seeds += p.seeds
         for b in ["hint", "automark", "magic"] { d.boosters[b, default: 0] += p.boosters }

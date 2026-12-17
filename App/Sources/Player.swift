@@ -31,6 +31,10 @@ struct PlayerData: Codable, Equatable {
     var paidTx: [String: String] = [:]
     /// Levels already won once (replays don't feed the clean streak).
     var maxWon = 0
+    /// Per-device earned/spent counters for every balance, so iCloud merges never lose or duplicate currency.
+    var tallies: [String: Tally] = [:]
+    /// One-time things that already happened (album prizes paid, starter offer shown…). Merged as a union.
+    var flags: Set<String> = []
 
     init() {}
     // Tolerant decoding: new fields get defaults when an older save is read.
@@ -44,27 +48,65 @@ struct PlayerData: Codable, Equatable {
         sound = v(.sound, true); music = v(.music, true); noAds = v(.noAds, false); starterBought = v(.starterBought, false)
         tutorialDone = v(.tutorialDone, false); seenIntro = v(.seenIntro, false); savedAt = v(.savedAt, 0)
         paidTx = v(.paidTx, [:]); maxWon = v(.maxWon, max(0, level - 1))
+        tallies = v(.tallies, [:]); flags = v(.flags, [])
     }
 }
 
 /// Saved progress. One shared instance; views observe it.
 final class Progress: ObservableObject {
     static let shared = Progress()
-    @Published var d: PlayerData { didSet { if d != oldValue { scheduleSave() } } }
+    @Published var d: PlayerData {
+        didSet {
+            guard !quiet, d != oldValue else { return }
+            // Every local change to a balance is written into this device's tally.
+            var nd = d
+            Ledger.record(&nd.tallies, old: Progress.balances(oldValue), new: Progress.balances(d), device: Progress.device)
+            if nd != d { quiet = true; d = nd; quiet = false }
+            scheduleSave()
+        }
+    }
 
     private let key = "player_v1"
     private var saveWork: DispatchWorkItem?
+    private var quiet = false
+    private var lastSavedAt: Double = 0
+
+    /// Stable id of this install (only used as a tally key).
+    static let device: String = {
+        let ud = UserDefaults.standard
+        if let id = ud.string(forKey: "device_id") { return id }
+        let id = String(UUID().uuidString.prefix(8)); ud.set(id, forKey: "device_id"); return id
+    }()
+
+    static func balances(_ p: PlayerData) -> [String: Int] {
+        var r = ["coins": p.coins, "dew": p.dew, "gardenStars": p.gardenStars, "seeds": p.seeds]
+        for (k, v) in p.boosters { r["b_" + k] = v }
+        return r
+    }
+    static func setBalances(_ p: inout PlayerData, _ r: [String: Int]) {
+        p.coins = r["coins"] ?? p.coins; p.dew = r["dew"] ?? p.dew
+        p.gardenStars = r["gardenStars"] ?? p.gardenStars; p.seeds = r["seeds"] ?? p.seeds
+        for (k, v) in r where k.hasPrefix("b_") { p.boosters[String(k.dropFirst(2))] = max(0, v) }
+    }
+    /// Two saves with the same content (the save time doesn't count).
+    static func same(_ a: PlayerData, _ b: PlayerData) -> Bool { var x = a, y = b; x.savedAt = 0; y.savedAt = 0; return x == y }
 
     private init() {
         let ud = UserDefaults.standard
         var local = (ud.data(forKey: key)).flatMap { try? JSONDecoder().decode(PlayerData.self, from: $0) } ?? PlayerData()
         // Migrate the very first prototype keys.
         if ud.data(forKey: key) == nil, ud.integer(forKey: "level") > 1 { local.level = ud.integer(forKey: "level") }
+        // Saves from before the tallies: what differs from the starting balances counts as this device's.
+        if local.tallies.isEmpty {
+            Ledger.record(&local.tallies, old: Progress.balances(PlayerData()), new: Progress.balances(local), device: Progress.device)
+        }
+        for f in ["starter_offer_shown"] + Meta.albums.map({ "album_done_\($0)" }) where ud.bool(forKey: f) { local.flags.insert(f) }
+        lastSavedAt = local.savedAt
         if !Launch.isScreenshot {
             let cloud = NSUbiquitousKeyValueStore.default
             cloud.synchronize()
             if let data = cloud.data(forKey: key), let remote = try? JSONDecoder().decode(PlayerData.self, from: data),
-               remote != local { local = Progress.merge(local, remote) }
+               !Progress.same(remote, local) { local = Progress.merge(local, remote) }
         }
         if let lv = Launch.int("-level") { local.level = max(local.level, lv); local.tutorialDone = Launch.value("-screen") != "tutorial"; local.seenIntro = true }
         if Launch.isScreenshot { Progress.screenshotFill(&local) }
@@ -72,14 +114,28 @@ final class Progress: ObservableObject {
         NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
                                                object: NSUbiquitousKeyValueStore.default, queue: .main) { [weak self] _ in
             guard let self, let data = NSUbiquitousKeyValueStore.default.data(forKey: self.key),
-                  let remote = try? JSONDecoder().decode(PlayerData.self, from: data),
-                  remote != self.d else { return }
-            self.d = Progress.merge(self.d, remote)
+                  let remote = try? JSONDecoder().decode(PlayerData.self, from: data) else { return }
+            self.absorb(remote)
+        }
+    }
+
+    /// Take in a save another device pushed to iCloud. Saves back only if the result adds something
+    /// the remote copy doesn't have, so two open devices don't bounce the same data forever.
+    private func absorb(_ remote: PlayerData) {
+        guard !Progress.same(remote, d) else { return }
+        var local = d; local.savedAt = lastSavedAt
+        var m = Progress.merge(local, remote)
+        m.savedAt = d.savedAt
+        guard !Progress.same(m, d) else { return }
+        quiet = true; d = m; quiet = false
+        if !Progress.same(m, remote) { scheduleSave() } else {
+            if let data = try? JSONEncoder().encode(m) { UserDefaults.standard.set(data, forKey: key) }
         }
     }
 
     /// Field-by-field merge of two saves (this device + iCloud). Progress fields take the best of both;
-    /// spendable balances come from the newer save; any purchase only one side knows about is granted on top.
+    /// balances are rebuilt from both devices' tallies (nothing earned or spent anywhere is lost);
+    /// settings and the race come from the newer save.
     static func merge(_ a: PlayerData, _ b: PlayerData) -> PlayerData {
         let newer = a.savedAt >= b.savedAt ? a : b, older = a.savedAt >= b.savedAt ? b : a
         var m = newer
@@ -88,16 +144,24 @@ final class Progress: ObservableObject {
         m.stars = a.stars.merging(b.stars, uniquingKeysWith: max)
         m.decor = a.decor.merging(b.decor, uniquingKeysWith: max)
         m.cards = a.cards.merging(b.cards, uniquingKeysWith: max)
-        m.dailyDone = Array(Set(a.dailyDone).union(b.dailyDone)).sorted().suffix(60).map { $0 }
+        m.dailyDone = Array(Ledger.sortedDays(Array(Set(a.dailyDone).union(b.dailyDone))).suffix(60))
+        m.flags = a.flags.union(b.flags)
+        m.paidTx = a.paidTx.merging(b.paidTx) { x, _ in x }
         m.bestStreak = max(a.bestStreak, b.bestStreak)
         m.raceWins = max(a.raceWins, b.raceWins)
         m.starterBought = a.starterBought || b.starterBought
         m.noAds = a.noAds || b.noAds
         m.tutorialDone = a.tutorialDone || b.tutorialDone
         m.seenIntro = a.seenIntro || b.seenIntro
-        for (tx, pack) in older.paidTx where newer.paidTx[tx] == nil {
-            m.paidTx[tx] = pack
-            if let p = Store.packs.first(where: { $0.id == pack }) { Store.add(p, to: &m) }
+        func ledgered(_ p: PlayerData) -> Bool { !p.tallies.isEmpty || balances(p) == balances(PlayerData()) }
+        if ledgered(a) && ledgered(b) {
+            m.tallies = Ledger.merge(a.tallies, b.tallies)
+            setBalances(&m, Ledger.balances(base: balances(PlayerData()), tallies: m.tallies))
+        } else {
+            // Old save without tallies on one side: newer balances + any purchase only the older side knows.
+            for (tx, pack) in older.paidTx where newer.paidTx[tx] == nil {
+                if let p = Store.packs.first(where: { $0.id == pack }) { Store.add(p, to: &m) }
+            }
         }
         return m
     }
@@ -111,7 +175,7 @@ final class Progress: ObservableObject {
 
     func saveNow() {
         guard !Launch.isScreenshot else { return }
-        var copy = d; copy.savedAt = Date().timeIntervalSince1970
+        var copy = d; copy.savedAt = Date().timeIntervalSince1970; lastSavedAt = copy.savedAt
         guard let data = try? JSONEncoder().encode(copy) else { return }
         UserDefaults.standard.set(data, forKey: key)
         NSUbiquitousKeyValueStore.default.set(data, forKey: key)

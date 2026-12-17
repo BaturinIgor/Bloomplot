@@ -111,16 +111,20 @@ struct GameScreen: View {
                 .buttonStyle(Squish()).accessibilityLabel(L10n.back)
             Button { Sound.play(.click); withAnimation { showRules = true } } label: { Art.image("ic_help").resizable().scaledToFit().frame(width: 40, height: 40) }
                 .buttonStyle(Squish()).accessibilityLabel(L10n.t(.howTo))
-            Spacer()
             VStack(spacing: 0) {
-                OutlinedText(text: model.isDaily ? "\(L10n.t(.daily)) #\(DailyPuzzle.number)" : L10n.level(level), size: 26)
-                if model.kind != .normal {
+                // Daily: the number is the big line and "Daily puzzle" the small one, so long names
+                // ("Puzzle del giorno") never squeeze the title into "…" on an SE.
+                OutlinedText(text: model.isDaily ? "#\(model.dailyNumber)" : L10n.level(level), size: 26, minScale: 0.5)
+                if model.isDaily {
+                    OutlinedText(text: L10n.t(.daily), size: 14, color: Color(red: 1, green: 0.88, blue: 0.5), minScale: 0.86)
+                } else if model.kind != .normal {
                     OutlinedText(text: model.kind == .boss ? L10n.boss : L10n.tricky, size: 14,
-                                 color: Color(red: 1, green: 0.88, blue: 0.5))
+                                 color: Color(red: 1, green: 0.88, blue: 0.5), minScale: 0.86)
                 }
             }
-            Spacer()
-            StreakBadge(streak: progress.d.streak).frame(width: 100, alignment: .trailing)
+            .frame(maxWidth: .infinity)
+            .layoutPriority(1)
+            StreakBadge(streak: progress.d.streak).fixedSize()
         }
         .frame(height: 50)
     }

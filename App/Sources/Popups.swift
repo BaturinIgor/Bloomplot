@@ -128,6 +128,7 @@ struct SeedOpenPopup: View {
         case .card(let id, let r, let isNew):
             VStack(spacing: 2) {
                 CardView(id: id, owned: true, rarity: r).frame(width: 96)
+                InkText(text: L10n.raw(id), size: 13).lineLimit(2).multilineTextAlignment(.center).frame(width: 110)
                 if isNew { OutlinedText(text: L10n.t(.new), size: 14, color: Color(red: 1, green: 0.9, blue: 0.4)) }
             }
         case .coins(let n): reward("cur_coin", "+\(n)")

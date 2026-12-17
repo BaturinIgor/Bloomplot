@@ -12,14 +12,18 @@ struct CardView: View {
                 Art.image(id).resizable().scaledToFill().padding(7).clipped()
                 Art.image(rarity.frame).resizable()
                 Art.image(rarity.leaf).resizable().scaledToFit().frame(width: 22).position(x: 16, y: 16)
-                // Flower name on the frame's ribbon.
+                // Flower name on the frame's ribbon, only where it fits at 12 pt or more
+                // (the big zoomed card, seed reveal). Small grid cards show the name when tapped.
                 GeometryReader { g in
-                    Text(L10n.raw(id))
-                        .font(.nunito(max(12, g.size.width * 0.13)))
-                        .foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(width: g.size.width * 0.66)
-                        .position(x: g.size.width / 2, y: g.size.height * 0.875)
+                    if g.size.width >= 150 {
+                        let font = g.size.width * 0.12
+                        Text(L10n.raw(id))
+                            .font(.nunito(font))
+                            .foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
+                            .lineLimit(1).minimumScaleFactor(12 / font)
+                            .frame(width: g.size.width * 0.66)
+                            .position(x: g.size.width / 2, y: g.size.height * 0.875)
+                    }
                 }
             } else {
                 Art.image("card_back").resizable().saturation(0.2).opacity(0.75)
@@ -104,8 +108,8 @@ struct AlbumScreen: View {
     private func claimAlbums() {
         for a in Meta.albums where Meta.albumComplete(a, progress.d) {
             let k = "album_done_\(a)"
-            if !UserDefaults.standard.bool(forKey: k) {
-                UserDefaults.standard.set(true, forKey: k)
+            if !progress.d.flags.contains(k) {
+                progress.d.flags.insert(k)
                 progress.d.coins += Meta.albumPrize(a)
                 Sound.play(.fanfare)
                 Analytics.log("album_complete", ["album": a])

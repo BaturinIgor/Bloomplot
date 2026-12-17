@@ -34,7 +34,7 @@ final class GameModel: ObservableObject {
 
     init(level: Int) {
         self.level = level
-        let g = level == DailyPuzzle.levelCode ? DailyPuzzle.puzzle() : LevelCache.get(level)
+        let g = LevelCache.get(level)
         puzzle = g.puzzle
         kind = level == DailyPuzzle.levelCode ? .hard : Progression.kind(level)
         geometry = Geometry(g.puzzle)

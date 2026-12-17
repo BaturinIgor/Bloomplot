@@ -90,13 +90,14 @@ public enum Daily {
     /// Day 1 of the daily numbering (for «Bloomplot #123»).
     public static let epoch = (year: 2026, month: 12, day: 1)
 
-    /// weekday: 1 = Monday … 7 = Sunday. Monday is gentle, weekend is big.
+    /// weekday: 1 = Monday … 7 = Sunday. The daily opens early (level 12), so it stays friendly:
+    /// weekdays at most a short chain of group reasoning (score ≤ 30), the weekend a bit longer (≤ 40),
+    /// never "what if" contradictions. Golden sprouts may be added to keep it inside the window.
     public static func config(weekday: Int) -> GeneratorConfig {
         switch weekday {
-        case 1: return GeneratorConfig(size: 7, minTechnique: .confinement, maxTechnique: .confinement)
-        case 2, 3: return GeneratorConfig(size: 8, minTechnique: .confinement, maxTechnique: .groupConfinement)
-        case 4, 5: return GeneratorConfig(size: 8, minTechnique: .groupConfinement, maxTechnique: .groupConfinement)
-        default: return GeneratorConfig(size: 9, minTechnique: .groupConfinement, maxTechnique: .contradiction)
+        case 1: return GeneratorConfig(size: 7, minTechnique: .confinement, maxTechnique: .confinement, allowGivens: true, maxScore: 24)
+        case 2, 3, 4, 5: return GeneratorConfig(size: 8, minTechnique: .confinement, maxTechnique: .groupConfinement, allowGivens: true, maxScore: 30)
+        default: return GeneratorConfig(size: 8, minTechnique: .groupConfinement, maxTechnique: .groupConfinement, allowGivens: true, maxScore: 40)
         }
     }
 

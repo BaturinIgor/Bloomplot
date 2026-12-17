@@ -9,6 +9,7 @@ struct WinOverlay: View {
     @State private var shown = 0
     @State private var bob = false
     @State private var doubled = false
+    @State private var contentH: CGFloat = 0
 
     private var r: WinReward { model.reward }
 
@@ -17,6 +18,28 @@ struct WinOverlay: View {
             Color.black.opacity(0.55).ignoresSafeArea()
             SunRays().frame(width: 520, height: 520).offset(y: -170).opacity(0.55).allowsHitTesting(false)
             PetalRain(count: 22).ignoresSafeArea().allowsHitTesting(false)
+            GeometryReader { g in
+                content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(GeometryReader { c in Color.clear.preference(key: WinHeightKey.self, value: c.size.height) })
+                    // Shrink as a whole when the extra buttons (×2, Share) don't fit an SE: nothing is cut.
+                    .scaleEffect(contentH > 0 ? min(1, (g.size.height - 8) / contentH) : 1)
+                    .frame(width: g.size.width, height: g.size.height)
+            }
+            .onPreferenceChange(WinHeightKey.self) { contentH = $0 }
+        }
+        .onAppear {
+            for i in 0..<3 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(i) * 0.22) {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
+                    if i < model.stars { Haptics.soft(); Sound.play(.sparkle) }
+                }
+            }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bob = true }
+        }
+    }
+
+    private var content: some View {
             VStack(spacing: 12) {
                 ZStack {
                     Art.image("win_wreath").resizable().scaledToFit().frame(width: 300)
@@ -52,7 +75,7 @@ struct WinOverlay: View {
                     }
                     .opacity(shown >= 3 ? 1 : 0)
                 }
-                Art.image("gardener_cheer").resizable().scaledToFit().frame(height: 130)
+                Art.image("gardener_cheer").resizable().scaledToFit().frame(height: model.isDaily ? 104 : 120)
                     .offset(y: bob ? -5 : 5)
                 if r.coins > 0 && !doubled && Ads.shared.canReward("win_double") {
                     PillButton(bg: "btn_purple", text: L10n.t(.double), icon: "ic_video", height: 52, width: 240, size: 18) {
@@ -75,20 +98,15 @@ struct WinOverlay: View {
                     .buttonStyle(Squish())
                     .simultaneousGesture(TapGesture().onEnded { Analytics.log("daily_share") })
                 }
-                PillButton(bg: "btn_green", text: model.isDaily ? L10n.home : L10n.next, height: 60, width: 240, action: onNext)
-                Button(action: onHome) { OutlinedText(text: L10n.home, size: 18) }.buttonStyle(Squish())
-            }
-            .padding(.horizontal, 16)
-        }
-        .onAppear {
-            for i in 0..<3 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(i) * 0.22) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
-                    if i < model.stars { Haptics.soft(); Sound.play(.sparkle) }
+                if model.isDaily {
+                    // One way out of the daily: home.
+                    PillButton(bg: "btn_green", text: L10n.home, height: 60, width: 240, action: onHome)
+                } else {
+                    PillButton(bg: "btn_green", text: "\(L10n.play) · \(L10n.level(progress.level))", height: 60, width: 260, size: 21, action: onNext)
+                    PillButton(bg: "btn_blue", text: L10n.home, height: 48, width: 180, size: 18, action: onHome)
                 }
             }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bob = true }
-        }
+            .padding(.horizontal, 16)
     }
 
     private func rewardChip(_ icon: String, _ text: String) -> some View {
@@ -99,6 +117,11 @@ struct WinOverlay: View {
         .padding(.horizontal, 10).padding(.vertical, 4)
         .background(Capsule().fill(Color.black.opacity(0.28)))
     }
+}
+
+private struct WinHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// Flame + number for the no-mistake streak. Flame art grows with the tier.

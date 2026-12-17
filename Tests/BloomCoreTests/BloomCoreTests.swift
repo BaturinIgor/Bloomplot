@@ -174,3 +174,30 @@ final class DailyTests: XCTestCase {
         XCTAssertTrue(t.hasPrefix("Bloomplot #42 🌼 1:07 ⭐⭐⭐"))
     }
 }
+
+final class LedgerTests: XCTestCase {
+    func testTwoDevicesKeepBothEarnings() {
+        let base = ["coins": 300]
+        var a: [String: Tally] = [:], b: [String: Tally] = [:]
+        Ledger.record(&a, old: ["coins": 300], new: ["coins": 450], device: "A")   // A earns 150
+        Ledger.record(&b, old: ["coins": 300], new: ["coins": 200], device: "B")   // B spends 100
+        let m = Ledger.merge(a, b)
+        XCTAssertEqual(Ledger.balances(base: base, tallies: m)["coins"], 350)
+        // Merging again (ping-pong) changes nothing.
+        XCTAssertEqual(Ledger.merge(m, a), m)
+        XCTAssertEqual(Ledger.merge(m, b), m)
+    }
+
+    func testLaterSpendOnOneDevice() {
+        var a: [String: Tally] = [:]
+        Ledger.record(&a, old: ["dew": 15], new: ["dew": 40], device: "A")
+        let snapshot = a
+        Ledger.record(&a, old: ["dew": 40], new: ["dew": 25], device: "A")
+        let m = Ledger.merge(a, snapshot)   // old copy from iCloud must not undo the spend
+        XCTAssertEqual(Ledger.balances(base: ["dew": 15], tallies: m)["dew"], 25)
+    }
+
+    func testDaysSortByDate() {
+        XCTAssertEqual(Ledger.sortedDays(["2026-12-10", "2026-12-9", "2027-1-1"]), ["2026-12-9", "2026-12-10", "2027-1-1"])
+    }
+}

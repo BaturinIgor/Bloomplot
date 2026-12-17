@@ -3,7 +3,7 @@ import BloomCore
 
 /// Which popup / sheet is open over the garden.
 /// Features open as the player learns the game (not all on day one).
-enum Unlocks { static let race = 8; static let daily = 12 }
+enum Unlocks { static let race = 8; static let daily = 10 }
 
 enum HomeSheet: Identifiable, Equatable {
     case shop, album, race, settings, seeds, daily, map, restore(String), noStars
@@ -19,8 +19,10 @@ struct GardenScreen: View {
     @State private var bob = false
     @State private var justBuilt: String? = nil
 
+    /// Stage by stage: first every object gets stage 1, then stage 2, then the golden stage 3,
+    /// so the garden fills up early and coins are only asked for in the last pass.
     var nextTask: (Decor, Int)? {
-        for o in Decor.all { let s = progress.d.decor[o.id] ?? 0; if s < 3 { return (o, s) } }
+        for stage in 0..<3 { for o in Decor.all where (progress.d.decor[o.id] ?? 0) == stage { return (o, stage) } }
         return nil
     }
 
@@ -71,12 +73,13 @@ struct GardenScreen: View {
             Sound.music("main")
             progress.d.race?.tick()
             LevelCache.prefetch(progress.level)
+            if progress.level >= Unlocks.daily && !DailyPuzzle.doneToday { LevelCache.prefetch(DailyPuzzle.levelCode) }
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { bob = true }
             if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s) }
             // One gentle starter-pack offer after the player has a feel for the game (level 7+), once.
             else if !Launch.isScreenshot, progress.level >= 7, !progress.d.starterBought,
-                    !UserDefaults.standard.bool(forKey: "starter_offer_shown") {
-                UserDefaults.standard.set(true, forKey: "starter_offer_shown")
+                    !progress.d.flags.contains("starter_offer_shown") {
+                progress.d.flags.insert("starter_offer_shown")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { sheet = .shop }
                 Analytics.log("offer_show", ["id": "starter"])
             }
@@ -123,6 +126,8 @@ struct GardenScreen: View {
     @ViewBuilder private var taskBubble: some View {
         if let (o, stage) = nextTask {
             let cost = o.costs[stage]
+            let coins = Decor.coinCost(stars: cost, stage: stage)
+            let can = progress.d.gardenStars >= cost && progress.d.coins >= coins
             Button { Sound.play(.click); open(.restore(o.id)) } label: {
                 HStack(spacing: 10) {
                     Art.image("decor_\(o.id)_\(stage + 1)").resizable().scaledToFit().frame(width: 46, height: 46)
@@ -136,13 +141,22 @@ struct GardenScreen: View {
                         OutlinedText(text: "\(cost)", size: 18)
                     }
                     .padding(.horizontal, 10).frame(height: 40)
-                    .background(Art.image(progress.d.gardenStars >= cost ? "btn_gold" : "btn_grey").resizable())
+                    .background(Art.image(can ? "btn_gold" : "btn_grey").resizable())
+                    .overlay(alignment: .bottom) {
+                        if coins > 0 {
+                            HStack(spacing: 2) {
+                                Art.image("cur_coin").resizable().scaledToFit().frame(width: 16)
+                                OutlinedText(text: Format.short(coins), size: 13, minScale: 0.95)
+                            }
+                            .offset(y: 14)
+                        }
+                    }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 6)
                 .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)))
             }
             .buttonStyle(Squish())
-            .offset(y: bob && progress.d.gardenStars >= cost ? -3 : 0)
+            .offset(y: bob && can ? -3 : 0)
         } else {
             OutlinedText(text: L10n.t(.gardenDone), size: 18)
         }
@@ -161,7 +175,8 @@ struct GardenScreen: View {
     @ViewBuilder private var sheetLayer: some View {
         switch sheet {
         case .none: EmptyView()
-        case .restore(let id): RestorePopup(id: id, onClose: close, onBuilt: built, onPlay: { close(); onPlay(progress.level) })
+        case .restore(let id): RestorePopup(id: id, onClose: close, onBuilt: built, onPlay: { close(); onPlay(progress.level) },
+                                                  onShop: { withAnimation(.easeInOut(duration: 0.2)) { sheet = .shop } })
         case .shop: ShopScreen(onClose: close).transition(.opacity)
         case .album: AlbumScreen(onClose: close).transition(.opacity)
         case .race: RacePopup(onClose: close, onPlay: { close(); onPlay(progress.level) })
@@ -204,11 +219,12 @@ struct RestorePopup: View {
     let onClose: () -> Void
     let onBuilt: (String) -> Void
     let onPlay: () -> Void
+    var onShop: (() -> Void)? = nil
     var body: some View {
         let o = Decor.byId(id)!
         let stage = progress.d.decor[id] ?? 0
         let cost = o.costs[min(2, stage)]
-        // Upgrades (stages 2–3) also take coins: the main coin sink besides boosters.
+        // The golden stage 3 also takes coins: the main coin sink besides boosters.
         let coins = Decor.coinCost(stars: cost, stage: stage)
         let can = progress.d.gardenStars >= cost && progress.d.coins >= coins
         Popup(title: L10n.decorName(id), onClose: onClose) {
@@ -234,6 +250,15 @@ struct RestorePopup: View {
             } else {
                 if coins > 0 { costRow(cost, coins) }
                 if progress.d.gardenStars < cost { InkText(text: L10n.need(cost - progress.d.gardenStars), size: 15) }
+                if progress.d.gardenStars >= cost, progress.d.coins < coins, let onShop {
+                    // Stars are there, only coins are short: say how many and offer the shop.
+                    HStack(spacing: 4) {
+                        InkText(text: L10n.t(.notEnough), size: 15)
+                        Art.image("cur_coin").resizable().scaledToFit().frame(width: 22, height: 22)
+                        InkText(text: Format.short(coins - progress.d.coins), size: 15)
+                    }
+                    PillButton(bg: "btn_gold", text: L10n.t(.getCoins), icon: "cur_coin", height: 54, width: 230, size: 19, action: onShop)
+                }
                 PillButton(bg: "btn_green", text: L10n.play, height: 58, width: 220, action: onPlay)
             }
         }

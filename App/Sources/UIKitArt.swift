@@ -166,7 +166,7 @@ struct InkText: View {
     var size: CGFloat = 16
     var body: some View {
         Text(text).font(.nunito(size)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
-            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
+            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(min(1, max(0.7, 12 / size)))   // never below 12 pt
     }
 }
 

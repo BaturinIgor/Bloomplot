@@ -60,21 +60,39 @@ enum DailyShare {
 /// current level while the player is on the home screen), so entering a level never freezes.
 enum LevelCache {
     private static var store: [Int: GeneratedPuzzle] = [:]
+    private static var pending: Set<Int> = []
     private static let lock = NSLock()
     private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .userInitiated)
 
+    /// Cache key: levels as they are, today's daily as a negative date code (never stale after midnight).
+    private static func key(_ level: Int) -> Int {
+        guard level == DailyPuzzle.levelCode else { return level }
+        let t = DailyPuzzle.today; return -(t.y * 10000 + t.m * 100 + t.d)
+    }
+    private static func build(_ level: Int) -> GeneratedPuzzle {
+        level == DailyPuzzle.levelCode ? DailyPuzzle.puzzle() : Progression.puzzle(level: level)
+    }
+
     static func get(_ level: Int) -> GeneratedPuzzle {
-        lock.lock(); let hit = store.removeValue(forKey: level); lock.unlock()
-        return hit ?? Progression.puzzle(level: level)
+        let k = key(level)
+        lock.lock(); let inFlight = pending.contains(k); lock.unlock()
+        // A prefetch for this board is already running: wait for it instead of building it twice.
+        if inFlight { queue.sync {} }
+        lock.lock(); let hit = store.removeValue(forKey: k); lock.unlock()
+        return hit ?? build(level)
     }
 
     static func prefetch(_ level: Int) {
-        guard level >= 1 else { return }
-        lock.lock(); let have = store[level] != nil; lock.unlock()
-        guard !have else { return }
+        guard level >= 1 || level == DailyPuzzle.levelCode else { return }
+        let k = key(level)
+        lock.lock(); let skip = store[k] != nil || pending.contains(k); if !skip { pending.insert(k) }; lock.unlock()
+        guard !skip else { return }
         queue.async {
-            let g = Progression.puzzle(level: level)
-            lock.lock(); store[level] = g; if store.count > 4 { store.removeValue(forKey: store.keys.min()!) }; lock.unlock()
+            let g = build(level)
+            lock.lock()
+            store[k] = g; pending.remove(k)
+            if store.count > 4, let old = store.keys.filter({ $0 != k }).min(by: { abs($0) < abs($1) }) { store.removeValue(forKey: old) }
+            lock.unlock()
         }
     }
 }

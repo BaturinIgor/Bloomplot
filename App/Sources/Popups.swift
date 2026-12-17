@@ -1,0 +1,238 @@
+import SwiftUI
+import BloomCore
+
+// MARK: Daily puzzle
+
+enum DailyPuzzle {
+    /// GameScreen level code for "today's daily".
+    static let levelCode = 0
+    static var today: (y: Int, m: Int, d: Int) {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        return (c.year!, c.month!, c.day!)
+    }
+    static var key: String { let t = today; return "\(t.y)-\(t.m)-\(t.d)" }
+    static var doneToday: Bool { Progress.shared.d.dailyDone.contains(key) }
+    static var number: Int { let t = today; return max(1, Daily.number(year: t.y, month: t.m, day: t.d) + 400) }
+    static func puzzle() -> GeneratedPuzzle { let t = today; return Daily.puzzle(year: t.y, month: t.m, day: t.d) }
+    static let prize = (coins: 150, dew: 3)
+}
+
+struct DailyPopup: View {
+    @EnvironmentObject var progress: Progress
+    let onClose: () -> Void
+    let onPlay: () -> Void
+    var body: some View {
+        Popup(title: L10n.t(.daily), onClose: onClose) {
+            Art.image("dq_calendar").resizable().scaledToFit().frame(height: 110)
+            InkText(text: "#\(DailyPuzzle.number)", size: 22)
+            InkText(text: L10n.t(.dailyText), size: 15)
+            HStack(spacing: 14) {
+                HStack(spacing: 4) { Art.image("cur_coin").resizable().frame(width: 28, height: 28); InkText(text: "\(DailyPuzzle.prize.coins)", size: 18) }
+                HStack(spacing: 4) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(DailyPuzzle.prize.dew)", size: 18) }
+            }
+            if DailyPuzzle.doneToday {
+                InkText(text: L10n.t(.dailyDone), size: 16)
+            } else {
+                PillButton(bg: "btn_green", text: L10n.play, height: 58, width: 220, action: onPlay)
+            }
+        }
+    }
+}
+
+// MARK: Settings
+
+struct SettingsPopup: View {
+    @EnvironmentObject var progress: Progress
+    let onClose: () -> Void
+    @State private var credits = false
+    var body: some View {
+        Popup(title: L10n.t(.settings), onClose: onClose) {
+            if credits {
+                ScrollView { Text(Self.creditsText).font(.system(size: 11)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12)) }
+                    .frame(height: 300)
+                PillButton(bg: "btn_wood", text: L10n.back, height: 50, width: 180) { credits = false }
+            } else {
+                toggle(L10n.t(.sound), "ic_sound", progress.d.sound) { progress.d.sound.toggle() }
+                toggle(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
+                PillButton(bg: "btn_blue", text: L10n.t(.restorePurchases), height: 50, width: 250, size: 17) { Task { await Store.shared.restore() } }
+                PillButton(bg: "btn_wood", text: L10n.t(.support), icon: "ic_mail", height: 50, width: 250, size: 17) {
+                    if let u = URL(string: "mailto:dawnwell.app+bloomplot@gmail.com?subject=Bloomplot") { UIApplication.shared.open(u) }
+                }
+                PillButton(bg: "btn_wood", text: L10n.t(.credits), icon: "ic_info", height: 50, width: 250, size: 17) { credits = true }
+                Button { if let u = URL(string: "https://baturinigor.github.io/bloomplot/privacy.html") { UIApplication.shared.open(u) } } label: {
+                    InkText(text: L10n.t(.privacy), size: 13).underline()
+                }
+            }
+        }
+    }
+    private func toggle(_ t: String, _ icon: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
+        HStack {
+            Art.image(icon).resizable().scaledToFit().frame(width: 34, height: 34)
+            InkText(text: t, size: 18)
+            Spacer()
+            Button { Sound.play(.click); act() } label: { Art.image(on ? "toggle_on" : "toggle_off").resizable().scaledToFit().frame(width: 74, height: 36) }
+        }
+        .frame(width: 260)
+    }
+    static let creditsText: String = {
+        guard let u = Bundle.main.url(forResource: "CREDITS", withExtension: "txt", subdirectory: "Audio"),
+              let s = try? String(contentsOf: u) else { return "" }
+        return s
+    }()
+}
+
+// MARK: Mystery Seeds
+
+struct SeedOpenPopup: View {
+    @EnvironmentObject var progress: Progress
+    let onClose: () -> Void
+    @State private var phase = 0          // 0 closed, 1 cracking, 2 open, 3 prizes
+    @State private var prizes: [Meta.SeedPrize] = []
+    @State private var wobble = false
+
+    var body: some View {
+        Popup(title: L10n.t(.mysterySeed), onClose: onClose) {
+            ZStack {
+                if phase >= 2 { SunRays().frame(width: 220, height: 220) }
+                Art.image(phase == 0 ? "mystery_seed_closed" : phase == 1 ? "mystery_seed_cracked" : "mystery_seed_open")
+                    .resizable().scaledToFit().frame(height: 170)
+                    .rotationEffect(.degrees(wobble ? 4 : -4))
+                    .id(phase).transition(.opacity)
+            }
+            .frame(height: 190)
+            if phase == 3 {
+                HStack(spacing: 10) { ForEach(Array(prizes.enumerated()), id: \.offset) { _, p in prizeView(p) } }
+                    .transition(.scale.combined(with: .opacity))
+            } else {
+                InkText(text: progress.d.seeds > 0 ? L10n.seedsLeft(progress.d.seeds) : L10n.t(.seedHow), size: 15)
+            }
+            if phase == 0 || phase == 3 {
+                if progress.d.seeds > 0 {
+                    PillButton(bg: "btn_gold", text: L10n.t(.open), height: 58, width: 200) { open() }
+                } else {
+                    InkText(text: L10n.t(.seedHow2), size: 13)
+                }
+            }
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 0.25).repeatForever(autoreverses: true)) { wobble = true } }
+    }
+
+    @ViewBuilder private func prizeView(_ p: Meta.SeedPrize) -> some View {
+        switch p {
+        case .card(let id, let r, let isNew):
+            VStack(spacing: 2) {
+                CardView(id: id, owned: true, rarity: r).frame(width: 96)
+                if isNew { OutlinedText(text: L10n.t(.new), size: 14, color: Color(red: 1, green: 0.9, blue: 0.4)) }
+            }
+        case .coins(let n): reward("cur_coin", "+\(n)")
+        case .dew(let n): reward("cur_dew", "+\(n)")
+        case .booster(let id, let n): reward(Boosters.icon(id), "+\(n)")
+        }
+    }
+    private func reward(_ icon: String, _ t: String) -> some View {
+        VStack(spacing: 2) { Art.image(icon).resizable().scaledToFit().frame(width: 50, height: 50); InkText(text: t, size: 18) }
+    }
+
+    private func open() {
+        guard progress.d.seeds > 0 else { return }
+        Sound.play(.pack_open)
+        withAnimation { phase = 1; prizes = [] }
+        Haptics.soft()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            Sound.play(.reveal); Haptics.success()
+            withAnimation(.easeInOut(duration: 0.3)) { phase = 2 }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+            var p = progress.d
+            p.seeds -= 1
+            var rng = SplitMix64(seed: UInt64(Date().timeIntervalSince1970 * 1000))
+            let got = Meta.openSeed(&p, rng: &rng)
+            progress.d = p
+            Analytics.log("seed_open", ["seeds_left": p.seeds])
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { prizes = got; phase = 3 }
+        }
+    }
+}
+
+enum Boosters {
+    static func icon(_ id: String) -> String { id == "hint" ? "b_hint" : id == "automark" ? "b_automark" : "b_magic_can" }
+    /// Coins for a pack of 3 (same as the shop).
+    static func price(_ id: String) -> Int { (ShopScreen.boosterPrices.first { $0.0 == id }?.1 ?? 150) * 3 }
+}
+
+// MARK: Race
+
+struct RacePopup: View {
+    @EnvironmentObject var progress: Progress
+    let onClose: () -> Void
+    let onPlay: () -> Void
+    @State private var now = Date()
+
+    var body: some View {
+        Popup(title: L10n.t(.race), width: 350, onClose: onClose) {
+            if let r = progress.d.race, !r.claimed {
+                track(r).frame(height: 230)
+                if let place = r.place {
+                    let pz = r.prize(place: place)
+                    InkText(text: L10n.place(place), size: 20)
+                    prizeRow(pz)
+                    PillButton(bg: "btn_gold", text: L10n.t(.claim), height: 56, width: 200) { claim(place) }
+                } else if r.active {
+                    InkText(text: L10n.t(.raceText), size: 14)
+                    HStack(spacing: 4) { Art.image("label_timer").resizable().scaledToFit().frame(height: 30); InkText(text: Format.duration(Int(r.endsAt - now.timeIntervalSince1970)), size: 16) }
+                    PillButton(bg: "btn_green", text: L10n.play, height: 56, width: 200, action: onPlay)
+                } else {
+                    InkText(text: L10n.t(.raceOver), size: 16)
+                    PillButton(bg: "btn_wood", text: L10n.t(.claim), height: 56, width: 200) { claim(5) }
+                }
+            } else {
+                Art.image("dq_trophy").resizable().scaledToFit().frame(height: 110)
+                InkText(text: L10n.t(.raceIntro), size: 15)
+                prizeRow((600, 20, 2))
+                PillButton(bg: "btn_green", text: L10n.t(.start), height: 58, width: 220) {
+                    progress.d.race = RaceState.start(now: Date())
+                    Analytics.log("race_start")
+                }
+            }
+        }
+        .onAppear { progress.d.race?.tick(); now = Date() }
+    }
+
+    private func prizeRow(_ p: (coins: Int, dew: Int, seeds: Int)) -> some View {
+        HStack(spacing: 12) {
+            if p.coins > 0 { HStack(spacing: 3) { Art.image("cur_coin").resizable().frame(width: 26, height: 26); InkText(text: "\(p.coins)", size: 17) } }
+            if p.dew > 0 { HStack(spacing: 3) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 22, height: 26); InkText(text: "\(p.dew)", size: 17) } }
+            if p.seeds > 0 { HStack(spacing: 3) { Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(p.seeds)", size: 17) } }
+        }
+    }
+
+    private func claim(_ place: Int) {
+        guard var r = progress.d.race else { return }
+        let pz = r.prize(place: place)
+        r.claimed = true
+        progress.d.coins += pz.coins; progress.d.dew += pz.dew; progress.d.seeds += pz.seeds
+        if place == 1 { progress.d.raceWins += 1 }
+        progress.d.race = nil
+        Sound.play(.coin)
+        Analytics.log("race_claim", ["place": place])
+    }
+
+    /// The painted 12-step track; runners are guest portraits + the hedgehog.
+    private func track(_ r: RaceState) -> some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack(alignment: .topLeading) {
+                Art.image("race_track").resizable().scaledToFill().frame(width: w, height: h).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                let lanes: [(String, Int)] = r.bots.map { ($0.guest, $0.steps) } + [("gardener_happy", r.player)]
+                ForEach(Array(lanes.enumerated()), id: \.offset) { i, lane in
+                    let t = CGFloat(lane.1) / CGFloat(RaceState.goal)
+                    let y = h * (0.16 + CGFloat(i) * 0.17)
+                    Art.image(lane.0).resizable().scaledToFit().frame(width: i == 4 ? 50 : 40, height: i == 4 ? 50 : 40)
+                        .position(x: 24 + t * (w - 48), y: y)
+                        .animation(.spring(response: 0.6, dampingFraction: 0.7), value: lane.1)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,223 @@
+import SwiftUI
+import BloomCore
+
+/// Which popup / sheet is open over the garden.
+enum HomeSheet: Identifiable, Equatable {
+    case shop, album, race, settings, seeds, daily, map, restore(String), noStars
+    var id: String { "\(self)" }
+}
+
+/// Home: the cottage garden the player restores with stars, plus all entry points.
+struct GardenScreen: View {
+    @EnvironmentObject var progress: Progress
+    let onPlay: (Int) -> Void
+    @State private var sheet: HomeSheet? = nil
+    @State private var poof: String? = nil
+    @State private var bob = false
+    @State private var justBuilt: String? = nil
+
+    var nextTask: (Decor, Int)? {
+        for o in Decor.all { let s = progress.d.decor[o.id] ?? 0; if s < 3 { return (o, s) } }
+        return nil
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                GardenBackground(zone: .cottage, puzzle: false)
+                decorLayer(w: w, h: h)
+                // Hedgehog on the lawn
+                GardenerView(mood: .wave).frame(height: min(h * 0.2, 170))
+                    .position(x: w * 0.5, y: h * 0.62)
+                    .allowsHitTesting(false)
+                VStack(spacing: 0) {
+                    topBar.padding(.horizontal, 12).padding(.top, 4)
+                    HStack(alignment: .top) {
+                        VStack(spacing: 10) {
+                            IconButton(icon: "dq_trophy", size: 50, badge: raceBadge, label: L10n.t(.race)) { open(.race) }
+                            IconButton(icon: "pack_1", size: 50, badge: progress.d.seeds, label: L10n.t(.seeds)) { open(.seeds) }
+                            IconButton(icon: "card_back", size: 50, label: L10n.t(.album)) { open(.album) }
+                        }
+                        Spacer()
+                        VStack(spacing: 10) {
+                            IconButton(icon: "ic_shop", size: 50, label: L10n.t(.shop)) { open(.shop) }
+                            IconButton(icon: "ic_daily", size: 50, badge: DailyPuzzle.doneToday ? 0 : 1, label: L10n.t(.daily)) { open(.daily) }
+                            IconButton(icon: "ic_settings", size: 46, label: nil) { open(.settings) }
+                        }
+                    }
+                    .padding(.horizontal, 10).padding(.top, 8)
+                    Spacer()
+                    taskBubble.padding(.bottom, 10)
+                    HStack(spacing: 10) {
+                        IconButton(icon: "node_current", size: 54) { open(.map) }
+                        PillButton(bg: "btn_green", text: "\(L10n.play) · \(L10n.level(progress.level))", height: 66, size: 24) {
+                            onPlay(progress.level)
+                        }
+                    }
+                    .padding(.horizontal, 16).padding(.bottom, 12)
+                }
+                if let poof { PoofView().frame(width: 180, height: 180).position(position(of: poof, w: w, h: h)).id(poof) }
+                sheetLayer
+            }
+            .frame(width: w, height: h)
+        }
+        .onAppear {
+            Sound.music("main")
+            progress.d.race?.tick()
+            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { bob = true }
+            if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s) }
+        }
+    }
+
+    static func sheet(named s: String) -> HomeSheet? {
+        switch s { case "shop": .shop; case "album": .album; case "race": .race; case "settings": .settings; case "seeds": .seeds; case "daily": .daily; case "map": .map; default: nil }
+    }
+
+    private var raceBadge: Int { progress.d.race == nil || progress.d.race?.place != nil && progress.d.race?.claimed == false ? 1 : 0 }
+
+    private func open(_ s: HomeSheet) {
+        Analytics.log("open_\(String(describing: s).prefix(12))")
+        withAnimation(.easeInOut(duration: 0.2)) { sheet = s }
+    }
+
+    // MARK: garden objects
+    private func position(of id: String, w: CGFloat, h: CGFloat) -> CGPoint {
+        guard let o = Decor.byId(id) else { return .zero }
+        return CGPoint(x: o.x * w, y: o.y * h)
+    }
+
+    @ViewBuilder private func decorLayer(w: CGFloat, h: CGFloat) -> some View {
+        ForEach(Decor.all.sorted { $0.z < $1.z }) { o in
+            let stage = progress.d.decor[o.id] ?? 0
+            let isNext = nextTask?.0.id == o.id
+            if stage > 0 || isNext {
+                Art.image("decor_\(o.id)_\(max(1, stage))").resizable().scaledToFit()
+                    .frame(width: o.w * w)
+                    // Not built yet: a faded grey silhouette shows where it will stand.
+                    .saturation(stage == 0 ? 0 : 1)
+                    .opacity(stage == 0 ? 0.55 : 1)
+                    .scaleEffect(justBuilt == o.id ? 1.08 : 1)
+                    .id("\(o.id)_\(stage)")
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .position(x: o.x * w, y: o.y * h)
+                    .onTapGesture { if stage < 3 { open(.restore(o.id)) } }
+            }
+        }
+    }
+
+    // MARK: next task
+    @ViewBuilder private var taskBubble: some View {
+        if let (o, stage) = nextTask {
+            let cost = o.costs[stage]
+            Button { Sound.play(.click); open(.restore(o.id)) } label: {
+                HStack(spacing: 10) {
+                    Art.image("decor_\(o.id)_\(stage + 1)").resizable().scaledToFit().frame(width: 46, height: 46)
+                    VStack(alignment: .leading, spacing: 0) {
+                        InkText(text: L10n.decorName(o.id), size: 17)
+                        InkText(text: L10n.t(stage == 0 ? .restore : .upgrade), size: 13)
+                    }
+                    .frame(width: 150, alignment: .leading)
+                    HStack(spacing: 2) {
+                        Art.image("cur_star").resizable().scaledToFit().frame(width: 26)
+                        OutlinedText(text: "\(cost)", size: 18)
+                    }
+                    .padding(.horizontal, 10).frame(height: 40)
+                    .background(Art.image(progress.d.gardenStars >= cost ? "btn_gold" : "btn_grey").resizable())
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)))
+            }
+            .buttonStyle(Squish())
+            .offset(y: bob && progress.d.gardenStars >= cost ? -3 : 0)
+        } else {
+            OutlinedText(text: L10n.t(.gardenDone), size: 18)
+        }
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            CurrencyPill(icon: "cur_star", value: progress.d.gardenStars, width: 96)
+            Spacer(minLength: 0)
+            CurrencyPill(icon: "cur_coin", value: progress.d.coins, width: 112) { open(.shop) }
+            CurrencyPill(icon: "cur_dew", value: progress.d.dew, width: 96) { open(.shop) }
+        }
+    }
+
+    // MARK: popups
+    @ViewBuilder private var sheetLayer: some View {
+        switch sheet {
+        case .none: EmptyView()
+        case .restore(let id): RestorePopup(id: id, onClose: close, onBuilt: built, onPlay: { close(); onPlay(progress.level) })
+        case .shop: ShopScreen(onClose: close).transition(.opacity)
+        case .album: AlbumScreen(onClose: close).transition(.opacity)
+        case .race: RacePopup(onClose: close, onPlay: { close(); onPlay(progress.level) })
+        case .settings: SettingsPopup(onClose: close)
+        case .seeds: SeedOpenPopup(onClose: close)
+        case .daily: DailyPopup(onClose: close, onPlay: { close(); onPlay(DailyPuzzle.levelCode) })
+        case .map: MapScreen(onClose: close, onPlay: { lv in close(); onPlay(lv) }).transition(.opacity)
+        case .noStars: EmptyView()
+        }
+    }
+
+    private func close() { withAnimation(.easeInOut(duration: 0.2)) { sheet = nil } }
+
+    private func built(_ id: String) {
+        close()
+        Sound.play(.reveal)
+        Haptics.success()
+        poof = id
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { justBuilt = id }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withAnimation(.spring()) { justBuilt = nil } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { poof = nil }
+    }
+}
+
+/// The painted dust puff (6 frames) played once when something is built.
+struct PoofView: View {
+    @State private var frame = 1
+    var body: some View {
+        Art.image("poof_\(frame)").resizable().scaledToFit()
+            .task {
+                for f in 1...6 { frame = f; try? await Task.sleep(nanoseconds: 90_000_000) }
+            }
+            .allowsHitTesting(false)
+    }
+}
+
+struct RestorePopup: View {
+    @EnvironmentObject var progress: Progress
+    let id: String
+    let onClose: () -> Void
+    let onBuilt: (String) -> Void
+    let onPlay: () -> Void
+    var body: some View {
+        let o = Decor.byId(id)!
+        let stage = progress.d.decor[id] ?? 0
+        let cost = o.costs[min(2, stage)]
+        let can = progress.d.gardenStars >= cost
+        Popup(title: L10n.decorName(id), onClose: onClose) {
+            HStack(spacing: 6) {
+                ForEach(1...3, id: \.self) { s in
+                    Art.image("decor_\(id)_\(s)").resizable().scaledToFit().frame(width: 88, height: 88)
+                        .saturation(s <= stage ? 1 : s == stage + 1 ? 1 : 0).opacity(s <= stage + 1 ? 1 : 0.45)
+                        .overlay(alignment: .bottomTrailing) {
+                            if s <= stage { Art.image("ui_check").resizable().frame(width: 26, height: 26) }
+                        }
+                }
+            }
+            InkText(text: L10n.t(stage == 0 ? .restoreHint : .upgradeHint), size: 15)
+            if can {
+                PillButton(bg: "btn_gold", text: "\(L10n.t(stage == 0 ? .restore : .upgrade))  \(cost)", icon: "cur_star", height: 58, width: 250) {
+                    progress.d.gardenStars -= cost
+                    progress.d.decor[id] = stage + 1
+                    Analytics.log("decor_build", ["id": id, "stage": stage + 1])
+                    onBuilt(id)
+                }
+            } else {
+                InkText(text: L10n.need(cost - progress.d.gardenStars), size: 15)
+                PillButton(bg: "btn_green", text: L10n.play, height: 58, width: 220, action: onPlay)
+            }
+        }
+    }
+}

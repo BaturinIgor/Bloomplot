@@ -28,6 +28,7 @@ struct GameScreen: View {
     let onNext: () -> Void
     @StateObject private var model: GameModel
     @EnvironmentObject var progress: Progress
+    @State private var outOf: String? = nil
 
     init(level: Int, onExit: @escaping () -> Void, onNext: @escaping () -> Void) {
         self.level = level; self.onExit = onExit; self.onNext = onNext
@@ -59,43 +60,46 @@ struct GameScreen: View {
         .background(GardenBackground(zone: Zone.of(level: level)))
         .overlay {
             if model.showWin || Launch.value("-screen") == "win" && model.state.solved {
-                WinOverlay(model: model, onNext: onNext, onHome: onExit).transition(.opacity)
+                WinOverlay(model: model, onNext: model.isDaily ? onExit : onNext, onHome: onExit).transition(.opacity)
             }
         }
+        .overlay { if let id = outOf { OutOfBoosterPopup(id: id, onClose: { withAnimation { outOf = nil } }) } }
+        .onAppear { Sound.music(model.kind == .boss || model.isDaily ? "golden" : "merge") }
     }
 
     private var topBar: some View {
         HStack(spacing: 12) {
-            RoundIcon(image: "b_undo", size: 44, action: onExit).rotationEffect(.degrees(0))
-                .accessibilityLabel(L10n.back)
+            Button { Sound.play(.click); onExit() } label: { Art.image("btn_back").resizable().frame(width: 48, height: 48) }
+                .buttonStyle(Squish()).accessibilityLabel(L10n.back)
             Spacer()
             VStack(spacing: 0) {
-                OutlinedText(text: L10n.level(level), size: 26)
+                OutlinedText(text: model.isDaily ? "\(L10n.t(.daily)) #\(DailyPuzzle.number)" : L10n.level(level), size: 26)
                 if model.kind != .normal {
                     OutlinedText(text: model.kind == .boss ? L10n.boss : L10n.tricky, size: 14,
                                  color: Color(red: 1, green: 0.88, blue: 0.5))
                 }
             }
             Spacer()
-            HStack(spacing: 4) {
-                Art.image("cur_coin").resizable().scaledToFit().frame(width: 26, height: 26)
-                OutlinedText(text: "\(progress.coins)", size: 18)
-            }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Capsule().fill(Color.black.opacity(0.18)))
+            StreakBadge(streak: progress.d.streak).frame(width: 96, alignment: .trailing)
         }
         .frame(height: 50)
     }
 
     private var boosters: some View {
         HStack(spacing: 0) {
-            BoosterButton(image: "b_undo", label: L10n.undo) { model.undo() }
-            Spacer()
-            BoosterButton(image: "b_automark", label: L10n.pebbles) { model.autoMark() }
-            Spacer()
-            BoosterButton(image: "b_hint", label: L10n.hint) { model.hint() }
+            BoosterButton(image: "b_undo", label: L10n.undo, count: nil) { model.undo() }
+            Spacer(minLength: 0)
+            BoosterButton(image: "b_automark", label: L10n.pebbles, count: progress.boosters("automark")) { use("automark") }
+            Spacer(minLength: 0)
+            BoosterButton(image: "b_magic_can", label: L10n.t(.magic), count: progress.boosters("magic")) { use("magic") }
+            Spacer(minLength: 0)
+            BoosterButton(image: "b_hint", label: L10n.hint, count: progress.boosters("hint")) { use("hint") }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 4)
+    }
+
+    private func use(_ id: String) {
+        if !model.useBooster(id) { Sound.play(.thud); withAnimation { outOf = id } }
     }
 }
 
@@ -117,16 +121,26 @@ struct RoundIcon: View {
 struct BoosterButton: View {
     let image: String
     let label: String
+    var count: Int? = nil
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Art.image(image).resizable().scaledToFit().padding(10)
-                    .frame(width: 70, height: 70)
+                Art.image(image).resizable().scaledToFit().padding(9)
+                    .frame(width: 64, height: 64)
                     .background(Circle().fill(Color(red: 1, green: 0.97, blue: 0.88)))
                     .overlay(Circle().stroke(Color(red: 0.55, green: 0.36, blue: 0.18), lineWidth: 3))
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 3)
-                OutlinedText(text: label, size: 14).frame(width: 92)
+                    .overlay(alignment: .topTrailing) {
+                        if let count {
+                            ZStack {
+                                Circle().fill(count > 0 ? Color(red: 0.42, green: 0.72, blue: 0.3) : Color(red: 0.95, green: 0.7, blue: 0.2)).frame(width: 26, height: 26)
+                                    .overlay(Circle().stroke(Color.white, lineWidth: 2))
+                                Text(count > 0 ? "\(count)" : "+").font(.nunito(13)).foregroundColor(.white)
+                            }.offset(x: 4, y: -2)
+                        }
+                    }
+                OutlinedText(text: label, size: 13).frame(width: 80)
             }
         }
         .buttonStyle(Squish())

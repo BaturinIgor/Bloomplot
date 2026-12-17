@@ -23,6 +23,9 @@ final class GameModel: ObservableObject {
     @Published var lastPlanted: Int? = nil
     @Published var shakeCell: Int? = nil
     @Published var completedUnits: Set<Int> = []    // cells of rows/cols/beds that are correctly finished (green flash)
+    @Published var reward = WinReward()
+    /// Paid boosters used this level (they break the clean-solve streak like hints do).
+    private(set) var boostersUsed = 0
 
     let startedAt = Date()
     private(set) var seconds = 0
@@ -31,9 +34,9 @@ final class GameModel: ObservableObject {
 
     init(level: Int) {
         self.level = level
-        let g = Progression.puzzle(level: level)
+        let g = level == DailyPuzzle.levelCode ? DailyPuzzle.puzzle() : Progression.puzzle(level: level)
         puzzle = g.puzzle
-        kind = Progression.kind(level)
+        kind = level == DailyPuzzle.levelCode ? .hard : Progression.kind(level)
         geometry = Geometry(g.puzzle)
         var order = Array(0..<BedKind.all.count)
         var rng = SplitMix64(seed: SplitMix64.seed(0xBED5, UInt64(level)))
@@ -44,6 +47,7 @@ final class GameModel: ObservableObject {
     }
 
     var size: Int { puzzle.size }
+    var isDaily: Bool { level == DailyPuzzle.levelCode }
     var stars: Int { Scoring.stars(mistakes: state.mistakes, hintsUsed: state.hintsUsed) }
     var conflicts: Set<Int> { state.conflicts }
 
@@ -73,6 +77,47 @@ final class GameModel: ObservableObject {
         state.undo()
         Haptics.soft()
         setMood(.thinking, for: 0.8)
+    }
+
+    /// Returns false when the player has none left (the screen then offers the shop).
+    @discardableResult
+    func useBooster(_ id: String) -> Bool {
+        let p = Progress.shared
+        guard p.boosters(id) > 0 else { return false }
+        p.d.boosters[id, default: 0] -= 1
+        boostersUsed += 1
+        Analytics.log("booster_use", ["id": id, "level": level])
+        switch id {
+        case "hint": hint()
+        case "automark": autoMark()
+        case "magic": magic()
+        default: break
+        }
+        return true
+    }
+
+    /// Magic watering can: plants one correct sprout in the bed that is furthest from done.
+    func magic() {
+        guard !state.solved else { return }
+        let sprouts = state.sprouts
+        let missing = puzzle.solution.filter { !sprouts.contains($0) }
+        guard let c = missing.min(by: { a, b in
+            let ra = geometry.regionCells[puzzle.regions[a]].filter { sprouts.contains($0) }.count
+            let rb = geometry.regionCells[puzzle.regions[b]].filter { sprouts.contains($0) }.count
+            return ra < rb }) else { return }
+        // Clear a pebble or wrong mark there first, then plant.
+        state.set([c], to: .sprout)
+        lastPlanted = c
+        hintCells = [c]
+        setMood(.water1, for: 0.4) { self.setMood(.water2, for: 0.6) }
+        Sound.play(.sparkle)
+        checkLines(around: c)
+        hintTask?.cancel()
+        hintTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            withAnimation(.easeOut(duration: 0.4)) { self?.hintCells = [] }
+        }
+        afterMove()
     }
 
     func autoMark() {
@@ -172,10 +217,19 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_100_000_000)
             withAnimation(.easeInOut(duration: 0.35)) { self?.showWin = true }
         }
-        let p = Progress.shared
-        p.stars[level] = max(p.stars[level] ?? 0, stars)
-        p.coins += Scoring.coins(kind: kind, stars: stars)
-        if level >= p.level { p.level = level + 1 }
+        if isDaily {
+            let p = Progress.shared
+            if !DailyPuzzle.doneToday {
+                p.d.dailyDone = Array((p.d.dailyDone + [DailyPuzzle.key]).suffix(60))
+                p.d.coins += DailyPuzzle.prize.coins; p.d.dew += DailyPuzzle.prize.dew
+            }
+            reward = WinReward(coins: DailyPuzzle.prize.coins)
+            Analytics.log("daily_win", ["seconds": seconds, "stars": stars])
+        } else {
+            reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
+                                            mistakes: state.mistakes, hints: state.hintsUsed + boostersUsed)
+        }
+        Sound.play(.win)
     }
 
     func setMood(_ m: GardenerMood, for seconds: Double, then: (() -> Void)? = nil) {

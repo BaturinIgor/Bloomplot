@@ -60,3 +60,27 @@ enum L10n {
     static var hint: String { s(10) }
     static var back: String { s(11) }
 }
+
+/// Meta-game strings (garden, shop, race, album…) loaded from l10n.json (22 languages, built by tools/l10n/strings.txt).
+extension L10n {
+    enum Key: String {
+        case restore, upgrade, restoreHint, upgradeHint, gardenDone, race, seeds, album, shop, daily, settings, sound, music
+        case restorePurchases, support, credits, privacy, mysterySeed, open, new, seedHow, seedHow2, claim, raceText, raceOver
+        case raceIntro, start, albumPrize, starter, storeUnavailable, restored, thanks, magic, dailyText, dailyDone
+        case outOf, buy, free, double, cleanStreak
+    }
+    private static let meta: [String: [String: String]] = {
+        guard let url = Bundle.main.url(forResource: "l10n", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let all = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
+        return all
+    }()
+    static func raw(_ key: String) -> String { meta[code]?[key] ?? meta["en"]?[key] ?? key }
+    static func t(_ k: Key) -> String { raw(k.rawValue) }
+    static func need(_ n: Int) -> String { String(format: raw("need"), n) }
+    static func seedsLeft(_ n: Int) -> String { String(format: raw("seedsLeft"), n) }
+    static func place(_ n: Int) -> String { String(format: raw("place"), n) }
+    static func zoneName(_ z: Zone) -> String { raw("zone_\(z.rawValue)") }
+    static func albumName(_ a: String) -> String { raw("album_\(a)") }
+    static func decorName(_ id: String) -> String { raw("decor_\(id)") }
+}

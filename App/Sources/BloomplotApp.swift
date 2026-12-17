@@ -17,24 +17,6 @@ struct BloomplotApp: App {
     }
 }
 
-/// Saved progress: highest unlocked level and stars per level.
-final class Progress: ObservableObject {
-    static let shared = Progress()
-    @Published var level: Int { didSet { UserDefaults.standard.set(level, forKey: "level") } }
-    @Published var stars: [Int: Int] { didSet { save() } }
-    @Published var coins: Int { didSet { UserDefaults.standard.set(coins, forKey: "coins") } }
-
-    private init() {
-        let d = UserDefaults.standard
-        level = max(1, d.integer(forKey: "level"))
-        coins = d.object(forKey: "coins") as? Int ?? 200
-        if let data = d.data(forKey: "stars"), let s = try? JSONDecoder().decode([Int: Int].self, from: data) { stars = s } else { stars = [:] }
-        if let lv = Launch.int("-level") { level = lv }
-    }
-    private func save() { UserDefaults.standard.set(try? JSONEncoder().encode(stars), forKey: "stars") }
-    var totalStars: Int { stars.values.reduce(0, +) }
-}
-
 /// Launch arguments used by CI screenshots: -level N, -screen home|game|win, -fill 0..1.
 enum Launch {
     static func value(_ key: String) -> String? {
@@ -44,6 +26,7 @@ enum Launch {
     }
     static func int(_ key: String) -> Int? { value(key).flatMap(Int.init) }
     static func double(_ key: String) -> Double? { value(key).flatMap(Double.init) }
+    static var isScreenshot: Bool { value("-screen") != nil }
 }
 
 struct RootView: View {
@@ -58,12 +41,13 @@ struct RootView: View {
                     .id(lv)
                     .transition(.opacity)
             } else {
-                HomeScreen(onPlay: { withAnimation(.easeInOut(duration: 0.35)) { playing = progress.level } })
+                GardenScreen(onPlay: { lv in withAnimation(.easeInOut(duration: 0.35)) { playing = lv } })
                     .transition(.opacity)
             }
         }
         .onAppear {
-            if let s = Launch.value("-screen"), s != "home" { playing = progress.level }
+            if let s = Launch.value("-screen"), s != "home" { playing = Launch.int("-level") ?? progress.level }
+            if !Launch.isScreenshot { Ads.shared.start() }
         }
     }
 }

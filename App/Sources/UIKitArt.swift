@@ -18,7 +18,14 @@ struct PillButton: View {
             }
             .padding(.horizontal, height * 0.42)
             .frame(width: width, height: height)
-            .background(Art.image(bg).resizable(capInsets: EdgeInsets(top: 20, leading: 40, bottom: 20, trailing: 40)))
+            .background {
+                if let wide = Art.wideButton(bg) {
+                    // The leafy art is a bit taller than the button body so the leaves can stick out.
+                    Art.slice(wide, height: height * 1.12).frame(height: height * 1.12)
+                } else {
+                    Art.image(bg).resizable(capInsets: EdgeInsets(top: 20, leading: 40, bottom: 20, trailing: 40))
+                }
+            }
             .saturation(disabled ? 0 : 1).opacity(disabled ? 0.75 : 1)
         }
         .buttonStyle(Squish())
@@ -70,21 +77,21 @@ struct CurrencyPill: View {
         HStack(spacing: 2) {
             Art.image(icon).resizable().scaledToFit().frame(width: 30, height: 30)
             Spacer(minLength: 0)
-            OutlinedText(text: Format.short(value), size: 17)
+            Text(Format.short(value)).font(.nunito(17)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
+                .lineLimit(1).minimumScaleFactor(0.71)
             Spacer(minLength: 0)
             if let plus {
                 Button { Sound.play(.click); plus() } label: {
-                    Text("+").font(.nunito(18)).foregroundColor(.white)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(Color(red: 0.4, green: 0.72, blue: 0.28)))
-                        .overlay(Circle().stroke(Color(red: 0.2, green: 0.4, blue: 0.1), lineWidth: 2))
+                    Art.image("hud_plus").resizable().scaledToFit().frame(width: 28, height: 28)
+                        .frame(width: 36, height: 36).contentShape(Rectangle())
                 }
+                .buttonStyle(Squish())
+                .padding(.trailing, -10)
             }
         }
-        .padding(.leading, 2).padding(.trailing, 4)
+        .padding(.leading, -4).padding(.trailing, plus == nil ? 10 : 4)
         .frame(width: width, height: 36)
-        .background(Capsule().fill(Color(red: 0.36, green: 0.22, blue: 0.12).opacity(0.78)))
-        .overlay(Capsule().stroke(Color(red: 0.95, green: 0.82, blue: 0.55).opacity(0.8), lineWidth: 2))
+        .background(Art.slice("hud_plaque", height: 34, capFrac: 0.5).padding(.leading, 8))
     }
 }
 

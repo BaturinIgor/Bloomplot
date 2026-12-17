@@ -164,8 +164,8 @@ struct WinOverlay: View {
             Art.image(icon).resizable().scaledToFit().frame(width: 30, height: 30)
             OutlinedText(text: text, size: 20)
         }
-        .padding(.horizontal, 10).padding(.vertical, 4)
-        .background(Capsule().fill(Color.black.opacity(0.28)))
+        .padding(.horizontal, 14).padding(.vertical, 5)
+        .background(Art.slice("reward_chip", height: 40, capFrac: 0.5))
     }
 }
 

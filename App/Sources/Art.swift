@@ -72,4 +72,19 @@ struct OutlinedText: View {
             .lineLimit(lines).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: lines > 1)
             .minimumScaleFactor(min(1, max(minScale, 12 / size)))   // never below 12 pt
     }
+
+    /// Horizontal 3-slice: the art is drawn exactly `height` points tall and only the flat middle stretches;
+    /// the ends (`capFrac` of the art's height each) keep their leaves and rounded shape.
+    static func slice(_ name: String, height: CGFloat, capFrac: CGFloat = 0.6) -> Image {
+        guard let src = ui(name), let cg = src.cgImage, height > 0 else { return image(name) }
+        let scale = CGFloat(cg.height) / height
+        let img = UIImage(cgImage: cg, scale: scale, orientation: .up)
+        let cap = height * capFrac
+        return Image(uiImage: img).resizable(capInsets: EdgeInsets(top: 0, leading: cap, bottom: 0, trailing: cap), resizingMode: .stretch)
+    }
+
+    /// New leafy wide buttons replace the old flat ones.
+    static func wideButton(_ bg: String) -> String? {
+        ["btn_green": "btn_wide_green", "btn_gold": "btn_wide_gold", "btn_blue": "btn_wide_blue", "btn_purple": "btn_wide_purple"][bg]
+    }
 }

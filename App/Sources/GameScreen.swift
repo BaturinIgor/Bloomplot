@@ -193,11 +193,10 @@ struct BoosterButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Art.image(image).resizable().scaledToFit().padding(9)
+                Art.image(image).resizable().scaledToFit().padding(12)
                     .frame(width: 64, height: 64)
-                    .background(Circle().fill(Color(red: 1, green: 0.97, blue: 0.88)))
-                    .overlay(Circle().stroke(Color(red: 0.55, green: 0.36, blue: 0.18), lineWidth: 3))
-                    .shadow(color: .black.opacity(0.2), radius: 3, y: 3)
+                    .background(Art.image("booster_disc").resizable().scaledToFit().frame(width: 70, height: 70)
+                        .shadow(color: .black.opacity(0.2), radius: 3, y: 3))
                     .overlay(alignment: .topTrailing) {
                         if let count {
                             ZStack {

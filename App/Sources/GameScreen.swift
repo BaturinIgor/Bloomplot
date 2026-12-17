@@ -2,11 +2,23 @@ import SwiftUI
 import BloomCore
 
 /// Soft garden backdrop until the zone background art arrives.
+/// Garden zones in play order; each owns 40 levels, then the cycle repeats.
+enum Zone: String, CaseIterable {
+    case cottage, japan, desert, tropic, moon
+    static func of(level: Int) -> Zone { allCases[((max(1, level) - 1) / 40) % allCases.count] }
+}
+
+/// Painted zone background, filled edge to edge (center crop) behind everything.
 struct GardenBackground: View {
+    var zone: Zone = .cottage
+    var puzzle = true
     var body: some View {
-        LinearGradient(colors: [Color(red: 0.80, green: 0.92, blue: 0.70), Color(red: 0.56, green: 0.78, blue: 0.48)],
-                       startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea()
+        GeometryReader { g in
+            Art.image("bg_\(zone.rawValue)_\(puzzle ? "puzzle" : "garden")")
+                .resizable().scaledToFill()
+                .frame(width: g.size.width, height: g.size.height).clipped()
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -44,7 +56,7 @@ struct GameScreen: View {
             }
             .frame(width: w, height: h)
         }
-        .background(GardenBackground())
+        .background(GardenBackground(zone: Zone.of(level: level)))
         .overlay {
             if model.showWin || Launch.value("-screen") == "win" && model.state.solved {
                 WinOverlay(model: model, onNext: onNext, onHome: onExit).transition(.opacity)

@@ -59,7 +59,7 @@ struct HomeScreen: View {
 
     var body: some View {
         ZStack {
-            GardenBackground()
+            GardenBackground(zone: .cottage, puzzle: false)
             VStack(spacing: 18) {
                 Spacer()
                 OutlinedText(text: "Bloomplot", size: 52, color: Color(red: 1, green: 0.95, blue: 0.75))

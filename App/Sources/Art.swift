@@ -7,7 +7,8 @@ enum Art {
 
     static func ui(_ name: String) -> UIImage? {
         if let i = cache[name] { return i }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Sprites"),
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Sprites")
+                ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Sprites"),
               let img = UIImage(contentsOfFile: url.path) else { return nil }
         cache[name] = img
         return img

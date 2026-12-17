@@ -69,7 +69,7 @@ extension L10n {
         case restorePurchases, support, credits, privacy, mysterySeed, open, new, seedHow, seedHow2, claim, raceText, raceOver
         case raceIntro, start, albumPrize, starter, storeUnavailable, restored, thanks, magic, dailyText, dailyDone
         case outOf, buy, free, double, cleanStreak, share
-        case howTo, rule1, rule2, rule3, tapPlant, gotIt, getCoins, adChoices, notEnough, rule1Two, ruleStone, ruleBoss, newRule, dailyStreak, nextIn, whyConflict, whyWrong, whyAuto, whyLast, whyConf, whyGroup, whyWhatIf
+        case howTo, rule1, rule2, rule3, tapPlant, gotIt, getCoins, adChoices, notEnough, rule1Two, ruleStone, ruleBoss, newRule, dailyStreak, nextIn, whyConflict, whyWrong, whyAuto, whyLast, whyConf, whyGroup, whyWhatIf, notifDaily, notifRace
     }
     private static let meta: [String: [String: String]] = {
         guard let url = Bundle.main.url(forResource: "l10n", withExtension: "json"),

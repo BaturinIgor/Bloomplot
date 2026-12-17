@@ -265,6 +265,7 @@ final class GameModel: ObservableObject {
             if fresh {
                 p.d.dailyDone = Array((p.d.dailyDone + [dailyKey]).suffix(60))
                 p.d.dailyShare = [dailyKey: shareText]
+                Notify.askAfterFirstDaily()
                 p.d.coins += DailyPuzzle.prize.coins; p.d.dew += DailyPuzzle.prize.dew
             }
             reward = WinReward(coins: fresh ? DailyPuzzle.prize.coins : 0, firstTime: fresh)

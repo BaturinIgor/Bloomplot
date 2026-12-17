@@ -15,6 +15,22 @@ enum DailyPuzzle {
     static var number: Int { let t = today; return max(1, Daily.number(year: t.y, month: t.m, day: t.d)) }
     static func puzzle() -> GeneratedPuzzle { let t = today; return Daily.puzzle(year: t.y, month: t.m, day: t.d) }
     static let prize = (coins: 150, dew: 3)
+
+    /// Days in a row with the daily solved, counting back from today (or yesterday if today is still open).
+    static var streak: Int {
+        let done = Set(Progress.shared.d.dailyDone)
+        let cal = Calendar(identifier: .gregorian)
+        var day = Date()
+        if !done.contains(dayKey(day)) { day = cal.date(byAdding: .day, value: -1, to: day)! }
+        var n = 0
+        while done.contains(dayKey(day)) { n += 1; day = cal.date(byAdding: .day, value: -1, to: day)! }
+        return n
+    }
+    static func dayKey(_ d: Date) -> String {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: d)
+        return "\(c.year!)-\(c.month!)-\(c.day!)"
+    }
+    static var nextMidnight: Date { Calendar(identifier: .gregorian).startOfDay(for: Date()).addingTimeInterval(86400) }
 }
 
 struct DailyPopup: View {
@@ -30,8 +46,30 @@ struct DailyPopup: View {
                 HStack(spacing: 4) { Art.image("cur_coin").resizable().frame(width: 28, height: 28); InkText(text: "\(DailyPuzzle.prize.coins)", size: 18) }
                 HStack(spacing: 4) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(DailyPuzzle.prize.dew)", size: 18) }
             }
+            if DailyPuzzle.streak > 0 {
+                HStack(spacing: 4) {
+                    Art.image("streak_flame_2").resizable().scaledToFit().frame(width: 24, height: 24)
+                    InkText(text: String(format: L10n.raw("dailyStreak"), DailyPuzzle.streak), size: 15)
+                }
+            }
             if DailyPuzzle.doneToday {
                 InkText(text: L10n.t(.dailyDone), size: 16)
+                HStack(spacing: 6) {
+                    InkText(text: L10n.t(.nextIn), size: 15)
+                    Text(DailyPuzzle.nextMidnight, style: .timer)
+                        .font(.nunito(17)).monospacedDigit().foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
+                }
+                if let share = progress.d.dailyShare[DailyPuzzle.key] {
+                    ShareLink(item: share) {
+                        HStack(spacing: 8) {
+                            Art.image("ic_share").resizable().scaledToFit().frame(width: 28, height: 28)
+                            OutlinedText(text: L10n.t(.share), size: 19)
+                        }
+                        .frame(width: 220, height: 54)
+                        .background(Art.image("btn_blue").resizable())
+                    }
+                    .buttonStyle(Squish())
+                }
             } else {
                 PillButton(bg: "btn_green", text: L10n.play, height: 58, width: 220, action: onPlay)
             }

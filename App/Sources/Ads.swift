@@ -86,6 +86,8 @@ final class Ads: NSObject, ObservableObject {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
         return "ads_\(place)_\(c.year!)_\(c.month!)_\(c.day!)"
     }
+    /// Still has views left today (button shown; greyed while no ad is loaded).
+    func hasCap(_ place: String) -> Bool { UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
     func canReward(_ place: String) -> Bool { ready && UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
 
     func showRewarded(place: String, reward: @escaping () -> Void) {

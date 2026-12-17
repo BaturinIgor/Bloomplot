@@ -35,6 +35,8 @@ struct PlayerData: Codable, Equatable {
     var tallies: [String: Tally] = [:]
     /// One-time things that already happened (album prizes paid, starter offer shown…). Merged as a union.
     var flags: Set<String> = []
+    /// Share text of today's daily (so it can be shared again after closing the win screen).
+    var dailyShare: [String: String] = [:]
 
     init() {}
     // Tolerant decoding: new fields get defaults when an older save is read.
@@ -48,7 +50,7 @@ struct PlayerData: Codable, Equatable {
         sound = v(.sound, true); music = v(.music, true); noAds = v(.noAds, false); starterBought = v(.starterBought, false)
         tutorialDone = v(.tutorialDone, false); seenIntro = v(.seenIntro, false); savedAt = v(.savedAt, 0)
         paidTx = v(.paidTx, [:]); maxWon = v(.maxWon, max(0, level - 1))
-        tallies = v(.tallies, [:]); flags = v(.flags, [])
+        tallies = v(.tallies, [:]); flags = v(.flags, []); dailyShare = v(.dailyShare, [:])
     }
 }
 
@@ -146,6 +148,7 @@ final class Progress: ObservableObject {
         m.cards = a.cards.merging(b.cards, uniquingKeysWith: max)
         m.dailyDone = Array(Ledger.sortedDays(Array(Set(a.dailyDone).union(b.dailyDone))).suffix(60))
         m.flags = a.flags.union(b.flags)
+        m.dailyShare = a.dailyShare.merging(b.dailyShare) { x, _ in x }.filter { m.dailyDone.contains($0.key) }
         m.paidTx = a.paidTx.merging(b.paidTx) { x, _ in x }
         m.bestStreak = max(a.bestStreak, b.bestStreak)
         m.raceWins = max(a.raceWins, b.raceWins)
@@ -213,7 +216,7 @@ final class Progress: ObservableObject {
         if firstTime, var r = d.race, r.active { racePts = 1; r.addPlayerWin(); d.race = r }
         Analytics.log("level_win", ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak])
         if firstTime && [10, 25, 50, 100].contains(level) { Analytics.log("level_\(level)_reached") }
-        return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts)
+        return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime)
     }
 
     static func screenshotFill(_ p: inout PlayerData) {
@@ -233,4 +236,5 @@ struct WinReward: Equatable {
     var streak = 0
     var multiplier = 1.0
     var racePoints = 0
+    var firstTime = false
 }

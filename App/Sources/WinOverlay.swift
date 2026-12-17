@@ -4,6 +4,7 @@ import BloomCore
 struct WinOverlay: View {
     @ObservedObject var model: GameModel
     @EnvironmentObject var progress: Progress
+    @ObservedObject var ads = Ads.shared
     let onNext: () -> Void
     let onHome: () -> Void
     @State private var shown = 0
@@ -77,8 +78,11 @@ struct WinOverlay: View {
                 }
                 Art.image("gardener_cheer").resizable().scaledToFit().frame(height: model.isDaily ? 104 : 120)
                     .offset(y: bob ? -5 : 5)
-                if r.coins > 0 && !doubled && Ads.shared.canReward("win_double") {
-                    PillButton(bg: "btn_purple", text: L10n.t(.double), icon: "ic_video", height: 52, width: 240, size: 18) {
+                // First wins only (doubling a replay's few coins would just burn the daily cap);
+                // greyed, not hidden, while no ad is loaded.
+                if r.firstTime && r.coins > 0 && !doubled && ads.hasCap("win_double") {
+                    PillButton(bg: "btn_purple", text: L10n.t(.double), icon: "ic_video", height: 52, width: 240, size: 18,
+                               disabled: !ads.canReward("win_double")) {
                         Ads.shared.showRewarded(place: "win_double") {
                             progress.d.coins += r.coins
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { doubled = true }
@@ -143,6 +147,7 @@ struct OutOfBoosterPopup: View {
     let onClose: () -> Void
     var onShop: (() -> Void)? = nil
     @EnvironmentObject var progress: Progress
+    @ObservedObject var ads = Ads.shared
     var body: some View {
         let price = Boosters.price(id)
         Popup(title: L10n.t(.outOf), onClose: onClose) {
@@ -159,8 +164,9 @@ struct OutOfBoosterPopup: View {
             if progress.d.coins < price, let onShop {
                 PillButton(bg: "btn_green", text: L10n.t(.getCoins), icon: "cur_coin", height: 52, width: 250, size: 18) { onShop() }
             }
-            if Ads.shared.canReward("free_\(id)") {
-                PillButton(bg: "btn_purple", text: L10n.t(.free), icon: "ic_video", height: 52, width: 250, size: 18) {
+            if ads.hasCap("free_\(id)") {
+                PillButton(bg: "btn_purple", text: L10n.t(.free), icon: "ic_video", height: 52, width: 250, size: 18,
+                           disabled: !ads.canReward("free_\(id)")) {
                     Ads.shared.showRewarded(place: "free_\(id)") {
                         progress.d.boosters[id, default: 0] += 1
                         Analytics.log("booster_buy", ["id": id, "via": "ad"])

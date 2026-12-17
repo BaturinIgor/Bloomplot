@@ -247,11 +247,13 @@ final class GameModel: ObservableObject {
         }
         if isDaily {
             let p = Progress.shared
-            if !p.d.dailyDone.contains(dailyKey) {
+            let fresh = !p.d.dailyDone.contains(dailyKey)
+            if fresh {
                 p.d.dailyDone = Array((p.d.dailyDone + [dailyKey]).suffix(60))
+                p.d.dailyShare = [dailyKey: shareText]
                 p.d.coins += DailyPuzzle.prize.coins; p.d.dew += DailyPuzzle.prize.dew
             }
-            reward = WinReward(coins: DailyPuzzle.prize.coins)
+            reward = WinReward(coins: fresh ? DailyPuzzle.prize.coins : 0, firstTime: fresh)
             Analytics.log("daily_win", ["seconds": seconds, "stars": stars])
         } else {
             LevelCache.prefetch(level + 1)

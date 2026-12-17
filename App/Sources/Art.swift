@@ -73,6 +73,9 @@ struct OutlinedText: View {
             .minimumScaleFactor(min(1, max(minScale, 12 / size)))   // never below 12 pt
     }
 
+}
+
+extension Art {
     /// Horizontal 3-slice: the art is drawn exactly `height` points tall and only the flat middle stretches;
     /// the ends (`capFrac` of the art's height each) keep their leaves and rounded shape.
     static func slice(_ name: String, height: CGFloat, capFrac: CGFloat = 0.6) -> Image {

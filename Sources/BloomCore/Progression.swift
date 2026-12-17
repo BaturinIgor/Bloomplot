@@ -38,14 +38,22 @@ public enum Progression {
         }
         switch kind {
         case .normal: if level > 10 { maxScore = max(minScore + 10, 8 + level / 6) }
-        case .hard: lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
+        case .hard:
+            lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
+            // «Tricky bed» must be noticeably harder than its neighbours, not just a different technique label.
+            if level > 10 { minScore = max(minScore, 8 + level / 6) }
         case .boss:
             size = min(10, size + 1)
-            lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = .contradiction
-            givens = givens || level < 60
+            lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!)
+            // Early bosses: a step up, not a wall. No what-if chains before level 120, and a score cap
+            // that the golden-sprout pass enforces.
+            hi = level < 120 ? max(lo, .groupConfinement) : .contradiction
+            maxScore = level < 60 ? 45 : level < 200 ? 80 : 120
+            if level < 200 { minScore = max(minScore, 10 + level / 5) }   // always a bit above the tricky beds around it
+            givens = true
         }
         var perUnit = 1
-        if kind == .boss && level >= 200 && level % 40 == 0 { perUnit = 2; size = 10; lo = .lastSpot; hi = .contradiction; minScore = 0; maxScore = .max; givens = true }
+        if kind == .boss && level >= 200 && level % 40 == 0 { perUnit = 2; size = 10; lo = .lastSpot; hi = .contradiction; minScore = 0; maxScore = 90; givens = true }
         let stones = level > 40 && level % 3 == 1 ? min(3, 1 + level / 150) : 0
         let cfg = GeneratorConfig(size: size, perUnit: perUnit, stones: stones, minTechnique: lo, maxTechnique: hi,
                                   allowGivens: givens, minScore: minScore, maxScore: maxScore)

@@ -26,6 +26,8 @@ struct Decor: Identifiable {
     ]
     static func byId(_ id: String) -> Decor? { all.first { $0.id == id } }
     static var totalCost: Int { all.reduce(0) { $0 + $1.costs.reduce(0, +) } }
+    /// Coins on top of stars for upgrades: stage 2 = 60 per star, stage 3 = 100 per star.
+    static func coinCost(stars: Int, stage: Int) -> Int { stage == 1 ? stars * 60 : stage >= 2 ? stars * 100 : 0 }
 }
 
 enum Rarity: Int, CaseIterable, Codable {

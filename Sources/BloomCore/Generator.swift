@@ -44,7 +44,7 @@ public enum Generator {
             // Too hard or needs guessing: plant golden sprouts until it fits.
             if cfg.allowGivens {
                 var tries = 0
-                while (!grade.solvedByLogic || grade.hardest > cfg.maxTechnique || grade.score > cfg.maxScore) && tries < cfg.size / 2 + 1 {
+                while (!grade.solvedByLogic || grade.hardest > cfg.maxTechnique || grade.score > cfg.maxScore) && tries < cfg.size * cfg.perUnit / 3 + 1 {
                     let free = p.solution.filter { !p.givens.contains($0) }
                     guard !free.isEmpty else { break }
                     p.givens = (p.givens + [rng.pick(free)]).sorted()

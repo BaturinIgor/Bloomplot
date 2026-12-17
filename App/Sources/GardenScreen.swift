@@ -73,6 +73,13 @@ struct GardenScreen: View {
             LevelCache.prefetch(progress.level)
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { bob = true }
             if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s) }
+            // One gentle starter-pack offer after the player has a feel for the game (level 7+), once.
+            else if !Launch.isScreenshot, progress.level >= 7, !progress.d.starterBought,
+                    !UserDefaults.standard.bool(forKey: "starter_offer_shown") {
+                UserDefaults.standard.set(true, forKey: "starter_offer_shown")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { sheet = .shop }
+                Analytics.log("offer_show", ["id": "starter"])
+            }
         }
     }
 
@@ -201,7 +208,9 @@ struct RestorePopup: View {
         let o = Decor.byId(id)!
         let stage = progress.d.decor[id] ?? 0
         let cost = o.costs[min(2, stage)]
-        let can = progress.d.gardenStars >= cost
+        // Upgrades (stages 2–3) also take coins: the main coin sink besides boosters.
+        let coins = Decor.coinCost(stars: cost, stage: stage)
+        let can = progress.d.gardenStars >= cost && progress.d.coins >= coins
         Popup(title: L10n.decorName(id), onClose: onClose) {
             HStack(spacing: 6) {
                 ForEach(1...3, id: \.self) { s in
@@ -214,16 +223,29 @@ struct RestorePopup: View {
             }
             InkText(text: L10n.t(stage == 0 ? .restoreHint : .upgradeHint), size: 15)
             if can {
-                PillButton(bg: "btn_gold", text: "\(L10n.t(stage == 0 ? .restore : .upgrade))  \(cost)", icon: "cur_star", height: 58, width: 250) {
-                    progress.d.gardenStars -= cost
+                if coins > 0 { costRow(cost, coins) }
+                PillButton(bg: "btn_gold", text: coins > 0 ? L10n.t(.upgrade) : "\(L10n.t(stage == 0 ? .restore : .upgrade))  \(cost)",
+                           icon: coins > 0 ? nil : "cur_star", height: 58, width: 250) {
+                    progress.d.gardenStars -= cost; progress.d.coins -= coins
                     progress.d.decor[id] = stage + 1
                     Analytics.log("decor_build", ["id": id, "stage": stage + 1])
                     onBuilt(id)
                 }
             } else {
-                InkText(text: L10n.need(cost - progress.d.gardenStars), size: 15)
+                if coins > 0 { costRow(cost, coins) }
+                if progress.d.gardenStars < cost { InkText(text: L10n.need(cost - progress.d.gardenStars), size: 15) }
                 PillButton(bg: "btn_green", text: L10n.play, height: 58, width: 220, action: onPlay)
             }
+        }
+    }
+    private func costRow(_ stars: Int, _ coins: Int) -> some View {
+        HStack(spacing: 14) {
+            HStack(spacing: 4) { Art.image("cur_star").resizable().scaledToFit().frame(width: 26, height: 26)
+                InkText(text: "\(progress.d.gardenStars)/\(stars)", size: 17) }
+                .opacity(progress.d.gardenStars >= stars ? 1 : 0.6)
+            HStack(spacing: 4) { Art.image("cur_coin").resizable().scaledToFit().frame(width: 26, height: 26)
+                InkText(text: Format.short(coins), size: 17) }
+                .opacity(progress.d.coins >= coins ? 1 : 0.6)
         }
     }
 }

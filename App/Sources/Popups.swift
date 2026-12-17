@@ -226,7 +226,7 @@ struct RacePopup: View {
                     InkText(text: L10n.t(.raceText), size: 14)
                     // Where the player stands now and what that place pays.
                     HStack(spacing: 8) {
-                        InkText(text: L10n.place(r.finalPlace), size: 16)
+                        InkText(text: L10n.place(r.finalPlace), size: 16).fixedSize()
                         prizeRow(r.prize(place: r.finalPlace))
                     }
                     HStack(spacing: 4) { Art.image("label_timer").resizable().scaledToFit().frame(height: 30); InkText(text: Format.duration(Int(r.endsAt - now.timeIntervalSince1970)), size: 16) }
@@ -251,9 +251,9 @@ struct RacePopup: View {
 
     private func prizeRow(_ p: (coins: Int, dew: Int, seeds: Int)) -> some View {
         HStack(spacing: 12) {
-            if p.coins > 0 { HStack(spacing: 3) { Art.image("cur_coin").resizable().frame(width: 26, height: 26); InkText(text: "\(p.coins)", size: 17) } }
-            if p.dew > 0 { HStack(spacing: 3) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 22, height: 26); InkText(text: "\(p.dew)", size: 17) } }
-            if p.seeds > 0 { HStack(spacing: 3) { Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(p.seeds)", size: 17) } }
+            if p.coins > 0 { HStack(spacing: 3) { Art.image("cur_coin").resizable().frame(width: 26, height: 26); InkText(text: "\(p.coins)", size: 17).fixedSize() } }
+            if p.dew > 0 { HStack(spacing: 3) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 22, height: 26); InkText(text: "\(p.dew)", size: 17).fixedSize() } }
+            if p.seeds > 0 { HStack(spacing: 3) { Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(p.seeds)", size: 17).fixedSize() } }
         }
     }
 

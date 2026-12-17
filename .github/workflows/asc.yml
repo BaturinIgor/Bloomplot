@@ -1,7 +1,7 @@
 # App Store Connect API tasks (cheap Linux runner). Started by Claude via the API or by hand.
 name: App Store Connect
 on:
-  # Until this file is on the default branch, a change to the store texts pushes them to ASC.
+  # Until this file is on the default branch, a change to the store texts pushes them to ASC (meta_push; first run creates locales, second fills them).
   push:
     branches: [claude/project-thread-phgl1e]
     paths: [l10n/appstore_metadata.json, .github/workflows/asc.yml]

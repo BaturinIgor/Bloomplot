@@ -191,6 +191,29 @@ def cmd_iaps():
         except RuntimeError as e:
             say(f"- {it['ref']}: FAILED {e}")
 
+def cmd_iap_locs():
+    """Bring every existing IAP localization (name + description) in line with store_catalog.json."""
+    aid = app_id(); cat = catalog()
+    have = {x["attributes"]["productId"]: x for x in paged(f"/v1/apps/{aid}/inAppPurchasesV2")}
+    for it in cat["iaps"]:
+        x = have.get(it["productId"])
+        if not x: say(f"- {it['ref']}: missing"); continue
+        locs = {l["attributes"]["locale"]: l for l in paged(f"/v2/inAppPurchases/{x['id']}/inAppPurchaseLocalizations")}
+        n = 0
+        for loc, v in it["locs"].items():
+            l = locs.get(loc)
+            try:
+                if not l:
+                    call2("POST", "/v1/inAppPurchaseLocalizations", {"data": {"type": "inAppPurchaseLocalizations",
+                        "attributes": {"locale": loc, "name": v["name"], "description": v["description"]},
+                        "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}}); n += 1
+                elif l["attributes"].get("name") != v["name"] or l["attributes"].get("description") != v["description"]:
+                    call2("PATCH", f"/v1/inAppPurchaseLocalizations/{l['id']}", {"data": {"type": "inAppPurchaseLocalizations",
+                        "id": l["id"], "attributes": {"name": v["name"], "description": v["description"]}}}); n += 1
+            except RuntimeError as e:
+                say(f"- {it['ref']} {loc}: FAILED {e}")
+        say(f"- {it['ref']}: {n} localizations updated")
+
 def cmd_subs():
     aid = app_id(); cat = catalog(); g = cat["subscriptionGroup"]
     groups = paged(f"/v1/apps/{aid}/subscriptionGroups")
@@ -412,7 +435,7 @@ def cmd_certs_revoke_api():
     say(f"- revoked {len(ids)} 'Created via API' development certificates")
 
 # Age rating (Igor asked me to fill it himself, Dec 12 01:00 MSK). Cartoon puzzle game:
-# no violence/horror/etc., has ads, paid random card packs (loot boxes), no chat/UGC/web.
+# no violence/horror/etc., has ads, no paid random items (seeds are earned only), no chat/UGC/web.
 AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
             "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber"}
 AGE_YES = {"advertising"}  # seeds are earned only, never sold → no loot box
@@ -1000,7 +1023,7 @@ if __name__ == "__main__":
             {"attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail}[c](args[0] if args else None)
         else:
             {"review_prep": cmd_review_prep, "iap_status": cmd_iap_status, "iap_shots": cmd_iap_shots, "status": cmd_status, "bundle": cmd_bundle, "testflight": cmd_testflight,
-             "iaps": cmd_iaps, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
+             "iaps": cmd_iaps, "iap_locs": cmd_iap_locs, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
              "meta_show": cmd_meta_show, "set_version": cmd_set_version, "store_basics": cmd_store_basics, "gc_version": cmd_gc_version, "cancel_review": cmd_cancel_review, "versions": cmd_versions, "sub_items": cmd_sub_items, "resubmit": cmd_resubmit}[c]()
         code = 0
     except Exception as e:

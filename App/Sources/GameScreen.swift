@@ -96,6 +96,8 @@ struct GameScreen: View {
             BoosterButton(image: "b_hint", label: L10n.hint, count: progress.boosters("hint")) { use("hint") }
         }
         .padding(.horizontal, 4)
+        .opacity(model.showWin || Launch.value("-screen") == "win" ? 0 : 1)
+        .animation(.easeInOut(duration: 0.25), value: model.showWin)
     }
 
     private func use(_ id: String) {

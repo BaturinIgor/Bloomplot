@@ -14,7 +14,7 @@ struct WinOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.4).ignoresSafeArea()
+            Color.black.opacity(0.55).ignoresSafeArea()
             SunRays().frame(width: 520, height: 520).offset(y: -170).opacity(0.55).allowsHitTesting(false)
             PetalRain(count: 22).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 12) {

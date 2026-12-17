@@ -18,7 +18,8 @@ enum L10n {
     }()
 
     static var isRTL: Bool { code == "ar" }
-    static var direction: LayoutDirection { isRTL ? .rightToLeft : .leftToRight }
+    // Layout stays left-to-right in every language (boards, bars, maps); Arabic text itself still renders RTL.
+    static var direction: LayoutDirection { .leftToRight }
 
     // keys: level, boss, tricky, win, next, home, tagline, play, undo, pebbles, hint, back
     private static let table: [String: [String]] = [

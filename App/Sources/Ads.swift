@@ -44,7 +44,11 @@ final class Ads: NSObject, ObservableObject {
             }
         }
         privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+        let st = ConsentInformation.shared.consentStatus
+        Analytics.setAnalyticsConsent(st == .obtained || st == .notRequired)
         guard ConsentInformation.shared.canRequestAds else { return }
+        #else
+        Analytics.setAnalyticsConsent(true)
         #endif
         #if canImport(GoogleMobileAds)
         MobileAds.shared.requestConfiguration.maxAdContentRating = .general

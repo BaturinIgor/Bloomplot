@@ -4,7 +4,7 @@ import re, glob, os, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 src = "".join(open(f).read() for f in glob.glob(os.path.join(root, "App/Sources/*.swift")))
 lits = set(re.findall(r'"([A-Za-z][A-Za-z0-9_]*)"', src))
-prefixes = set(re.findall(r'"([a-z][a-z0-9_]*_)\\\(', src)) | {"edging_"}
+prefixes = set(re.findall(r'"([a-z][a-z0-9_]*_)\\\(', src)) | {"edging_0", "edging_1"}
 d = os.path.join(root, "App/Resources/Sprites")
 gone = []
 for f in sorted(os.listdir(d)):

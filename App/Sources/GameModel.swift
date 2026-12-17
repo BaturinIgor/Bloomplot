@@ -13,7 +13,11 @@ final class GameModel: ObservableObject {
     /// region index -> bed kind index
     let bedOfRegion: [Int]
 
-    @Published private(set) var state: PlayState
+    @Published private(set) var state: PlayState {
+        // Recomputed once per move, not once per cell per redraw.
+        didSet { if state.sprouts != oldValue.sprouts { conflicts = state.conflicts } }
+    }
+    private(set) var conflicts: Set<Int> = []
     @Published var mood: GardenerMood = .idle
     @Published var hintCells: Set<Int> = []
     @Published var hintUnits: Set<Int> = []        // cells of the lines/beds that explain a hint
@@ -44,19 +48,23 @@ final class GameModel: ObservableObject {
         bedOfRegion = Array(order.prefix(g.puzzle.size))
         state = PlayState(g.puzzle)
         if let f = Launch.double("-fill") { prefill(f) }
+        conflicts = state.conflicts
     }
 
     var size: Int { puzzle.size }
     var isDaily: Bool { level == DailyPuzzle.levelCode }
     var stars: Int { Scoring.stars(mistakes: state.mistakes, hintsUsed: state.hintsUsed) }
-    var conflicts: Set<Int> { state.conflicts }
 
     func bed(of cell: Int) -> BedKind { BedKind.all[bedOfRegion[puzzle.regions[cell]]] }
 
     // MARK: input
 
+    /// Tutorial: while set, only this cell reacts (the hand step can't be done wrong).
+    var onlyCell: Int? = nil
+
     func tap(_ c: Int) {
         guard !state.solved, !state.isLocked(c) else { return }
+        if let o = onlyCell, o != c { Haptics.soft(); return }
         let before = state.mistakes
         let m = state.tap(c)
         Haptics.tap()
@@ -68,7 +76,7 @@ final class GameModel: ObservableObject {
     }
 
     func pebble(_ cells: [Int]) {
-        guard !state.solved else { return }
+        guard !state.solved, onlyCell == nil else { return }
         state.dragPebbles(cells)
         if !cells.isEmpty { Haptics.soft() }
     }
@@ -111,7 +119,13 @@ final class GameModel: ObservableObject {
             let ra = geometry.regionCells[puzzle.regions[a]].filter { sprouts.contains($0) }.count
             let rb = geometry.regionCells[puzzle.regions[b]].filter { sprouts.contains($0) }.count
             return ra < rb }) else { return false }
-        // Clear a pebble or wrong mark there first, then plant.
+        // Pull up wrong flowers that would clash with the new one (same row/column/bed or touching),
+        // so the watering can never creates a conflict; then plant.
+        let solution = Set(puzzle.solution)
+        var clash = Set(geometry.neighbors[c])
+        for u in geometry.unitsOfCell[c] { clash.formUnion(geometry.units[u]) }
+        let wrong = sprouts.filter { !solution.contains($0) && clash.contains($0) }.sorted()
+        if !wrong.isEmpty { state.set(wrong, to: .empty) }
         state.set([c], to: .sprout)
         lastPlanted = c
         hintCells = [c]

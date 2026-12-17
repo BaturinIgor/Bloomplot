@@ -51,9 +51,10 @@ final class Store: ObservableObject {
     func price(_ id: String) -> String { products[id]?.displayPrice ?? Store.packs.first { $0.id == id }?.fallback ?? "" }
 
     func buy(_ id: String) async {
+        guard !busy else { return }   // a second tap while the sheet is opening buys nothing
+        busy = true; defer { busy = false }
         if products[id] == nil { await load() }   // first open was offline: try again
         guard let p = products[id] else { message = L10n.t(.storeUnavailable); return }
-        busy = true; defer { busy = false }
         Analytics.log("iap_start", ["id": id])
         do {
             let r = try await p.purchase()

@@ -77,7 +77,8 @@ public struct PlayState: Codable, Hashable, Sendable {
     @discardableResult
     public mutating func autoMark() -> [Int] {
         let g = Geometry(puzzle)
-        let s = sprouts
+        // Only flowers that are right count: a wrong flower must not spread pebbles over real answers.
+        let s = puzzle.solution.isEmpty ? sprouts : sprouts.intersection(puzzle.solution)
         var out = Set<Int>()
         for c in s { for nb in g.neighbors[c] where marks[nb] == .empty { out.insert(nb) } }
         for u in g.units where u.filter({ s.contains($0) }).count >= puzzle.perUnit {

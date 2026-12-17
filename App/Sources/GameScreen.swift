@@ -31,6 +31,7 @@ struct GameScreen: View {
     @State private var outOf: String? = nil
     @State private var tut: [L10n.Key] = []
     @State private var showRules = false
+    @State private var newRule: (String, L10n.Key, String)? = nil
     @State private var showShop = false
 
     init(level: Int, onExit: @escaping () -> Void, onNext: @escaping () -> Void) {
@@ -64,7 +65,7 @@ struct GameScreen: View {
                     .opacity(model.showWin ? 0 : 1)   // the win screen has its own cheering hedgehog
                     .overlay(alignment: .bottom) {
                         if let k = tut.first, !model.showWin {
-                            TutorialBubble(text: L10n.t(k), width: min(w - 32, 360)) { nextTip() }
+                            TutorialBubble(text: L10n.t(k), width: min(w - 32, 360), showButton: k != .tapPlant) { nextTip() }
                                 .padding(.bottom, min(h * 0.17, 150) * 0.15)
                         }
                     }
@@ -82,11 +83,26 @@ struct GameScreen: View {
         .overlay { if let id = outOf { OutOfBoosterPopup(id: id, onClose: { withAnimation { outOf = nil } },
                                                           onShop: { withAnimation { outOf = nil; showShop = true } }) } }
         .overlay { if showShop { ShopScreen(onClose: { withAnimation { showShop = false } }) } }
-        .overlay { if showRules { RulesPopup(onClose: { withAnimation { showRules = false } }) } }
+        .overlay {
+            if showRules {
+                RulesPopup(two: model.puzzle.perUnit > 1, stones: !model.puzzle.stones.isEmpty, boss: model.kind == .boss,
+                           onClose: { withAnimation { showRules = false } })
+            }
+        }
+        .overlay {
+            if let nr = newRule {
+                NewRulePopup(key: nr.1, image: nr.2) {
+                    progress.d.flags.insert(nr.0)
+                    withAnimation { newRule = NewRulePopup.pending(model: model) }
+                }
+            }
+        }
         .onAppear {
             Sound.music(model.kind == .boss || model.isDaily ? "golden" : "merge")
             if !model.isDaily { tut = Tutorial.steps(level: level) }
+            if tut.first == .tapPlant { model.onlyCell = tutorialCell }
             if Launch.value("-sheet") == "rules" { showRules = true }
+            if !Launch.isScreenshot || Launch.value("-sheet") == "newrule" { newRule = NewRulePopup.pending(model: model) }
         }
         .onChange(of: model.state.sprouts.count) { _ in
             // The hand step ends as soon as the first flower is planted.
@@ -102,6 +118,7 @@ struct GameScreen: View {
 
     private func nextTip() {
         withAnimation(.easeInOut(duration: 0.25)) { tut.removeFirst() }
+        model.onlyCell = tut.first == .tapPlant ? tutorialCell : nil
         if tut.isEmpty { Tutorial.finish(level: level) }
     }
 

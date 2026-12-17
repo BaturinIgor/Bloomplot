@@ -136,7 +136,7 @@ struct GardenScreen: View {
                     Art.image("decor_\(o.id)_\(stage + 1)").resizable().scaledToFit().frame(width: 46, height: 46)
                     VStack(alignment: .leading, spacing: 0) {
                         InkText(text: L10n.decorName(o.id), size: 17)
-                        InkText(text: L10n.t(stage == 0 ? .restore : .upgrade), size: 13)
+                        InkText(text: L10n.t(stage == 0 ? .restore : .upgrade), size: 13).lineLimit(1)
                     }
                     .frame(width: 150, alignment: .leading)
                     HStack(spacing: 2) {
@@ -155,8 +155,9 @@ struct GardenScreen: View {
                         }
                     }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)))
+                .padding(.horizontal, 14).padding(.vertical, 14)
+                // the strip art has ~10 pt of transparent margin top and bottom: pull it out so text sits on the painted band
+                .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)).padding(.vertical, -5))
             }
             .buttonStyle(Squish())
             .offset(y: bob && can ? -3 : 0)
@@ -173,7 +174,7 @@ struct GardenScreen: View {
                     Art.image("star_chest").resizable().scaledToFit().frame(width: 52, height: 52)
                     VStack(alignment: .leading, spacing: 0) {
                         InkText(text: L10n.t(.starChest), size: 17)
-                        InkText(text: L10n.t(.starChestText), size: 12).multilineTextAlignment(.leading)
+                        InkText(text: L10n.t(.starChestText), size: 12).multilineTextAlignment(.leading).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(width: 160, alignment: .leading)
                     HStack(spacing: 2) {
@@ -183,8 +184,9 @@ struct GardenScreen: View {
                     .padding(.horizontal, 8).frame(height: 40)
                     .background(Art.image(ready ? "btn_gold" : "btn_grey").resizable())
                 }
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)))
+                .padding(.horizontal, 14).padding(.vertical, 14)
+                // the strip art has ~10 pt of transparent margin top and bottom: pull it out so text sits on the painted band
+                .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)).padding(.vertical, -5))
             }
             .buttonStyle(Squish())
             .offset(y: bob && ready ? -3 : 0)

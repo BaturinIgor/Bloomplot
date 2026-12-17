@@ -112,29 +112,50 @@ struct BoardView: View {
         }
     }
 
-    /// Edging pieces on every edge between two different beds.
+    /// Edging between different beds, drawn as continuous runs (one board per straight run, ends kept by
+    /// cap insets) so there are no seams at every cell. Clipped to the board so nothing pokes out.
     private var edging: some View {
         let n = model.size
         let r = model.puzzle.regions
-        var vertical: [(Int, Int)] = []   // (row, col) edge on the right of cell
-        var horizontal: [(Int, Int)] = [] // edge below cell
-        for row in 0..<n { for col in 0..<n {
-            let c = row * n + col
-            if col < n - 1 && r[c] != r[c + 1] { vertical.append((row, col)) }
-            if row < n - 1 && r[c] != r[c + n] { horizontal.append((row, col)) }
-        } }
-        let t = max(5, cell * 0.15)
-        let len = cell + t * 0.9
-        return ZStack(alignment: .topLeading) {
-            ForEach(Array(vertical.enumerated()), id: \.offset) { _, e in
-                Art.image("edging_0").resizable().frame(width: t, height: len)
-                    .offset(x: CGFloat(e.1 + 1) * cell - t / 2, y: CGFloat(e.0) * cell - (len - cell) / 2)
-            }
-            ForEach(Array(horizontal.enumerated()), id: \.offset) { _, e in
-                Art.image("edging_1").resizable().frame(width: len, height: t)
-                    .offset(x: CGFloat(e.1) * cell - (len - cell) / 2, y: CGFloat(e.0 + 1) * cell - t / 2)
+        // runs: (fixed line index, start, length)
+        var vRuns: [(Int, Int, Int)] = []   // line after column `col`, rows start..<start+len
+        var hRuns: [(Int, Int, Int)] = []   // line below row `row`, cols start..<start+len
+        for col in 0..<(n - 1) {
+            var row = 0
+            while row < n {
+                if r[row * n + col] != r[row * n + col + 1] {
+                    var e = row; while e + 1 < n && r[(e + 1) * n + col] != r[(e + 1) * n + col + 1] { e += 1 }
+                    vRuns.append((col, row, e - row + 1)); row = e + 1
+                } else { row += 1 }
             }
         }
+        for row in 0..<(n - 1) {
+            var col = 0
+            while col < n {
+                if r[row * n + col] != r[(row + 1) * n + col] {
+                    var e = col; while e + 1 < n && r[row * n + e + 1] != r[(row + 1) * n + e + 1] { e += 1 }
+                    hRuns.append((row, col, e - col + 1)); col = e + 1
+                } else { col += 1 }
+            }
+        }
+        let t = max(5, cell * 0.15)
+        // Keep the board ends along the run's length only (the thickness is drawn much smaller than the art).
+        let capH = EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30)
+        let capV = EdgeInsets(top: 30, leading: 0, bottom: 30, trailing: 0)
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(hRuns.enumerated()), id: \.offset) { _, e in
+                let len = CGFloat(e.2) * cell + t
+                Art.image("edging_1").resizable(capInsets: capH).frame(width: len, height: t)
+                    .offset(x: CGFloat(e.1) * cell - t / 2, y: CGFloat(e.0 + 1) * cell - t / 2)
+            }
+            ForEach(Array(vRuns.enumerated()), id: \.offset) { _, e in
+                let len = CGFloat(e.2) * cell + t
+                Art.image("edging_0").resizable(capInsets: capV).frame(width: t, height: len)
+                    .offset(x: CGFloat(e.0 + 1) * cell - t / 2, y: CGFloat(e.1) * cell - t / 2)
+            }
+        }
+        .frame(width: side, height: side, alignment: .topLeading)
+        .clipped()
         .allowsHitTesting(false)
     }
 }

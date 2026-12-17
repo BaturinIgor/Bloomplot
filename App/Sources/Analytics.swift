@@ -16,6 +16,11 @@ enum Analytics {
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil,
               FirebaseApp.app() == nil else { return }
         FirebaseApp.configure()
+        #if canImport(FirebaseAnalytics)
+        // Consent mode v2: analytics only, nothing for ad personalisation (ads are npa=1, no ATT).
+        FirebaseAnalytics.Analytics.setConsent([.analyticsStorage: .granted, .adStorage: .denied,
+                                                .adUserData: .denied, .adPersonalization: .denied])
+        #endif
         enabled = true
         #endif
     }

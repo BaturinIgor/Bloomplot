@@ -43,6 +43,7 @@ struct DailyPopup: View {
 
 struct SettingsPopup: View {
     @EnvironmentObject var progress: Progress
+    @ObservedObject var ads = Ads.shared
     let onClose: () -> Void
     @State private var credits = false
     var body: some View {
@@ -59,8 +60,13 @@ struct SettingsPopup: View {
                     if let u = URL(string: "mailto:dawnwell.app+bloomplot@gmail.com?subject=Bloomplot") { UIApplication.shared.open(u) }
                 }
                 PillButton(bg: "btn_wood", text: L10n.t(.credits), icon: "ic_info", height: 50, width: 250, size: 17) { credits = true }
-                Button { if let u = URL(string: "https://baturinigor.github.io/bloomplot/privacy.html") { UIApplication.shared.open(u) } } label: {
-                    InkText(text: L10n.t(.privacy), size: 13).underline()
+                HStack(spacing: 16) {
+                    Button { if let u = URL(string: "https://baturinigor.github.io/bloomplot/privacy.html") { UIApplication.shared.open(u) } } label: {
+                        InkText(text: L10n.t(.privacy), size: 14).underline()
+                    }
+                    if ads.privacyOptionsRequired {
+                        Button { ads.showPrivacyOptions() } label: { InkText(text: L10n.t(.adChoices), size: 14).underline() }
+                    }
                 }
             }
         }

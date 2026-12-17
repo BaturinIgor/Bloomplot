@@ -13,10 +13,13 @@ final class Ads: NSObject, ObservableObject {
     static let shared = Ads()
     static let rewardedUnit = "ca-app-pub-9867750696429328/4660695380"
     /// Daily caps per placement.
-    static let caps: [String: Int] = ["shop_coins": 3, "win_double": 5, "free_hint": 3]
+    static let caps: [String: Int] = ["shop_coins": 3, "win_double": 5, "free_hint": 3, "free_automark": 2, "free_magic": 1]
 
     @Published private(set) var ready = false
+    /// EEA/UK: the user must be able to change their ad consent later (Settings button).
+    @Published private(set) var privacyOptionsRequired = false
     private var started = false
+    private var retryDelay: Double = 30
     #if canImport(GoogleMobileAds)
     private var ad: RewardedAd?
     #endif
@@ -40,10 +43,20 @@ final class Ads: NSObject, ObservableObject {
                 ConsentForm.loadAndPresentIfRequired(from: vc) { c.resume(returning: $0) }
             }
         }
+        privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
         guard ConsentInformation.shared.canRequestAds else { return }
         #endif
         #if canImport(GoogleMobileAds)
+        MobileAds.shared.requestConfiguration.maxAdContentRating = .general
         MobileAds.shared.start { [weak self] _ in Task { @MainActor in self?.load() } }
+        #endif
+    }
+
+    /// Opens Google's privacy options form (change or withdraw ad consent).
+    func showPrivacyOptions() {
+        #if canImport(UserMessagingPlatform)
+        guard let vc = Ads.topVC() else { return }
+        ConsentForm.presentPrivacyOptionsForm(from: vc) { _ in }
         #endif
     }
 
@@ -56,7 +69,10 @@ final class Ads: NSObject, ObservableObject {
                 guard let self else { return }
                 self.ad = ad; self.ad?.fullScreenContentDelegate = self
                 self.ready = ad != nil
-                if err != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 30) { self.load() } }
+                if err != nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + self.retryDelay) { self.load() }
+                    self.retryDelay = min(self.retryDelay * 2, 600)   // back off: 30 s → 10 min
+                } else { self.retryDelay = 30 }
             }
         }
         #endif

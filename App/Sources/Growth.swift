@@ -50,7 +50,7 @@ enum RatingAsk {
 
 /// Spoiler-free share: number, time, stars and a row of flowers for a clean solve. Never the board.
 enum DailyShare {
-    static let link = "https://apps.apple.com/app/bloomplot-garden-logic-puzzle/id\(AppInfo.appStoreId)"
+    static var link: String { AppInfo.storeURL.absoluteString }
     static func text(number: Int, seconds: Int, stars: Int, hints: Int, mistakes: Int) -> String {
         Daily.shareText(number: number, seconds: seconds, stars: stars, hintsUsed: hints, mistakes: mistakes) + "\n" + link
     }
@@ -77,4 +77,10 @@ enum LevelCache {
             lock.lock(); store[level] = g; if store.count > 4 { store.removeValue(forKey: store.keys.min()!) }; lock.unlock()
         }
     }
+}
+
+enum AppInfo {
+    /// App Store id of Bloomplot (App Store Connect → App Information → Apple ID).
+    static let appStoreId = "6848620423"
+    static var storeURL: URL { URL(string: "https://apps.apple.com/app/id\(appStoreId)")! }
 }

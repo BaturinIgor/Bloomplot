@@ -1,5 +1,6 @@
 {
 "ar": {
+"adChoices": "خيارات الإعلانات",
 "album": "ألبوم",
 "albumPrize": "أكمل الألبوم لتربح جائزة!",
 "album_cottage": "الريف",
@@ -76,6 +77,7 @@
 "zone_tropic": "حديقة استوائية"
 },
 "de": {
+"adChoices": "Werbe-Einstellungen",
 "album": "Album",
 "albumPrize": "Fülle das Album für einen Preis!",
 "album_cottage": "Landhaus",
@@ -152,6 +154,7 @@
 "zone_tropic": "Tropengarten"
 },
 "en": {
+"adChoices": "Ad choices",
 "album": "Album",
 "albumPrize": "Complete the album for a prize!",
 "album_cottage": "Cottage",
@@ -228,6 +231,7 @@
 "zone_tropic": "Tropical Garden"
 },
 "es": {
+"adChoices": "Opciones de anuncios",
 "album": "Álbum",
 "albumPrize": "¡Completa el álbum y gana un premio!",
 "album_cottage": "Rústico",
@@ -304,6 +308,7 @@
 "zone_tropic": "Jardín tropical"
 },
 "fr": {
+"adChoices": "Choix publicitaires",
 "album": "Album",
 "albumPrize": "Complète l'album pour un prix !",
 "album_cottage": "Campagne",
@@ -380,6 +385,7 @@
 "zone_tropic": "Jardin tropical"
 },
 "hi": {
+"adChoices": "विज्ञापन विकल्प",
 "album": "एल्बम",
 "albumPrize": "एल्बम पूरा कर इनाम पाएं!",
 "album_cottage": "गांव",
@@ -456,6 +462,7 @@
 "zone_tropic": "उष्णकटिबंधीय बगीचा"
 },
 "id": {
+"adChoices": "Pilihan iklan",
 "album": "Album",
 "albumPrize": "Lengkapi album untuk hadiah!",
 "album_cottage": "Desa",
@@ -532,6 +539,7 @@
 "zone_tropic": "Taman tropis"
 },
 "it": {
+"adChoices": "Scelte pubblicitarie",
 "album": "Album",
 "albumPrize": "Completa l'album per un premio!",
 "album_cottage": "Campagna",
@@ -608,6 +616,7 @@
 "zone_tropic": "Giardino tropicale"
 },
 "ja": {
+"adChoices": "広告の設定",
 "album": "アルバム",
 "albumPrize": "アルバムを完成させて賞品ゲット！",
 "album_cottage": "田舎",
@@ -684,6 +693,7 @@
 "zone_tropic": "南国の庭"
 },
 "ko": {
+"adChoices": "광고 설정",
 "album": "앨범",
 "albumPrize": "앨범을 완성하고 상품 받기!",
 "album_cottage": "시골",
@@ -760,6 +770,7 @@
 "zone_tropic": "열대 정원"
 },
 "ms": {
+"adChoices": "Pilihan iklan",
 "album": "Album",
 "albumPrize": "Lengkapkan album untuk hadiah!",
 "album_cottage": "Desa",
@@ -836,6 +847,7 @@
 "zone_tropic": "Taman tropika"
 },
 "nl": {
+"adChoices": "Advertentiekeuzes",
 "album": "Album",
 "albumPrize": "Maak het album vol voor een prijs!",
 "album_cottage": "Platteland",
@@ -912,6 +924,7 @@
 "zone_tropic": "Tropische tuin"
 },
 "pl": {
+"adChoices": "Ustawienia reklam",
 "album": "Album",
 "albumPrize": "Ukończ album, by zdobyć nagrodę!",
 "album_cottage": "Wieś",
@@ -988,6 +1001,7 @@
 "zone_tropic": "Ogród tropikalny"
 },
 "pt": {
+"adChoices": "Opções de anúncios",
 "album": "Álbum",
 "albumPrize": "Complete o álbum e ganhe um prêmio!",
 "album_cottage": "Rústico",
@@ -1064,6 +1078,7 @@
 "zone_tropic": "Jardim tropical"
 },
 "ru": {
+"adChoices": "Настройки рекламы",
 "album": "Альбом",
 "albumPrize": "Собери альбом и получи приз!",
 "album_cottage": "Деревня",
@@ -1140,6 +1155,7 @@
 "zone_tropic": "Тропический сад"
 },
 "sv": {
+"adChoices": "Annonsval",
 "album": "Album",
 "albumPrize": "Fyll albumet för ett pris!",
 "album_cottage": "Lantligt",
@@ -1216,6 +1232,7 @@
 "zone_tropic": "Tropisk trädgård"
 },
 "th": {
+"adChoices": "ตัวเลือกโฆษณา",
 "album": "อัลบั้ม",
 "albumPrize": "สะสมอัลบั้มให้ครบรับรางวัล!",
 "album_cottage": "ชนบท",
@@ -1292,6 +1309,7 @@
 "zone_tropic": "สวนเขตร้อน"
 },
 "tr": {
+"adChoices": "Reklam tercihleri",
 "album": "Albüm",
 "albumPrize": "Albümü tamamla, ödül kazan!",
 "album_cottage": "Kır evi",
@@ -1368,6 +1386,7 @@
 "zone_tropic": "Tropik bahçe"
 },
 "uk": {
+"adChoices": "Налаштування реклами",
 "album": "Альбом",
 "albumPrize": "Збери альбом і отримай приз!",
 "album_cottage": "Село",
@@ -1444,6 +1463,7 @@
 "zone_tropic": "Тропічний сад"
 },
 "vi": {
+"adChoices": "Tùy chọn quảng cáo",
 "album": "Album",
 "albumPrize": "Hoàn thành album để nhận quà!",
 "album_cottage": "Đồng quê",
@@ -1520,6 +1540,7 @@
 "zone_tropic": "Vườn nhiệt đới"
 },
 "zh-Hans": {
+"adChoices": "广告选项",
 "album": "图鉴",
 "albumPrize": "集齐图鉴赢大奖！",
 "album_cottage": "乡村",
@@ -1596,6 +1617,7 @@
 "zone_tropic": "热带花园"
 },
 "zh-Hant": {
+"adChoices": "廣告選項",
 "album": "圖鑑",
 "albumPrize": "集滿圖鑑贏大獎！",
 "album_cottage": "鄉村",

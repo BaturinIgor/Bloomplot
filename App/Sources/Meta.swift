@@ -51,6 +51,15 @@ struct Decor: Identifiable {
         Decor(id: "tropic_lagoon",    x: 0.50, y: 0.36, w: 0.40, z: 1, costs: [9, 13, 18]),
         Decor(id: "tropic_totem",     x: 0.78, y: 0.76, w: 0.28, z: 9, costs: [8, 11, 15]),
     ]
+    /// Moonlit garden, the last one.
+    static let moon: [Decor] = [
+        Decor(id: "moon_gate",        x: 0.50, y: 0.33, w: 0.22, z: 1, costs: [10, 14, 19]),
+        Decor(id: "moon_moonwell",    x: 0.29, y: 0.50, w: 0.40, z: 3, costs: [11, 15, 20]),
+        Decor(id: "moon_telescope",   x: 0.75, y: 0.45, w: 0.38, z: 2, costs: [10, 14, 19]),
+        Decor(id: "moon_owlpost",     x: 0.13, y: 0.61, w: 0.20, z: 5, costs: [9, 13, 17]),
+        Decor(id: "moon_swing",       x: 0.80, y: 0.63, w: 0.32, z: 6, costs: [11, 16, 21]),
+        Decor(id: "moon_glowshrooms", x: 0.23, y: 0.76, w: 0.26, z: 8, costs: [9, 13, 17]),
+    ]
     static func byId(_ id: String) -> Decor? { Garden.all.lazy.flatMap(\.decor).first { $0.id == id } }
     static var totalCost: Int { all.reduce(0) { $0 + $1.costs.reduce(0, +) } }
     /// Coins on top of stars only for the last (golden) stage, 40 per star: the first two passes
@@ -64,7 +73,8 @@ struct Garden {
     let decor: [Decor]
     static let all: [Garden] = [Garden(zone: .cottage, decor: Decor.all), Garden(zone: .japan, decor: Decor.japan),
                                      Garden(zone: .desert, decor: Decor.desert),
-                                     Garden(zone: .tropic, decor: Decor.tropic)]
+                                     Garden(zone: .tropic, decor: Decor.tropic),
+                                     Garden(zone: .moon, decor: Decor.moon)]
     func done(_ d: [String: Int]) -> Bool { decor.allSatisfy { (d[$0.id] ?? 0) >= 3 } }
     /// The garden the player is working on now (the last one once everything is golden).
     static func current(_ d: [String: Int]) -> Garden { all.first { !$0.done(d) } ?? all[all.count - 1] }

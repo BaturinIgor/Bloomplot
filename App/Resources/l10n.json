@@ -65,7 +65,8 @@
 "decor_swing": "Swing",
 "decor_greenhouse": "Greenhouse",
 "decor_gazebo": "Gazebo",
-"decor_fence": "Fence"
+"decor_fence": "Fence",
+"share": "Share"
 },
 "ru": {
 "restore": "Починить",
@@ -133,7 +134,8 @@
 "decor_swing": "Качели",
 "decor_greenhouse": "Теплица",
 "decor_gazebo": "Беседка",
-"decor_fence": "Забор"
+"decor_fence": "Забор",
+"share": "Поделиться"
 },
 "de": {
 "restore": "Reparieren",
@@ -201,7 +203,8 @@
 "decor_swing": "Schaukel",
 "decor_greenhouse": "Gewächshaus",
 "decor_gazebo": "Pavillon",
-"decor_fence": "Zaun"
+"decor_fence": "Zaun",
+"share": "Teilen"
 },
 "fr": {
 "restore": "Réparer",
@@ -269,7 +272,8 @@
 "decor_swing": "Balançoire",
 "decor_greenhouse": "Serre",
 "decor_gazebo": "Kiosque",
-"decor_fence": "Clôture"
+"decor_fence": "Clôture",
+"share": "Partager"
 },
 "es": {
 "restore": "Restaurar",
@@ -337,7 +341,8 @@
 "decor_swing": "Columpio",
 "decor_greenhouse": "Invernadero",
 "decor_gazebo": "Glorieta",
-"decor_fence": "Valla"
+"decor_fence": "Valla",
+"share": "Compartir"
 },
 "it": {
 "restore": "Ripara",
@@ -405,7 +410,8 @@
 "decor_swing": "Altalena",
 "decor_greenhouse": "Serra",
 "decor_gazebo": "Gazebo",
-"decor_fence": "Recinto"
+"decor_fence": "Recinto",
+"share": "Condividi"
 },
 "pt": {
 "restore": "Restaurar",
@@ -473,7 +479,8 @@
 "decor_swing": "Balanço",
 "decor_greenhouse": "Estufa",
 "decor_gazebo": "Gazebo",
-"decor_fence": "Cerca"
+"decor_fence": "Cerca",
+"share": "Compartilhar"
 },
 "nl": {
 "restore": "Herstellen",
@@ -541,7 +548,8 @@
 "decor_swing": "Schommel",
 "decor_greenhouse": "Kas",
 "decor_gazebo": "Prieel",
-"decor_fence": "Hek"
+"decor_fence": "Hek",
+"share": "Delen"
 },
 "pl": {
 "restore": "Napraw",
@@ -609,7 +617,8 @@
 "decor_swing": "Huśtawka",
 "decor_greenhouse": "Szklarnia",
 "decor_gazebo": "Altana",
-"decor_fence": "Płot"
+"decor_fence": "Płot",
+"share": "Udostępnij"
 },
 "tr": {
 "restore": "Onar",
@@ -677,7 +686,8 @@
 "decor_swing": "Salıncak",
 "decor_greenhouse": "Sera",
 "decor_gazebo": "Çardak",
-"decor_fence": "Çit"
+"decor_fence": "Çit",
+"share": "Paylaş"
 },
 "uk": {
 "restore": "Полагодити",
@@ -745,7 +755,8 @@
 "decor_swing": "Гойдалка",
 "decor_greenhouse": "Теплиця",
 "decor_gazebo": "Альтанка",
-"decor_fence": "Паркан"
+"decor_fence": "Паркан",
+"share": "Поділитися"
 },
 "sv": {
 "restore": "Laga",
@@ -813,7 +824,8 @@
 "decor_swing": "Gunga",
 "decor_greenhouse": "Växthus",
 "decor_gazebo": "Lusthus",
-"decor_fence": "Staket"
+"decor_fence": "Staket",
+"share": "Dela"
 },
 "ja": {
 "restore": "修理",
@@ -881,7 +893,8 @@
 "decor_swing": "ブランコ",
 "decor_greenhouse": "温室",
 "decor_gazebo": "ガゼボ",
-"decor_fence": "柵"
+"decor_fence": "柵",
+"share": "シェア"
 },
 "ko": {
 "restore": "복구",
@@ -949,7 +962,8 @@
 "decor_swing": "그네",
 "decor_greenhouse": "온실",
 "decor_gazebo": "정자",
-"decor_fence": "울타리"
+"decor_fence": "울타리",
+"share": "공유"
 },
 "zh-Hans": {
 "restore": "修复",
@@ -1017,7 +1031,8 @@
 "decor_swing": "秋千",
 "decor_greenhouse": "温室",
 "decor_gazebo": "凉亭",
-"decor_fence": "篱笆"
+"decor_fence": "篱笆",
+"share": "分享"
 },
 "zh-Hant": {
 "restore": "修復",
@@ -1085,7 +1100,8 @@
 "decor_swing": "鞦韆",
 "decor_greenhouse": "溫室",
 "decor_gazebo": "涼亭",
-"decor_fence": "籬笆"
+"decor_fence": "籬笆",
+"share": "分享"
 },
 "ar": {
 "restore": "إصلاح",
@@ -1153,7 +1169,8 @@
 "decor_swing": "أرجوحة",
 "decor_greenhouse": "دفيئة",
 "decor_gazebo": "عريشة",
-"decor_fence": "سياج"
+"decor_fence": "سياج",
+"share": "مشاركة"
 },
 "th": {
 "restore": "ซ่อม",
@@ -1221,7 +1238,8 @@
 "decor_swing": "ชิงช้า",
 "decor_greenhouse": "เรือนกระจก",
 "decor_gazebo": "ศาลา",
-"decor_fence": "รั้ว"
+"decor_fence": "รั้ว",
+"share": "แชร์"
 },
 "vi": {
 "restore": "Sửa",
@@ -1289,7 +1307,8 @@
 "decor_swing": "Xích đu",
 "decor_greenhouse": "Nhà kính",
 "decor_gazebo": "Chòi",
-"decor_fence": "Hàng rào"
+"decor_fence": "Hàng rào",
+"share": "Chia sẻ"
 },
 "id": {
 "restore": "Pulihkan",
@@ -1357,7 +1376,8 @@
 "decor_swing": "Ayunan",
 "decor_greenhouse": "Rumah kaca",
 "decor_gazebo": "Gazebo",
-"decor_fence": "Pagar"
+"decor_fence": "Pagar",
+"share": "Bagikan"
 },
 "hi": {
 "restore": "ठीक करें",
@@ -1425,7 +1445,8 @@
 "decor_swing": "झूला",
 "decor_greenhouse": "ग्रीनहाउस",
 "decor_gazebo": "गज़ेबो",
-"decor_fence": "बाड़"
+"decor_fence": "बाड़",
+"share": "शेयर करें"
 },
 "ms": {
 "restore": "Pulihkan",
@@ -1493,6 +1514,7 @@
 "decor_swing": "Buaian",
 "decor_greenhouse": "Rumah hijau",
 "decor_gazebo": "Gazebo",
-"decor_fence": "Pagar"
+"decor_fence": "Pagar",
+"share": "Kongsi"
 }
 }

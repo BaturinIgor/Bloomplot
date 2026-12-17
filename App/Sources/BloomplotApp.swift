@@ -47,7 +47,7 @@ struct RootView: View {
         }
         .onAppear {
             if let s = Launch.value("-screen"), s != "home" { playing = Launch.int("-level") ?? progress.level }
-            if !Launch.isScreenshot { Ads.shared.start() }
+            if !Launch.isScreenshot { Ads.shared.start(); GameCenter.start() }
         }
     }
 }

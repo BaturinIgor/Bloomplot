@@ -7,6 +7,11 @@ struct BoardView: View {
     let side: CGFloat
     @State private var dragCells: [Int] = []
     @State private var dragStart: Int? = nil
+    @State private var ripples: [Ripple] = []
+    @State private var bursts: [Burst] = []
+    @State private var seenBloom: Set<Int> = []
+    struct Ripple: Identifiable { let id = UUID(); let c: Int }
+    struct Burst: Identifiable { let id = UUID(); let c: Int }
 
     var cell: CGFloat { side / CGFloat(model.size) }
 
@@ -37,8 +42,24 @@ struct BoardView: View {
                     .frame(width: cell, height: cell)
                     .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
             }
+            // Tap ripples and petal bursts (code effects; Gemini glows bleed pink)
+            ForEach(ripples) { r in
+                RippleView(size: cell).offset(x: CGFloat(r.c % n) * cell, y: CGFloat(r.c / n) * cell)
+            }
+            ForEach(bursts) { b in
+                PetalBurst(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
+            }
         }
         .frame(width: side, height: side, alignment: .topLeading)
+        .onReceive(model.$bloomed) { now in
+            let fresh = now.subtracting(seenBloom)
+            seenBloom = now
+            guard !fresh.isEmpty, fresh.count < model.size * model.size else { return }
+            let added = fresh.map { Burst(c: $0) }
+            bursts.append(contentsOf: added)
+            let ids = Set(added.map(\.id))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { bursts.removeAll { ids.contains($0.id) } }
+        }
         .contentShape(Rectangle())
         .gesture(dragGesture)
     }
@@ -65,6 +86,8 @@ struct BoardView: View {
             .onEnded { v in
                 if dragCells.isEmpty, let c = index(at: v.location), c == dragStart {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { model.tap(c) }
+                    let r = Ripple(c: c); ripples.append(r)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ripples.removeAll { $0.id == r.id } }
                 }
                 dragCells = []
                 dragStart = nil
@@ -164,5 +187,44 @@ struct Shake: GeometryEffect {
     var animatableData: CGFloat { get { amount } set { amount = newValue } }
     func effectValue(size: CGSize) -> ProjectionTransform {
         ProjectionTransform(CGAffineTransform(translationX: sin(amount * .pi * 6) * 5, y: 0))
+    }
+}
+
+
+/// Soft ring that spreads from a tapped cell.
+private struct RippleView: View {
+    let size: CGFloat
+    @State private var go = false
+    var body: some View {
+        Circle()
+            .stroke(Color.white.opacity(go ? 0 : 0.7), lineWidth: go ? 1 : size * 0.08)
+            .frame(width: size * 0.5, height: size * 0.5)
+            .scaleEffect(go ? 1.9 : 0.6)
+            .frame(width: size, height: size)
+            .allowsHitTesting(false)
+            .onAppear { withAnimation(.easeOut(duration: 0.45)) { go = true } }
+    }
+}
+
+/// A few painted petals that fly out when a flower opens.
+private struct PetalBurst: View {
+    let size: CGFloat
+    @State private var go = false
+    private static let names = ["fx_petal_pink", "fx_petal_yellow", "fx_petal_white", "fx_petal_lilac", "fx_leaf_1"]
+    var body: some View {
+        ZStack {
+            ForEach(0..<6, id: \.self) { i in
+                let a = Double(i) / 6 * 2 * .pi + 0.4
+                Art.image(Self.names[i % Self.names.count]).resizable().scaledToFit()
+                    .frame(width: size * 0.26, height: size * 0.26)
+                    .rotationEffect(.degrees(go ? Double(i) * 70 + 120 : 0))
+                    .offset(x: go ? cos(a) * size * 0.75 : 0, y: go ? sin(a) * size * 0.75 + size * 0.2 : 0)
+                    .opacity(go ? 0 : 1)
+                    .scaleEffect(go ? 0.7 : 1)
+            }
+        }
+        .frame(width: size, height: size)
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.easeOut(duration: 1.0)) { go = true } }
     }
 }

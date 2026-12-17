@@ -61,7 +61,19 @@ struct WinOverlay: View {
                         }
                     }
                 }
-                PillButton(bg: "btn_green", text: L10n.next, height: 60, width: 240, action: onNext)
+                if model.isDaily {
+                    ShareLink(item: model.shareText) {
+                        HStack(spacing: 8) {
+                            Art.image("ic_share").resizable().scaledToFit().frame(width: 30, height: 30)
+                            OutlinedText(text: L10n.t(.share), size: 20)
+                        }
+                        .frame(width: 240, height: 56)
+                        .background(Art.image("btn_blue").resizable())
+                    }
+                    .buttonStyle(Squish())
+                    .simultaneousGesture(TapGesture().onEnded { Analytics.log("daily_share") })
+                }
+                PillButton(bg: "btn_green", text: model.isDaily ? L10n.home : L10n.next, height: 60, width: 240, action: onNext)
                 Button(action: onHome) { OutlinedText(text: L10n.home, size: 18) }.buttonStyle(Squish())
             }
             .padding(.horizontal, 16)

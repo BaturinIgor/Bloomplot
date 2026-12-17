@@ -197,6 +197,8 @@ final class GameModel: ObservableObject {
         if state.solved { win() }
     }
 
+    var shareText: String { DailyShare.text(puzzle: puzzle, solution: puzzle.solution, seconds: seconds, mistakes: state.mistakes) }
+
     private func win() {
         seconds = Int(Date().timeIntervalSince(startedAt))
         setMood(.cheer, for: 100)
@@ -228,7 +230,9 @@ final class GameModel: ObservableObject {
         } else {
             reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
                                             mistakes: state.mistakes, hints: state.hintsUsed + boostersUsed)
+            RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
         }
+        GameCenter.submit()
         Sound.play(.win)
     }
 

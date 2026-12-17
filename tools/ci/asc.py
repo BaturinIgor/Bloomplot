@@ -980,7 +980,8 @@ def cmd_app_avail(confirm=None):
         n = len(avail)
         say(f"- territories listed {len(rr.get('data', []))}, available {n}; states {sorted(set(str(x['attributes'].get('contentStatuses')) for x in rr.get('data', [])))[:5]}")
     if n == 0 and confirm == "yes":
-        terr = territories()
+        # Mainland China needs a game ISBN licence, Korea a GRN rating: leave both out until we have them.
+        terr = [t for t in territories() if t not in ("CHN", "KOR")]
         body = {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
                          "relationships": {"app": {"data": {"type": "apps", "id": aid}},
                                            "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t}}}"} for t in terr]}}},

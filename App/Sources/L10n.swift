@@ -67,7 +67,7 @@ extension L10n {
         case restore, upgrade, restoreHint, upgradeHint, gardenDone, race, seeds, album, shop, daily, settings, sound, music
         case restorePurchases, support, credits, privacy, mysterySeed, open, new, seedHow, seedHow2, claim, raceText, raceOver
         case raceIntro, start, albumPrize, starter, storeUnavailable, restored, thanks, magic, dailyText, dailyDone
-        case outOf, buy, free, double, cleanStreak
+        case outOf, buy, free, double, cleanStreak, share
     }
     private static let meta: [String: [String: String]] = {
         guard let url = Bundle.main.url(forResource: "l10n", withExtension: "json"),

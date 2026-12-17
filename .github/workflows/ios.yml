@@ -7,16 +7,20 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "compile | screens"
+        description: "compile | screens | testflight"
         required: true
         default: screens
         type: choice
-        options: [compile, screens]
+        options: [compile, screens, testflight]
+      marketing_version:
+        description: "Version shown in the store"
+        required: false
+        default: "1.0.0"
   push:
     paths: ["App/**", "Sources/**", "Package.swift", ".github/workflows/ios.yml"]
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.mode }}
   cancel-in-progress: true
 
 permissions:
@@ -25,11 +29,12 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       BUNDLE_ID: ${{ vars.BUNDLE_ID || 'com.dawnwell.bloomplot' }}
-      MARKETING_VERSION: "1.0.0"
-      DEVELOPMENT_TEAM: ""
+      MARKETING_VERSION: ${{ inputs.marketing_version || '1.0.0' }}
+      DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode 26
@@ -37,17 +42,38 @@ jobs:
           XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$XC"; xcodebuild -version
       - name: Tools
-        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          command -v xcbeautify >/dev/null || brew install xcbeautify
+      - name: Write secret files
+        env:
+          GSI: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          if [ -n "$GSI" ]; then echo "$GSI" | base64 --decode > App/Resources/Secrets/GoogleService-Info.plist; echo "Firebase plist: yes"; plutil -extract BUNDLE_ID raw -o - App/Resources/Secrets/GoogleService-Info.plist || true; else echo "Firebase plist: NO"; fi
+          if [ -n "$ASC_KEY_P8" ]; then
+            mkdir -p "$RUNNER_TEMP/asc"; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+            echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          fi
       - name: Generate project
         working-directory: App
         run: xcodegen generate
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: ~/spm
+          key: spm-${{ hashFiles('App/project.yml') }}
+          restore-keys: spm-
       - name: Build for simulator
+        if: inputs.mode != 'testflight'
         working-directory: App
         run: |
           set -o pipefail
           xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO build | tail -80
+            -clonedSourcePackagesDirPath ~/spm \
+            CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions | tail -80
       - name: Screenshots
         if: inputs.mode == 'screens' || github.event_name == 'push'
         working-directory: App
@@ -79,6 +105,75 @@ jobs:
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           ls -la ../screens
+      - name: Snapshot throw-away signing certs
+        if: inputs.mode == 'testflight'
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CERT_SNAPSHOT: ${{ runner.temp }}/certs_before.txt
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography requests || python3 -m pip install --quiet pyjwt cryptography requests
+          python3 tools/ci/asc.py certs_snapshot
+      - name: Archive (signed, Release)
+        if: inputs.mode == 'testflight'
+        working-directory: App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          test -n "$DEVELOPMENT_TEAM" -a -n "$ASC_KEY_PATH" || { echo "::error::APPLE_TEAM_ID / ASC_KEY_* secrets missing"; exit 1; }
+          xcodebuild archive -project Bloomplot.xcodeproj -scheme Bloomplot -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Bloomplot.xcarchive" \
+            -clonedSourcePackagesDirPath ~/spm -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" 2>&1 | tee "$RUNNER_TEMP/archive.log" | xcbeautify --renderer github-actions
+      - name: Clean privacy manifests (TN3181)
+        if: inputs.mode == 'testflight'
+        run: |
+          APP=$(find "$RUNNER_TEMP/Bloomplot.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          while read f; do
+            t=$(plutil -extract NSPrivacyTracking raw -o - "$f" 2>/dev/null || echo missing)
+            n=$(plutil -extract NSPrivacyTrackingDomains raw -o - "$f" 2>/dev/null || echo none)
+            if [ "$t" != "true" ] && [ "$n" = "0" ]; then plutil -remove NSPrivacyTrackingDomains "$f" && echo "removed empty domains: ${f#$APP/}"; fi
+            echo "${f#$APP/} tracking=$t domains=$n"
+          done < <(find "$APP" -name "*.xcprivacy")
+      - name: Upload to App Store Connect (TestFlight)
+        if: inputs.mode == 'testflight'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${DEVELOPMENT_TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Bloomplot.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/upload.log" | xcbeautify --renderer github-actions
+          echo "### Uploaded build $MARKETING_VERSION ($BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Revoke this run's throw-away signing cert
+        if: always() && inputs.mode == 'testflight'
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          CERT_SNAPSHOT: ${{ runner.temp }}/certs_before.txt
+        run: python3 tools/ci/asc.py certs_revoke_new
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -86,7 +181,7 @@ jobs:
           path: screens/
           if-no-files-found: ignore
       - name: Push screenshots to branch `screens`
-        if: always()
+        if: always() && inputs.mode != 'testflight'
         run: |
           cd screens || exit 0
           git init -q -b screens && git add -A

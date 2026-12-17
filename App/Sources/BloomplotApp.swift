@@ -3,6 +3,10 @@ import SwiftUI
 @main
 struct BloomplotApp: App {
     @StateObject private var progress = Progress.shared
+    init() {
+        Analytics.start()
+        Analytics.setUser("lang", L10n.code)
+    }
     var body: some Scene {
         WindowGroup {
             RootView()

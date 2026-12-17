@@ -98,7 +98,8 @@ jobs:
             NAME=garden6; shot -screen home -level 60 -decor 6 -gstars 40
             NAME=garden12; shot -screen home -level 200 -decor 12
             NAME=japan3; shot -screen home -level 200 -decor 15 -gstars 30
-            NAME=japan_done; shot -screen home -level 220 -decor 18
+            NAME=desert2; shot -screen home -level 220 -decor 20 -gstars 30
+            NAME=desert_done; shot -screen home -level 240 -decor 23
             NAME=tut;     shot -screen tutorial -level 1
             NAME=rules;   shot -screen game -level 25 -sheet rules
             NAME=album_se; shot -screen home -level 30 -sheet album -cards 40

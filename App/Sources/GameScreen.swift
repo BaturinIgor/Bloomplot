@@ -67,6 +67,10 @@ struct GameScreen: View {
                         if let k = tut.first, !model.showWin {
                             TutorialBubble(text: L10n.t(k), width: min(w - 32, 360), showButton: k != .tapPlant) { nextTip() }
                                 .padding(.bottom, min(h * 0.17, 150) * 0.15)
+                        } else if let why = model.hintWhy, !model.showWin {
+                            TutorialBubble(text: L10n.t(why), width: min(w - 32, 360), showButton: false) {}
+                                .padding(.bottom, min(h * 0.17, 150) * 0.15)
+                                .allowsHitTesting(false)
                         }
                     }
                 Spacer(minLength: 6)

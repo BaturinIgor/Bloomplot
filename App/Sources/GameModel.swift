@@ -20,7 +20,9 @@ final class GameModel: ObservableObject {
     private(set) var conflicts: Set<Int> = []
     @Published var mood: GardenerMood = .idle
     @Published var hintCells: Set<Int> = []
-    @Published var hintUnits: Set<Int> = []        // cells of the lines/beds that explain a hint
+    @Published var hintUnits: Set<Int> = []
+    /// One line from the hedgehog saying WHY the hint is true.
+    @Published var hintWhy: L10n.Key? = nil        // cells of the lines/beds that explain a hint
     @Published var bloomed: Set<Int> = []           // cells whose flower is fully open
     @Published var budded: Set<Int> = []            // cells showing the bud
     @Published var showWin = false
@@ -155,16 +157,25 @@ final class GameModel: ObservableObject {
         let h = HintEngine.useHint(on: &state)
         var cells = Set<Int>()
         var units = Set<Int>()
+        var why: L10n.Key? = nil
         switch h {
-        case .conflict(let cs): cells = Set(cs)
-        case .wrongSprout(let c), .wrongPebble(let c): cells = [c]
+        case .conflict(let cs): cells = Set(cs); why = .whyConflict
+        case .wrongSprout(let c), .wrongPebble(let c): cells = [c]; why = .whyWrong
         case .step(let s):
             cells = Set(s.plant + s.clear)
             for u in s.units { units.formUnion(cellsOf(u)) }
+            switch s.technique {
+            case .autoClear: why = .whyAuto
+            case .lastSpot: why = .whyLast
+            case .confinement: why = .whyConf
+            case .groupConfinement: why = .whyGroup
+            case .contradiction: why = .whyWhatIf
+            }
         case .none: break
         }
         hintCells = cells
         hintUnits = units
+        withAnimation(.easeOut(duration: 0.25)) { hintWhy = why }
         setMood(.pointing, for: 1.6)
         Haptics.soft()
         hintTask?.cancel()
@@ -172,6 +183,9 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_800_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.4)) { self?.hintCells = []; self?.hintUnits = [] }
+            try? await Task.sleep(nanoseconds: 2_200_000_000)   // the words stay a bit longer than the glow
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.3)) { self?.hintWhy = nil }
         }
         afterMove()
     }

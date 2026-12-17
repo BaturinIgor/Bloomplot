@@ -149,7 +149,11 @@ public enum Generator {
             sizes[choice.0] += 1
             left -= 1
         }
-        if cfg.perUnit == 1 { return owner }
+        if cfg.perUnit == 1 {
+            // No tiny beds on bigger boards (a 1-cell bed gives its flower away): ≥2 cells on 6–7, ≥3 on 8+.
+            let minBed = n < 6 ? 0 : n < 8 ? 2 : 3
+            return (sizes.min() ?? 0) < minBed ? nil : owner
+        }
 
         // Pair up 2n small beds into n beds.
         let m = seeds.count

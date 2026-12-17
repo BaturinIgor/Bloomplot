@@ -181,10 +181,10 @@ struct ShopScreen: View {
     private func packRow(_ p: Store.Pack, big: Bool) -> some View {
         Button { Task { await store.buy(p.id) } } label: {
             HStack(spacing: 8) {
-                Art.image(p.icon).resizable().scaledToFit().frame(width: 84, height: 74)
+                Art.image(p.icon).resizable().scaledToFit().frame(width: 66, height: 66)
                 VStack(alignment: .leading, spacing: 2) {
                     OutlinedText(text: L10n.t(.starter), size: 18, color: Color(red: 1, green: 0.92, blue: 0.55))
-                    HStack(spacing: 6) {
+                    HStack(spacing: 3) {
                         mini("cur_coin", p.coins); mini("cur_dew", p.dew); if p.seeds > 0 { mini("mystery_seed_closed", p.seeds) }
                         // All three boosters, ×3 each (not one hint icon).
                         mini("b_hint", p.boosters); mini("b_automark", p.boosters); mini("b_magic_can", p.boosters)
@@ -200,6 +200,6 @@ struct ShopScreen: View {
         .buttonStyle(Squish())
     }
     private func mini(_ icon: String, _ n: Int) -> some View {
-        VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(12)).foregroundColor(.white) }
+        VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(12)).foregroundColor(.white).lineLimit(1).fixedSize() }
     }
 }

@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BloomCore",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v16), .macOS(.v13)],
     products: [
         .library(name: "BloomCore", targets: ["BloomCore"]),
         .executable(name: "bloomgen", targets: ["bloomgen"]),

@@ -75,7 +75,7 @@ jobs:
             -clonedSourcePackagesDirPath ~/spm \
             CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions | tail -80
       - name: Screenshots
-        if: inputs.mode == 'screens' || github.event_name == 'push'
+        if: inputs.mode == 'screens'
         working-directory: App
         run: |
           APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)

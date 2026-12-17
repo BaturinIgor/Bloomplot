@@ -42,12 +42,14 @@ struct Decor: Identifiable {
         Decor(id: "desert_pots",   x: 0.79, y: 0.74, w: 0.28, z: 9, costs: [7, 10, 13]),
         Decor(id: "desert_arch",   x: 0.50, y: 0.33, w: 0.30, z: 1, costs: [9, 13, 18]),
     ]
-    /// Tropical garden (after the desert). Tiki post and lagoon come with the next art batch.
+    /// Tropical garden (after the desert).
     static let tropic: [Decor] = [
         Decor(id: "tropic_waterfall", x: 0.27, y: 0.45, w: 0.42, z: 3, costs: [9, 13, 17]),
         Decor(id: "tropic_hut",       x: 0.72, y: 0.42, w: 0.40, z: 2, costs: [10, 14, 19]),
         Decor(id: "tropic_parrot",    x: 0.85, y: 0.62, w: 0.20, z: 6, costs: [8, 11, 15]),
         Decor(id: "tropic_bananas",   x: 0.18, y: 0.68, w: 0.30, z: 7, costs: [8, 12, 16]),
+        Decor(id: "tropic_lagoon",    x: 0.50, y: 0.36, w: 0.40, z: 1, costs: [9, 13, 18]),
+        Decor(id: "tropic_totem",     x: 0.78, y: 0.76, w: 0.28, z: 9, costs: [8, 11, 15]),
     ]
     static func byId(_ id: String) -> Decor? { Garden.all.lazy.flatMap(\.decor).first { $0.id == id } }
     static var totalCost: Int { all.reduce(0) { $0 + $1.costs.reduce(0, +) } }

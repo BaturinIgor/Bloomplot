@@ -12,26 +12,22 @@ BG = {"1_game": "japan_puzzle", "2_japan": "japan_garden", "3_win": "cottage_gar
       "5_album": "desert_garden", "6_moon": "moon_garden", "7_daily": "cottage_puzzle"}
 LOCS = {"en": ["en-US", "en-GB"], "es": ["es-ES", "es-MX"], "de": ["de-DE"], "fr": ["fr-FR"], "pt": ["pt-BR"], "nl": ["nl-NL"], "ar": ["ar-SA"]}
 
+NOTO = {"ja": "NotoSansCJKjp-Black.otf", "ko": "NotoSansCJKkr-Black.otf", "zh-Hans": "NotoSansCJKsc-Black.otf",
+        "zh-Hant": "NotoSansCJKtc-Black.otf", "th": "NotoSansThai-Black.ttf", "hi": "NotoSansDevanagari-Black.ttf",
+        "ar": "NotoSansArabic-Black.ttf"}
+
 def font_for(lang, size):
-    latin = os.path.join(ROOT, "App", "Resources", "Fonts", "Nunito-Black.ttf")
-    cands = {"ja": ["/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc"],
-             "zh-Hans": ["/System/Library/Fonts/Hiragino Sans GB.ttc", "/System/Library/Fonts/STHeiti Medium.ttc"],
-             "zh-Hant": ["/System/Library/Fonts/Hiragino Sans GB.ttc", "/System/Library/Fonts/STHeiti Medium.ttc"],
-             "ko": ["/System/Library/Fonts/AppleSDGothicNeo.ttc"],
-             "th": ["/System/Library/Fonts/Thonburi.ttc", "/System/Library/Fonts/Supplemental/Thonburi.ttc"],
-             "hi": ["/System/Library/Fonts/Kohinoor.ttc", "/System/Library/Fonts/Supplemental/DevanagariMT.ttc"],
-             "ar": ["/System/Library/Fonts/GeezaPro.ttc", "/System/Library/Fonts/Supplemental/GeezaPro.ttc"]}.get(lang, [latin])
-    for c in cands:
-        if os.path.exists(c):
-            idx = 2 if c.endswith("AppleSDGothicNeo.ttc") else (1 if c.endswith(("Thonburi.ttc", "GeezaPro.ttc")) else 0)
-            try:
-                kw = {"layout_engine": ImageFont.Layout.RAQM} if features.check("raqm") else {}
-                return ImageFont.truetype(c, size, index=idx, **kw)
-            except Exception:
-                return ImageFont.truetype(c, size, index=0)
-    print("no font for", lang); return ImageFont.truetype(latin, size)
+    """Nunito Black for Latin/Cyrillic; Noto Black for scripts it lacks (FONTS_DIR, downloaded in CI).
+    Needs Pillow with raqm (brew fribidi) so Thai marks and Arabic joining shape correctly."""
+    path = os.path.join(ROOT, "App", "Resources", "Fonts", "Nunito-Black.ttf")
+    if lang in NOTO:
+        path = os.path.join(os.environ.get("FONTS_DIR", "/tmp/fonts"), NOTO[lang])
+        if not os.path.exists(path): sys.exit(f"missing font {path}")
+    kw = {"layout_engine": ImageFont.Layout.RAQM} if features.check("raqm") else {}
+    return ImageFont.truetype(path, size, **kw)
 
 def wrap(draw, text, f, maxw):
+    if "\n" in text: return text.split("\n")     # hand-made breaks (CJK)
     words = text.split(" ") if " " in text else list(text)
     sep = " " if " " in text else ""
     full = sep.join(words)
@@ -84,6 +80,7 @@ def compose(raw, lang, name):
 if __name__ == "__main__":
     raw_dir, out = sys.argv[1], sys.argv[2]
     print("raqm:", features.check("raqm"))
+    if not features.check("raqm"): sys.exit("Pillow without raqm: Thai/Arabic/Hindi would render wrong")
     for lang in sorted(os.listdir(raw_dir)):
         for p in sorted(glob.glob(os.path.join(raw_dir, lang, "*.png"))):
             name = os.path.basename(p)[:-4]

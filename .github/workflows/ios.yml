@@ -149,14 +149,6 @@ jobs:
             NAME=7_daily;  shot -screen home -level 30 -sheet daily -decor 3 -lang $LG
           done
           ls ../screens | head
-      - name: Compose store screenshots -> branch store-shots
-        if: inputs.mode == 'store'
-        run: |
-          python3 -m pip install --quiet --break-system-packages pillow 2>/dev/null || python3 -m pip install --quiet pillow
-          python3 tools/store/compose.py screens store_out
-          cd store_out && git init -q -b store-shots && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "store shots run ${{ github.run_number }} (${{ github.sha }})"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-shots:store-shots
       - name: Snapshot throw-away signing certs
         if: inputs.mode == 'testflight'
         continue-on-error: true

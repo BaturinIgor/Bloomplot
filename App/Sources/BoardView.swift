@@ -235,8 +235,7 @@ private struct CellContent: View {
                 }
                 .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
             } else if mark == .pebble {
-                Art.image("pebble_small").resizable().scaledToFit().padding(cell * 0.4).opacity(0.8)
-                    .offset(x: CGFloat((c * 7) % 5 - 2) * cell * 0.03, y: CGFloat((c * 3) % 5 - 2) * cell * 0.03)
+                PebbleCluster(seed: c, cell: cell)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
@@ -292,5 +291,38 @@ private struct PetalBurst: View {
         .frame(width: size, height: size)
         .allowsHitTesting(false)
         .onAppear { withAnimation(.easeOut(duration: 1.0)) { go = true } }
+    }
+}
+
+
+/// "Nothing grows here" mark: 1-3 pebbles of different sizes, turned and placed differently in each
+/// cell (fixed per cell, so they never jump), like the loose pebbles on the reference board.
+private struct PebbleCluster: View {
+    let seed: Int
+    let cell: CGFloat
+    // (x, y, size) in cell units around the centre; one layout per variant
+    private static let layouts: [[(CGFloat, CGFloat, CGFloat)]] = [
+        [(0, 0.02, 0.30)],
+        [(-0.08, -0.04, 0.26), (0.13, 0.10, 0.15)],
+        [(0.06, -0.06, 0.24), (-0.14, 0.09, 0.14), (0.16, 0.13, 0.11)],
+        [(-0.05, 0.05, 0.28), (0.15, -0.11, 0.13)],
+        [(0.02, -0.02, 0.22), (-0.12, -0.14, 0.12), (0.13, 0.14, 0.15)],
+        [(0.04, 0.03, 0.27)],
+    ]
+    var body: some View {
+        let h = (seed &* 2654435761) & 0x7fffffff
+        let layout = Self.layouts[h % Self.layouts.count]
+        ZStack {
+            ForEach(Array(layout.enumerated()), id: \.offset) { i, p in
+                let k = (h >> (4 + i * 5)) & 31
+                Art.image("pebble_small").resizable().scaledToFit()
+                    .frame(width: cell * p.2, height: cell * p.2)
+                    .scaleEffect(x: k & 1 == 0 ? 1 : -1, y: 1)
+                    .rotationEffect(.degrees(Double(k) * 11 - 170))
+                    .shadow(color: .black.opacity(0.25), radius: cell * 0.012, x: 0, y: cell * 0.015)
+                    .offset(x: p.0 * cell, y: p.1 * cell)
+            }
+        }
+        .frame(width: cell, height: cell)
     }
 }

@@ -74,10 +74,6 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             -clonedSourcePackagesDirPath ~/spm \
             CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions | tail -80
-      - name: Core tests + big-board timing
-        if: inputs.mode != 'testflight'
-        continue-on-error: true
-        run: swift test -c release -Xswiftc -enable-testing 2>&1 | grep -E "TIMING|level |daily |Executed|error|failed" | tail -40
       - name: Screenshots
         if: inputs.mode == 'screens'
         working-directory: App

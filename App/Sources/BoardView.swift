@@ -315,10 +315,10 @@ private struct PebbleCluster: View {
         ZStack {
             ForEach(Array(layout.enumerated()), id: \.offset) { i, p in
                 let k = (h >> (4 + i * 5)) & 31
-                Art.image("pebble_small").resizable().scaledToFit()
+                // 8 different painted pebbles (prompt 298); light comes from the top, so only small turns
+                Art.image("pebble_\((h / 7 + i * 3) % 8)").resizable().scaledToFit()
                     .frame(width: cell * p.2, height: cell * p.2)
-                    .scaleEffect(x: k & 1 == 0 ? 1 : -1, y: 1)
-                    .rotationEffect(.degrees(Double(k) * 11 - 170))
+                    .rotationEffect(.degrees(Double(k) * 1.6 - 25))
                     .shadow(color: .black.opacity(0.25), radius: cell * 0.012, x: 0, y: cell * 0.015)
                     .offset(x: p.0 * cell, y: p.1 * cell)
             }

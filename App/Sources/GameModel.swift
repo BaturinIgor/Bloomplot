@@ -258,7 +258,7 @@ final class GameModel: ObservableObject {
     let dailyNumber = DailyPuzzle.number
 
     private func win() {
-        seconds = max(1, Int(Date().timeIntervalSince(startedAt) - pausedTotal))
+        seconds = Launch.isScreenshot ? 134 : max(1, Int(Date().timeIntervalSince(startedAt) - pausedTotal))
         setMood(.cheer, for: 100)
         Haptics.success()
         // Bloom wave: row by row, bud first, then open.

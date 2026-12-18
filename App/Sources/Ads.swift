@@ -103,7 +103,7 @@ final class Ads: NSObject, ObservableObject {
     }
     /// Still has views left today (button shown; greyed while no ad is loaded).
     func hasCap(_ place: String) -> Bool { UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
-    func canReward(_ place: String) -> Bool { ready && UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
+    func canReward(_ place: String) -> Bool { Launch.isScreenshot || ready && UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
 
     func showRewarded(place: String, reward: @escaping () -> Void) {
         #if canImport(GoogleMobileAds)

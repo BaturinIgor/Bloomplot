@@ -38,7 +38,7 @@ jobs:
         run: |
           git fetch -q --depth 1 origin store-shots
           mkdir -p store/screens && git --work-tree=store/screens checkout FETCH_HEAD -- .
-          find store/screens -name "*.jpg" | wc -l
+          find store/screens -name "*.png" | wc -l
       - name: IAP review screenshots (branch store-review-shots)
         if: startsWith(inputs.command, 'iap_shots')
         run: |

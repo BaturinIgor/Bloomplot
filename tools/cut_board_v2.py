@@ -104,7 +104,15 @@ for nm, (_, _, k, sl) in zip(names, pieces):
 
 crop(key_white(load(12), kill_shadow=False)).save(os.path.join(OUT, "pebble_small.png"))
 fr = load(13)
-crop(key_white(fr, seeds_extra=[(fr.shape[0] // 2, fr.shape[1] // 2)])).save(os.path.join(OUT, "board_tray.png"))
+tray = key_white(fr, seeds_extra=[(fr.shape[0] // 2, fr.shape[1] // 2)])
+# the painted inner bevel is a pale grey band: everything pale and grey inside the wood goes transparent
+rgbf = tray[..., :3].astype(np.float32); mx, mn = rgbf.max(-1), rgbf.min(-1)
+pale = (mx > 175) & ((mx - mn) / np.maximum(mx, 1) < 0.28)
+yy, xx = np.mgrid[0:tray.shape[0], 0:tray.shape[1]]
+h_, w_ = tray.shape[:2]
+inner = (np.minimum.reduce([yy, xx, h_ - 1 - yy, w_ - 1 - xx]) > 40)
+tray[..., 3] = np.where((pale | (tray[..., 3] < 230)) & inner, 0, tray[..., 3])
+crop(tray).save(os.path.join(OUT, "board_tray.png"))
 
 # Joint squares for the code: arms cut flat 0.85 x thickness from the joint centre.
 def arm_center(al, axis):

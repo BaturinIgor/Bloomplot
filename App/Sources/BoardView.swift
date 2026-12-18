@@ -213,7 +213,7 @@ private struct CellContent: View {
                 }
                 .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
             } else if mark == .pebble {
-                Art.image("pebble_small").resizable().scaledToFit().padding(cell * 0.33)
+                Art.image("pebble_small").resizable().scaledToFit().padding(cell * 0.37)
                     .offset(x: CGFloat((c * 7) % 5 - 2) * cell * 0.03, y: CGFloat((c * 3) % 5 - 2) * cell * 0.03)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }

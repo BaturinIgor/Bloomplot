@@ -446,6 +446,14 @@ def _age_decls():
         st = info["attributes"].get("appStoreState") or info["attributes"].get("state")
         d = call("GET", f"/appInfos/{info['id']}/ageRatingDeclaration").get("data")
         if d: out.append((st, d))
+    # The submission checks the version's own declaration too (it can differ from the appInfo one).
+    try:
+        v, _ = editable_version()
+        if v:
+            d = call("GET", f"/appStoreVersions/{v['id']}/ageRatingDeclaration").get("data")
+            if d and d["id"] not in {x[1]["id"] for x in out}: out.append(("version " + v["attributes"].get("versionString", ""), d))
+    except Exception as e:
+        say(f"- version age declaration: {e}")
     return out
 
 def cmd_age_show():
@@ -462,7 +470,7 @@ def cmd_age_set():
             if k in AGE_YES: attrs[k] = True
             elif isinstance(v, bool) or (v is None and k in ("gambling", "unrestrictedWebAccess", "messagingAndChat",
                     "userGeneratedContent", "parentalControls", "ageAssurance", "healthOrWellnessTopics",
-                    "datingAndRelationships", "sharedLocation", "socialMedia", "socialMediaAgeRestricted")):
+                    "datingAndRelationships", "sharedLocation", "socialMedia", "socialMediaAgeRestricted", "lootBox")):
                 attrs[k] = False
             elif isinstance(v, str) or v is None:
                 attrs[k] = "NONE"

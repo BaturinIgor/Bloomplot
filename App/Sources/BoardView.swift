@@ -170,7 +170,6 @@ struct BoardView: View {
                     .offset(x: CGFloat(j.0) * cell - js / 2, y: CGFloat(j.1) * cell - js / 2)
             }
         }
-        }
         .frame(width: side, height: side, alignment: .topLeading)
         .clipped()
         .allowsHitTesting(false)

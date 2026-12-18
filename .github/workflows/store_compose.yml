@@ -3,6 +3,8 @@
 name: Store screenshots compose
 
 on:
+  push:
+    paths: ["tools/store/**", ".github/workflows/store_compose.yml"]
   workflow_dispatch:
   workflow_run:
     workflows: ["iOS build"]
@@ -13,7 +15,7 @@ permissions:
 
 jobs:
   compose:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +25,7 @@ jobs:
           git fetch -q --depth 1 origin store-raw || { echo "no store-raw"; echo "skip=1" >> $GITHUB_OUTPUT; exit 0; }
           # Only compose when store-raw changed since the last compose.
           RAW=$(git rev-parse FETCH_HEAD)
-          if git fetch -q --depth 1 origin store-shots 2>/dev/null && git log -1 --format=%s FETCH_HEAD | grep -q "$RAW" && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then echo "skip=1" >> $GITHUB_OUTPUT; exit 0; fi
+          if git fetch -q --depth 1 origin store-shots 2>/dev/null && git log -1 --format=%s FETCH_HEAD | grep -q "$RAW" && [ "${{ github.event_name }}" = "workflow_run" ]; then echo "skip=1" >> $GITHUB_OUTPUT; exit 0; fi
           mkdir -p raw && git --work-tree=raw checkout "$RAW" -- . && echo "raw=$RAW" >> $GITHUB_OUTPUT
       - name: Fonts + raqm
         if: steps.raw.outputs.skip != '1'

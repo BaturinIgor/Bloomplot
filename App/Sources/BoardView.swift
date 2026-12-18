@@ -23,6 +23,13 @@ struct BoardView: View {
                 .frame(width: side, height: side)
             // Beds: soil tiles clipped to one rounded bed shape (inset at bed borders, rounded outer
             // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
+            // dark wooden lip around every bed (the inner half is hidden under the soil)
+            ForEach(0..<(n * n), id: \.self) { c in
+                BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.2)
+                    .stroke(Color(red: 0.33, green: 0.19, blue: 0.09).opacity(0.75), lineWidth: max(2, cell * 0.05))
+                    .frame(width: cell, height: cell)
+                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+            }
             ZStack(alignment: .topLeading) {
                 ForEach(0..<(n * n), id: \.self) { c in
                     // the tile is drawn a bit larger so its wavy painted edge is cut off: soil fills the cell

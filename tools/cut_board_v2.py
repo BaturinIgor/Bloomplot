@@ -118,7 +118,9 @@ yy, xx = np.mgrid[0:tray.shape[0], 0:tray.shape[1]]
 h_, w_ = tray.shape[:2]
 inner = (np.minimum.reduce([yy, xx, h_ - 1 - yy, w_ - 1 - xx]) > 40)
 tray[..., 3] = np.where((pale | (tray[..., 3] < 230)) & inner, 0, tray[..., 3])
-crop(tray).save(os.path.join(OUT, "board_tray.png"))
+tray = tray.astype(np.float32)
+tray[..., :3] = np.clip(tray[..., :3] * 1.1 + 6, 0, 255)   # lighter wood, like the reference frame
+crop(tray.astype(np.uint8)).save(os.path.join(OUT, "board_tray.png"))
 
 # Joint squares for the code: arms cut flat 0.85 x thickness from the joint centre.
 def arm_center(al, axis):
@@ -153,7 +155,7 @@ st = st.resize((int(st.width * 64 / st.height), 64), Image.LANCZOS)
 st.save(os.path.join(OUT, "rim_h.png")); st.rotate(90, expand=True).save(os.path.join(OUT, "rim_v.png"))
 # groove wood = the same wood as the tray (its top band, mirrored so it tiles)
 tr = np.asarray(Image.open(os.path.join(OUT, "board_tray.png")).convert("RGB"))
-mid = tr[8:42, 300:676].astype(np.float32) * 0.86   # a shade darker than the tray, like the reference rails
+mid = tr[8:42, 300:676].astype(np.float32) * 1.04   # light wood rails like the reference (dark edges come from the lip in code)
 tile = np.concatenate([mid, mid[:, ::-1]], 1)
 tile = np.concatenate([tile, tile[::-1]], 0)
 Image.fromarray(tile.astype(np.uint8), "RGB").save(os.path.join(OUT, "wood_groove.png"))

@@ -25,8 +25,8 @@ struct BoardView: View {
             // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
             // dark wooden lip around every bed (the inner half is hidden under the soil)
             ForEach(0..<(n * n), id: \.self) { c in
-                BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.16)
-                    .stroke(Color(red: 0.33, green: 0.19, blue: 0.09).opacity(0.8), lineWidth: max(2, cell * 0.075))
+                BedCellShape(edges: bedEdges(c), gap: cell * 0.08, radius: cell * 0.16)
+                    .stroke(Color(red: 0.36, green: 0.21, blue: 0.1).opacity(0.85), lineWidth: max(2, cell * 0.056))
                     .frame(width: cell, height: cell)
                     .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
             }
@@ -41,7 +41,7 @@ struct BoardView: View {
                             .frame(width: cell * 0.97, height: cell * 0.97)
                     }
                         .frame(width: cell, height: cell)
-                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.16))
+                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.08, radius: cell * 0.16))
                         .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
                 }
             }
@@ -60,7 +60,7 @@ struct BoardView: View {
                     }
                 } }
             }
-            .stroke(Color(red: 1.0, green: 0.89, blue: 0.67).opacity(0.45), style: StrokeStyle(lineWidth: max(1, cell * 0.025), lineCap: .round))
+            .stroke(Color(red: 1.0, green: 0.9, blue: 0.7).opacity(0.6), style: StrokeStyle(lineWidth: max(1, cell * 0.025), lineCap: .round))
             .blur(radius: cell * 0.01)
             // Glows under content
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
@@ -235,7 +235,7 @@ private struct CellContent: View {
                 }
                 .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
             } else if mark == .pebble {
-                Art.image("pebble_small").resizable().scaledToFit().padding(cell * 0.37)
+                Art.image("pebble_small").resizable().scaledToFit().padding(cell * 0.4).opacity(0.8)
                     .offset(x: CGFloat((c * 7) % 5 - 2) * cell * 0.03, y: CGFloat((c * 3) % 5 - 2) * cell * 0.03)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }

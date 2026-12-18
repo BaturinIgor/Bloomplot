@@ -560,7 +560,8 @@ def cmd_meta_push(only=None):
         try:
             attrs = {"description": L["description"], "keywords": L["keywords"], "promotionalText": L["promotional_text"],
                      "supportUrl": L.get("support_url") or m["support_url"]}
-            if L.get("marketing_url"): attrs["marketingUrl"] = L["marketing_url"]
+            # Marketing URL: AdMob finds app-ads.txt at the root of this domain (needed for every app with ads).
+            if L.get("marketing_url") or m.get("marketing_url"): attrs["marketingUrl"] = L.get("marketing_url") or m["marketing_url"]
             res.append("version " + _upsert("appStoreVersionLocalizations", "appStoreVersion", "appStoreVersions", v["id"], have_v, loc, attrs))
         except Exception as e:
             errors += 1; res.append(f"version ERROR {e}")

@@ -102,7 +102,13 @@ for nm, (_, _, k, sl) in zip(names, pieces):
     Image.fromarray(part, "RGBA").save(os.path.join(OUT, nm + "_raw.png"))
     print(nm, part.shape)
 
-crop(key_white(load(12), kill_shadow=False)).save(os.path.join(OUT, "pebble_small.png"))
+# pebble: keep only what is inside its dark outline (the painted cream shadow under it goes)
+pb = load(12)
+outline = pb.max(-1) < 120
+body = ndimage.binary_fill_holes(ndimage.binary_closing(outline, iterations=2))
+soft = ndimage.gaussian_filter(body.astype(np.float32), 0.8)
+pr = np.dstack([pb, np.clip(soft, 0, 1) * 255]).astype(np.uint8)
+crop(pr).save(os.path.join(OUT, "pebble_small.png"))
 fr = load(13)
 tray = key_white(fr, seeds_extra=[(fr.shape[0] // 2, fr.shape[1] // 2)])
 # the painted inner bevel is a pale grey band: everything pale and grey inside the wood goes transparent
@@ -145,5 +151,10 @@ joint("rim_cross_raw.png", "rim_x.png")
 st = Image.open(os.path.join(OUT, "rim_straight_raw.png"))
 st = st.resize((int(st.width * 64 / st.height), 64), Image.LANCZOS)
 st.save(os.path.join(OUT, "rim_h.png")); st.rotate(90, expand=True).save(os.path.join(OUT, "rim_v.png"))
+raw = np.asarray(Image.open(os.path.join(OUT, "rim_straight_raw.png")).convert("RGBA"))
+mid = raw[22:50, 60:330, :3].astype(np.float32) * 0.88
+tile = np.concatenate([mid, mid[:, ::-1]], 1)
+tile = np.concatenate([tile, tile[::-1]], 0)
+Image.fromarray(tile.astype(np.uint8), "RGB").save(os.path.join(OUT, "wood_groove.png"))
 for f in ([] if os.environ.get("KEEP") else os.listdir(OUT)):
     if f.endswith("_raw.png"): os.remove(os.path.join(OUT, f))

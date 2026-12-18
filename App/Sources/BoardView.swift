@@ -18,16 +18,22 @@ struct BoardView: View {
     var body: some View {
         let n = model.size
         ZStack(alignment: .topLeading) {
-            // Beds: one raised soil tile per cell, with a hair of a gap so cells read like the reference
-            ForEach(0..<(n * n), id: \.self) { c in
-                Art.image(model.bed(of: c).bed).resizable()
-                    .frame(width: cell * 0.97, height: cell * 0.97)
-                    .offset(x: CGFloat(c % n) * cell + cell * 0.015, y: CGFloat(c / n) * cell + cell * 0.015)
+            // Wooden base: shows as grooves between beds and runs straight into the tray
+            Art.image("wood_groove").resizable(resizingMode: .tile)
+                .frame(width: side, height: side)
+            // Beds: soil tiles clipped to one rounded bed shape (inset at bed borders, rounded outer
+            // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
+            ZStack(alignment: .topLeading) {
+                ForEach(0..<(n * n), id: \.self) { c in
+                    Art.image(model.bed(of: c).bed).resizable()
+                        .frame(width: cell, height: cell)
+                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.2))
+                        .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+                }
             }
+            .shadow(color: .black.opacity(0.35), radius: cell * 0.03, x: 0, y: cell * 0.025)
             // Glows under content
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
-            // Wooden rims between beds, with a soft shadow on the soil
-            edging.shadow(color: .black.opacity(0.28), radius: cell * 0.04, x: 0, y: cell * 0.03)
             // Cell content
             ForEach(0..<(n * n), id: \.self) { c in
                 CellContent(model: model, c: c, cell: cell)
@@ -104,75 +110,61 @@ struct BoardView: View {
         }
     }
 
-    /// Edging between different beds, drawn as continuous runs (one board per straight run, ends kept by
-    /// cap insets) so there are no seams at every cell. Clipped to the board so nothing pokes out.
-    private var edging: some View {
-        let n = model.size
-        let r = model.puzzle.regions
-        // runs: (fixed line index, start, length)
-        var vRuns: [(Int, Int, Int)] = []   // line after column `col`, rows start..<start+len
-        var hRuns: [(Int, Int, Int)] = []   // line below row `row`, cols start..<start+len
-        for col in 0..<(n - 1) {
-            var row = 0
-            while row < n {
-                if r[row * n + col] != r[row * n + col + 1] {
-                    var e = row; while e + 1 < n && r[(e + 1) * n + col] != r[(e + 1) * n + col + 1] { e += 1 }
-                    vRuns.append((col, row, e - row + 1)); row = e + 1
-                } else { row += 1 }
+    /// Which sides of cell `c` border another bed (or the board edge), and which corners are inner
+    /// corners (both sides in the same bed, the diagonal cell in another one).
+    private func bedEdges(_ c: Int) -> BedCellShape.Edges {
+        let n = model.size, r = model.puzzle.regions
+        let x = c % n, y = c / n
+        func same(_ dx: Int, _ dy: Int) -> Bool {
+            let xx = x + dx, yy = y + dy
+            return xx >= 0 && xx < n && yy >= 0 && yy < n && r[yy * n + xx] == r[c]
+        }
+        let t = !same(0, -1), rr = !same(1, 0), b = !same(0, 1), l = !same(-1, 0)
+        return .init(top: t, right: rr, bottom: b, left: l,
+                     notchTL: !t && !l && !same(-1, -1), notchTR: !t && !rr && !same(1, -1),
+                     notchBR: !b && !rr && !same(1, 1), notchBL: !b && !l && !same(-1, 1))
+    }
+}
+
+/// One cell's piece of a bed: sides on a bed border are pulled in by `gap`; a corner with both sides on
+/// the border is rounded by `radius`; an inner corner gets a rounded notch of `gap`, so the wooden groove
+/// turns smoothly. Corners are quadratic curves (no arc direction pitfalls in flipped coordinates).
+struct BedCellShape: Shape {
+    struct Edges: Equatable {
+        var top, right, bottom, left: Bool
+        var notchTL, notchTR, notchBR, notchBL: Bool
+    }
+    let edges: Edges
+    let gap: CGFloat
+    let radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let e = edges
+        let x0 = rect.minX + (e.left ? gap : 0), x1 = rect.maxX - (e.right ? gap : 0)
+        let y0 = rect.minY + (e.top ? gap : 0), y1 = rect.maxY - (e.bottom ? gap : 0)
+        let rad = min(radius, (x1 - x0) / 2, (y1 - y0) / 2)
+        // corners clockwise: point, incoming dir, outgoing dir, convex?, notch?
+        let cs: [(CGPoint, CGVector, CGVector, Bool, Bool)] = [
+            (CGPoint(x: x0, y: y0), CGVector(dx: 0, dy: -1), CGVector(dx: 1, dy: 0), e.top && e.left, e.notchTL),
+            (CGPoint(x: x1, y: y0), CGVector(dx: 1, dy: 0), CGVector(dx: 0, dy: 1), e.top && e.right, e.notchTR),
+            (CGPoint(x: x1, y: y1), CGVector(dx: 0, dy: 1), CGVector(dx: -1, dy: 0), e.bottom && e.right, e.notchBR),
+            (CGPoint(x: x0, y: y1), CGVector(dx: -1, dy: 0), CGVector(dx: 0, dy: -1), e.bottom && e.left, e.notchBL),
+        ]
+        var p = Path()
+        for (i, c) in cs.enumerated() {
+            let (pt, din, dout, convex, notch) = c
+            let k: CGFloat = convex ? rad : (notch ? gap : 0)
+            let a = CGPoint(x: pt.x - din.dx * k, y: pt.y - din.dy * k)
+            let b = CGPoint(x: pt.x + dout.dx * k, y: pt.y + dout.dy * k)
+            if i == 0 { p.move(to: a) } else { p.addLine(to: a) }
+            if convex {
+                p.addQuadCurve(to: b, control: pt)
+            } else if notch {
+                p.addQuadCurve(to: b, control: CGPoint(x: a.x + dout.dx * k, y: a.y + dout.dy * k))
             }
         }
-        for row in 0..<(n - 1) {
-            var col = 0
-            while col < n {
-                if r[row * n + col] != r[(row + 1) * n + col] {
-                    var e = col; while e + 1 < n && r[row * n + e + 1] != r[(row + 1) * n + e + 1] { e += 1 }
-                    hRuns.append((row, col, e - col + 1)); col = e + 1
-                } else { col += 1 }
-            }
-        }
-        let t = max(6, cell * 0.2)
-        func vSeg(_ col: Int, _ row: Int) -> Bool { row >= 0 && row < n && r[row * n + col] != r[row * n + col + 1] }
-        func hSeg(_ row: Int, _ col: Int) -> Bool { col >= 0 && col < n && r[row * n + col] != r[(row + 1) * n + col] }
-        // Joints where rims turn or meet: L (base connects left+down), T (base misses up), X. Rotations clockwise.
-        var joints: [(Int, Int, String, Double)] = []
-        for row in 0..<(n - 1) { for col in 0..<(n - 1) {
-            let up = vSeg(col, row), down = vSeg(col, row + 1), left = hSeg(row, col), right = hSeg(row, col + 1)
-            let count = [up, down, left, right].filter { $0 }.count
-            if count == 4 { joints.append((col + 1, row + 1, "rim_x", 0)) }
-            else if count == 3 {
-                let rot: Double = !up ? 0 : !right ? 90 : !down ? 180 : 270
-                joints.append((col + 1, row + 1, "rim_t", rot))
-            } else if count == 2 && !(up && down) && !(left && right) {
-                let rot: Double = (left && down) ? 0 : (up && left) ? 90 : (right && up) ? 180 : 270
-                joints.append((col + 1, row + 1, "rim_l", rot))
-            }
-        } }
-        let js = t * 1.7
-        // rim_h / rim_v are 64 px thick with round 32 px ends; runs stretch only their middle.
-        let capH = EdgeInsets(top: 0, leading: 32, bottom: 0, trailing: 32)
-        let capV = EdgeInsets(top: 32, leading: 0, bottom: 32, trailing: 0)
-        let k = t / 64
-        return ZStack(alignment: .topLeading) {
-            ForEach(Array(hRuns.enumerated()), id: \.offset) { _, e in
-                let len = CGFloat(e.2) * cell + t
-                Art.image("rim_h").resizable(capInsets: capH).frame(width: len / k, height: 64).scaleEffect(k, anchor: .topLeading)
-                    .frame(width: len, height: t, alignment: .topLeading)
-                    .offset(x: CGFloat(e.1) * cell - t / 2, y: CGFloat(e.0 + 1) * cell - t / 2)
-            }
-            ForEach(Array(vRuns.enumerated()), id: \.offset) { _, e in
-                let len = CGFloat(e.2) * cell + t
-                Art.image("rim_v").resizable(capInsets: capV).frame(width: 64, height: len / k).scaleEffect(k, anchor: .topLeading)
-                    .frame(width: t, height: len, alignment: .topLeading)
-                    .offset(x: CGFloat(e.0 + 1) * cell - t / 2, y: CGFloat(e.1) * cell - t / 2)
-            }
-            ForEach(Array(joints.enumerated()), id: \.offset) { _, j in
-                Art.image(j.2).resizable().frame(width: js, height: js).rotationEffect(.degrees(j.3))
-                    .offset(x: CGFloat(j.0) * cell - js / 2, y: CGFloat(j.1) * cell - js / 2)
-            }
-        }
-        .frame(width: side, height: side, alignment: .topLeading)
-        .clipped()
-        .allowsHitTesting(false)
+        p.closeSubpath()
+        return p
     }
 }
 

@@ -44,7 +44,7 @@ struct GameScreen: View {
             let w = geo.size.width, h = geo.size.height
             let frameBorder = min(w, h) * 0.045
             let boardSide = min(w - 20 - frameBorder * 2, h * 0.6)
-            let tuck = boardSide / CGFloat(model.size) * 0.12   // the tray lies a little over the outer cells and rim ends
+            let tuck = boardSide / CGFloat(model.size) * 0.02   // the tray lies a hair over the board edge (no seam)
             VStack(spacing: 0) {
                 topBar.padding(.horizontal, 16).padding(.top, 6)
                 Spacer(minLength: 8)

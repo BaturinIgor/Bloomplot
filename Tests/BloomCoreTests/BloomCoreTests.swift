@@ -214,7 +214,7 @@ final class GenerationTimingTests: XCTestCase {
         }
         for d in 18...24 {
             let t = Date()
-            let g = Progression.puzzle(year: 2026, month: 12, day: d)
+            let g = Daily.puzzle(year: 2026, month: 12, day: d)
             lines.append("daily 12-\(d): \(g.puzzle.size)×\(g.puzzle.size) \(Int(Date().timeIntervalSince(t) * 1000)) ms")
         }
         print("TIMING\n" + lines.joined(separator: "\n"))

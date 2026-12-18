@@ -1,0 +1,27 @@
+# CI mode promo: one screen recording per line.  name  seconds  launch arguments
+# autoplay modes (App/Sources/GameModel.swift autoplay): solve | explain | mistake | puzzle
+win_14      30  -screen game -level 14 -autoplay solve
+win_33      40  -screen game -level 33 -autoplay solve
+win_57      45  -screen game -level 57 -autoplay solve
+win_77      45  -screen game -level 77 -autoplay solve
+win_88      45  -screen game -level 88 -autoplay solve
+win_120     55  -screen game -level 120 -autoplay solve
+win_166     55  -screen game -level 166 -autoplay solve
+win_200     75  -screen game -level 200 -autoplay solve
+explain_25  70  -screen game -level 25 -autoplay explain
+explain_45  80  -screen game -level 45 -autoplay explain
+explain_64  80  -screen game -level 64 -autoplay explain
+mistake_18  40  -screen game -level 18 -autoplay mistake
+mistake_52  50  -screen game -level 52 -autoplay mistake
+puzzle_30   50  -screen game -level 30 -autoplay puzzle -pause 4
+puzzle_70   55  -screen game -level 70 -autoplay puzzle -pause 4
+puzzle_110  60  -screen game -level 110 -autoplay puzzle -pause 4
+garden_0     6  -screen home -level 1 -gstars 3
+garden_3     6  -screen home -level 30 -decor 3 -gstars 20
+garden_6     6  -screen home -level 60 -decor 6 -gstars 40
+garden_12    6  -screen home -level 200 -decor 12
+japan_15     6  -screen home -level 200 -decor 15 -gstars 30
+desert_20    6  -screen home -level 220 -decor 20 -gstars 30
+tropic_26    6  -screen home -level 240 -decor 26 -gstars 30
+moon_38      6  -screen home -level 260 -decor 38 -gstars 30
+all_done     8  -screen home -level 300 -decor 42

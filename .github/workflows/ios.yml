@@ -7,20 +7,24 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "compile | screens | store | testflight"
+        description: "compile | screens | store | promo | testflight"
         required: true
         default: screens
         type: choice
-        options: [compile, screens, store, testflight]
+        options: [compile, screens, store, promo, testflight]
       marketing_version:
         description: "Version shown in the store"
         required: false
         default: "1.0.0"
+      promo_clips:
+        description: "promo: only these clip names from tools/promo/clips.txt, comma-separated (empty = all)"
+        required: false
+        default: ""
   push:
     paths: ["App/**", "Sources/**", "Package.swift", ".github/workflows/ios.yml"]
 
 concurrency:
-  group: ios-${{ github.ref }}-${{ inputs.mode }}
+  group: ios-${{ github.ref }}-${{ inputs.mode }}${{ inputs.mode == 'promo' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -70,7 +74,7 @@ jobs:
         working-directory: App
         run: |
           set -o pipefail
-          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration Debug \
+          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration ${{ inputs.mode == 'promo' && 'Release' || 'Debug' }} \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             -clonedSourcePackagesDirPath ~/spm \
             CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions | tail -80
@@ -125,6 +129,41 @@ jobs:
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           ls -la ../screens
+      - name: Promo recordings (one clip per launch, tools/promo/clips.txt)
+        if: inputs.mode == 'promo'
+        working-directory: App
+        run: |
+          APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
+          OUT="$RUNNER_TEMP/promo"; mkdir -p "$OUT"
+          UDID=$(xcrun simctl create "promo" "iPhone 17 Pro Max")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl install "$UDID" "$APP"
+          # first launch warms caches (fonts, level cache) so clips start clean
+          xcrun simctl launch "$UDID" "$BUNDLE_ID" -screen home -level 1 -lang en >/dev/null; sleep 12
+          WANT=",${{ inputs.promo_clips }},"
+          grep -v '^#' ../tools/promo/clips.txt > "$RUNNER_TEMP/clips.txt"
+          while read -r -u 3 NAME SECS ARGS; do
+            [ -z "$NAME" ] && continue
+            [ "$WANT" != ",," ] && case "$WANT" in *",$NAME,"*) ;; *) continue;; esac
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            sleep 1
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$NAME.raw.mp4" &
+            REC=$!
+            sleep 1.5
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" $ARGS -lang en >/dev/null
+            sleep "$SECS"
+            kill -INT $REC; wait $REC || true
+            echo "$NAME done"
+          done 3< "$RUNNER_TEMP/clips.txt"
+          xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
+          cd "$OUT"
+          command -v ffmpeg >/dev/null || brew install ffmpeg
+          for f in *.raw.mp4; do ffmpeg -v error -y -i "$f" -vf "fps=30,scale=1080:-2" -c:v libx264 -preset veryfast -crf 20 -an "${f%.raw.mp4}.mp4" && rm "$f"; done
+          ls -la
+          git init -q -b promo-raw && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "promo run ${{ github.run_number }} (${{ github.sha }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" promo-raw:promo-raw-${{ github.run_number }}
       - name: Store screenshots (6.9", every language)
         if: inputs.mode == 'store'
         working-directory: App

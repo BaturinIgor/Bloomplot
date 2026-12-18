@@ -54,6 +54,7 @@ final class GameModel: ObservableObject {
         state = PlayState(g.puzzle)
         if let f = Launch.double("-fill") { prefill(f) }
         conflicts = state.conflicts
+        if let mode = Launch.value("-autoplay") { Task { @MainActor [weak self] in await self?.autoplay(mode) } }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             let now = Date()
@@ -213,6 +214,56 @@ final class GameModel: ObservableObject {
         case .row(let r): return geometry.rows[r]
         case .col(let c): return geometry.cols[c]
         case .region(let g): return geometry.regionCells[g]
+        }
+    }
+
+
+    // MARK: promo footage (CI `promo`: launch arguments only, never in the app)
+
+    /// A bot that plays like a careful person: for every deduction it drops pebbles on the cleared cells,
+    /// then plants (two taps, like a player). Modes: solve | explain (shows the hint glow and the gardener's
+    /// «why» before each step) | mistake (plants a wrong sprout first, then undoes it) | puzzle (holds
+    /// `-pause` seconds before the last sprout). `-speed` scales every wait (1 = calm human pace).
+    @MainActor
+    private func autoplay(_ mode: String) async {
+        let speed = Launch.double("-speed") ?? 1
+        func nap(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(max(0, s / speed) * 1_000_000_000)) }
+        await nap(Launch.double("-delay") ?? 1.8)
+        if mode == "mistake", let wrong = (0..<puzzle.cellCount).first(where: { c in
+            !puzzle.solution.contains(c) && !state.isLocked(c) && state.marks[c] == .empty
+                && geometry.neighbors[c].contains(where: { puzzle.solution.contains($0) }) }) {
+            tap(wrong); await nap(0.3); tap(wrong)
+            await nap(2.2)
+            undo(); undo(); await nap(1.0)
+        }
+        var guardN = 0
+        while !state.solved, guardN < 200 {
+            guardN += 1
+            guard case .step(let st) = HintEngine.hint(for: state) else { break }
+            if mode == "explain", st.technique != .autoClear {
+                var units = Set<Int>()
+                for u in st.units { units.formUnion(cellsOf(u)) }
+                withAnimation(.easeOut(duration: 0.25)) {
+                    hintUnits = units; hintCells = Set(st.plant + st.clear)
+                    hintWhy = [.whyAuto, .whyLast, .whyConf, .whyGroup, .whyWhatIf][st.technique.rawValue]
+                }
+                setMood(.pointing, for: 1.6)
+                await nap(2.2)
+                withAnimation(.easeOut(duration: 0.3)) { hintCells = []; hintUnits = [] }
+            }
+            for c in st.clear where state.marks[c] == .empty {
+                pebble([c]); await nap(0.07)
+            }
+            if !st.clear.isEmpty { await nap(0.35) }
+            for c in st.plant where state.marks[c] != .sprout {
+                if mode == "puzzle", state.sprouts.count == puzzle.solution.count - 1 {
+                    await nap(Launch.double("-pause") ?? 3)
+                }
+                if state.marks[c] == .empty { tap(c); await nap(0.22) }
+                tap(c)
+                await nap(0.75)
+            }
+            if mode == "explain" { withAnimation(.easeOut(duration: 0.3)) { hintWhy = nil } }
         }
     }
 

@@ -123,6 +123,8 @@ struct GardenScreen: View {
                     .frame(width: o.w * w)
                     // Not built yet: a faded grey silhouette shows where it will stand.
                     .saturation(stage == 0 ? 0 : 1)
+                    // Moonlit garden: objects take the cool night light of the backdrop.
+                    .colorMultiply(garden.zone == .moon ? Color(red: 0.80, green: 0.86, blue: 1.0) : .white)
                     .opacity(stage == 0 ? 0.55 : 1)
                     .scaleEffect(justBuilt == o.id ? 1.08 : 1)
                     .id("\(o.id)_\(stage)")

@@ -153,25 +153,11 @@ st = st.resize((int(st.width * 64 / st.height), 64), Image.LANCZOS)
 st.save(os.path.join(OUT, "rim_h.png")); st.rotate(90, expand=True).save(os.path.join(OUT, "rim_v.png"))
 # groove wood = the same wood as the tray (its top band, mirrored so it tiles)
 tr = np.asarray(Image.open(os.path.join(OUT, "board_tray.png")).convert("RGB"))
-mid = tr[8:42, 300:676].astype(np.float32)
+mid = tr[8:42, 300:676].astype(np.float32) * 0.86   # a shade darker than the tray, like the reference rails
 tile = np.concatenate([mid, mid[:, ::-1]], 1)
 tile = np.concatenate([tile, tile[::-1]], 0)
 Image.fromarray(tile.astype(np.uint8), "RGB").save(os.path.join(OUT, "wood_groove.png"))
 for f in ([] if os.environ.get("KEEP") else os.listdir(OUT)):
     if f.endswith("_raw.png"): os.remove(os.path.join(OUT, f))
 
-
-# Pass 2 (Dec 18 evening, Igor: "reference looks better"): calmer soil and the reference palette.
-# Fine detail is blended toward a blurred copy (the painted waves were too busy) and each tile is
-# scaled to the mean colour sampled from Igor's reference board.
-from PIL import ImageFilter
-REF = {'bed_pink': (238, 172, 184), 'bed_coral': (236, 138, 118), 'bed_peach': (244, 182, 140), 'bed_yellow': (246, 214, 120),
-       'bed_mint': (160, 206, 112), 'bed_blue': (150, 192, 228), 'bed_lilac': (150, 112, 200), 'bed_teal': (130, 205, 200),
-       'bed_lavender': (200, 150, 210), 'bed_cream': (238, 222, 190)}
-for nm, tc in REF.items():
-    im = Image.open(os.path.join(OUT, nm + ".png")).convert("RGBA")
-    a = np.asarray(im).astype(np.float32); rgb, al = a[..., :3], a[..., 3:]
-    blur = np.asarray(im.filter(ImageFilter.GaussianBlur(10))).astype(np.float32)[..., :3]
-    soft = rgb * 0.22 + blur * 0.78
-    core = soft[al[..., 0] > 250].mean(0); soft = soft * (np.array(tc) / core)
-    Image.fromarray(np.concatenate([np.clip(soft, 0, 255), al], -1).astype(np.uint8), "RGBA").save(os.path.join(OUT, nm + ".png"))
+# Soil tiles are now made by tools/cut_tiles_296.py (prompts 296-297); run it after this script.

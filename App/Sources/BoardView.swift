@@ -25,8 +25,8 @@ struct BoardView: View {
             // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
             // dark wooden lip around every bed (the inner half is hidden under the soil)
             ForEach(0..<(n * n), id: \.self) { c in
-                BedCellShape(edges: bedEdges(c), gap: cell * 0.065, radius: cell * 0.16)
-                    .stroke(Color(red: 0.33, green: 0.19, blue: 0.09).opacity(0.8), lineWidth: max(2, cell * 0.06))
+                BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.16)
+                    .stroke(Color(red: 0.33, green: 0.19, blue: 0.09).opacity(0.8), lineWidth: max(2, cell * 0.075))
                     .frame(width: cell, height: cell)
                     .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
             }
@@ -38,10 +38,10 @@ struct BoardView: View {
                             .frame(width: cell * 1.14, height: cell * 1.14)
                         // the whole tile on top, so every cell keeps its own soft rounded edge
                         Art.image(model.bed(of: c).bed).resizable()
-                            .frame(width: cell * 0.95, height: cell * 0.95)
+                            .frame(width: cell * 0.97, height: cell * 0.97)
                     }
                         .frame(width: cell, height: cell)
-                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.065, radius: cell * 0.16))
+                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.16))
                         .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
                 }
             }

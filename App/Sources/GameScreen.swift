@@ -42,15 +42,18 @@ struct GameScreen: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let frameBorder = min(w, h) * 0.05
-            let boardSide = min(w - 32 - frameBorder * 2, h * 0.56)
+            let frameBorder = min(w, h) * 0.045
+            let boardSide = min(w - 20 - frameBorder * 2, h * 0.6)
+            let tuck = boardSide / CGFloat(model.size) * 0.08   // the tray lies a little over the outer cells and rim ends
             VStack(spacing: 0) {
                 topBar.padding(.horizontal, 16).padding(.top, 6)
                 Spacer(minLength: 8)
                 ZStack {
-                    Art.frame(border: frameBorder)
-                        .frame(width: boardSide + frameBorder * 2, height: boardSide + frameBorder * 2)
                     BoardView(model: model, side: boardSide).environment(\.layoutDirection, .leftToRight)
+                        .background(Color(red: 0.52, green: 0.36, blue: 0.21))
+                    Art.frame(border: frameBorder + tuck)
+                        .frame(width: boardSide + frameBorder * 2, height: boardSide + frameBorder * 2)
+                        .allowsHitTesting(false)
                     if tut.first == .tapPlant, let c = tutorialCell {
                         let cs = boardSide / CGFloat(model.size)
                         TapHand()
@@ -59,7 +62,7 @@ struct GameScreen: View {
                     }
                 }
                 .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
-                Spacer(minLength: 8)
+                Spacer(minLength: 4).frame(maxHeight: 14)
                 GardenerView(mood: model.mood)
                     .frame(height: min(h * 0.17, 150))
                     .opacity(model.showWin ? 0 : 1)   // the win screen has its own cheering hedgehog

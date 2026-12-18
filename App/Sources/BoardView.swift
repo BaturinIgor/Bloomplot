@@ -18,24 +18,16 @@ struct BoardView: View {
     var body: some View {
         let n = model.size
         ZStack(alignment: .topLeading) {
-            // Beds
+            // Beds: one raised soil tile per cell, with a hair of a gap so cells read like the reference
             ForEach(0..<(n * n), id: \.self) { c in
                 Art.image(model.bed(of: c).bed).resizable()
-                    .frame(width: cell, height: cell)
-                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+                    .frame(width: cell * 0.97, height: cell * 0.97)
+                    .offset(x: CGFloat(c % n) * cell + cell * 0.015, y: CGFloat(c / n) * cell + cell * 0.015)
             }
-            // Thin grid inside beds
-            Path { p in
-                for i in 1..<n {
-                    p.move(to: CGPoint(x: CGFloat(i) * cell, y: 0)); p.addLine(to: CGPoint(x: CGFloat(i) * cell, y: side))
-                    p.move(to: CGPoint(x: 0, y: CGFloat(i) * cell)); p.addLine(to: CGPoint(x: side, y: CGFloat(i) * cell))
-                }
-            }
-            .stroke(Color(red: 0.35, green: 0.22, blue: 0.12).opacity(0.18), lineWidth: 1)
             // Glows under content
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
-            // Wooden edging between beds
-            edging
+            // Wooden rims between beds, with a soft shadow on the soil
+            edging.shadow(color: .black.opacity(0.28), radius: cell * 0.04, x: 0, y: cell * 0.03)
             // Cell content
             ForEach(0..<(n * n), id: \.self) { c in
                 CellContent(model: model, c: c, cell: cell)
@@ -138,35 +130,46 @@ struct BoardView: View {
                 } else { col += 1 }
             }
         }
-        let t = max(5, cell * 0.15)
-        // Post caps where boards turn or meet (not on straight runs), so corners never show a seam.
+        let t = max(6, cell * 0.2)
         func vSeg(_ col: Int, _ row: Int) -> Bool { row >= 0 && row < n && r[row * n + col] != r[row * n + col + 1] }
         func hSeg(_ row: Int, _ col: Int) -> Bool { col >= 0 && col < n && r[row * n + col] != r[(row + 1) * n + col] }
-        var posts: [(Int, Int)] = []
+        // Joints where rims turn or meet: L (base connects left+down), T (base misses up), X. Rotations clockwise.
+        var joints: [(Int, Int, String, Double)] = []
         for row in 0..<(n - 1) { for col in 0..<(n - 1) {
             let up = vSeg(col, row), down = vSeg(col, row + 1), left = hSeg(row, col), right = hSeg(row, col + 1)
             let count = [up, down, left, right].filter { $0 }.count
-            if count >= 3 || (count == 2 && !(up && down) && !(left && right)) { posts.append((col + 1, row + 1)) }
+            if count == 4 { joints.append((col + 1, row + 1, "rim_x", 0)) }
+            else if count == 3 {
+                let rot: Double = !up ? 0 : !right ? 90 : !down ? 180 : 270
+                joints.append((col + 1, row + 1, "rim_t", rot))
+            } else if count == 2 && !(up && down) && !(left && right) {
+                let rot: Double = (left && down) ? 0 : (up && left) ? 90 : (right && up) ? 180 : 270
+                joints.append((col + 1, row + 1, "rim_l", rot))
+            }
         } }
-        let ps = t * 1.6
-        // Keep the board ends along the run's length only (the thickness is drawn much smaller than the art).
-        let capH = EdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30)
-        let capV = EdgeInsets(top: 30, leading: 0, bottom: 30, trailing: 0)
+        let js = t * 1.7
+        // rim_h / rim_v are 64 px thick with round 32 px ends; runs stretch only their middle.
+        let capH = EdgeInsets(top: 0, leading: 32, bottom: 0, trailing: 32)
+        let capV = EdgeInsets(top: 32, leading: 0, bottom: 32, trailing: 0)
+        let k = t / 64
         return ZStack(alignment: .topLeading) {
             ForEach(Array(hRuns.enumerated()), id: \.offset) { _, e in
                 let len = CGFloat(e.2) * cell + t
-                Art.image("edging_1").resizable(capInsets: capH).frame(width: len, height: t)
+                Art.image("rim_h").resizable(capInsets: capH).frame(width: len / k, height: 64).scaleEffect(k, anchor: .topLeading)
+                    .frame(width: len, height: t, alignment: .topLeading)
                     .offset(x: CGFloat(e.1) * cell - t / 2, y: CGFloat(e.0 + 1) * cell - t / 2)
             }
             ForEach(Array(vRuns.enumerated()), id: \.offset) { _, e in
                 let len = CGFloat(e.2) * cell + t
-                Art.image("edging_0").resizable(capInsets: capV).frame(width: t, height: len)
+                Art.image("rim_v").resizable(capInsets: capV).frame(width: 64, height: len / k).scaleEffect(k, anchor: .topLeading)
+                    .frame(width: t, height: len, alignment: .topLeading)
                     .offset(x: CGFloat(e.0 + 1) * cell - t / 2, y: CGFloat(e.1) * cell - t / 2)
             }
-            ForEach(Array(posts.enumerated()), id: \.offset) { _, p in
-                Art.image("edging_post").resizable().frame(width: ps, height: ps)
-                    .offset(x: CGFloat(p.0) * cell - ps / 2, y: CGFloat(p.1) * cell - ps / 2)
+            ForEach(Array(joints.enumerated()), id: \.offset) { _, j in
+                Art.image(j.2).resizable().frame(width: js, height: js).rotationEffect(.degrees(j.3))
+                    .offset(x: CGFloat(j.0) * cell - js / 2, y: CGFloat(j.1) * cell - js / 2)
             }
+        }
         }
         .frame(width: side, height: side, alignment: .topLeading)
         .clipped()
@@ -200,12 +203,19 @@ private struct CellContent: View {
                     if isGiven {
                         Art.image("t_golden_sprout").resizable().scaledToFit().padding(cell * 0.1)
                     } else {
-                        Art.image(bad ? "sprout_wilted" : "sprout").resizable().scaledToFit().padding(cell * 0.1)
+                        // The bed's own flower bud, so a planted bed reads at a glance; wilted sprout on a conflict.
+                        if bad {
+                            Art.image("sprout_wilted").resizable().scaledToFit().padding(cell * 0.1)
+                        } else {
+                            Art.image("flower_\(model.bed(of: c).flower)_bud").resizable().scaledToFit()
+                                .padding(cell * 0.06).offset(y: -cell * 0.04)
+                        }
                     }
                 }
                 .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
             } else if mark == .pebble {
-                Art.image("pebble").resizable().scaledToFit().padding(cell * 0.3)
+                Art.image("pebble_small").resizable().scaledToFit().padding(cell * 0.33)
+                    .offset(x: CGFloat((c * 7) % 5 - 2) * cell * 0.03, y: CGFloat((c * 3) % 5 - 2) * cell * 0.03)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }

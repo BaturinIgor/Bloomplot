@@ -19,12 +19,13 @@ enum Art {
         return Image(systemName: "questionmark").renderingMode(.template)
     }
 
-    /// Wooden board frame as a 9-slice: the 186 px caps are shown at `border` points.
+    /// Wooden tray around the board as a 9-slice: its 96 px wood is shown `border` points thick
+    /// (caps take 140 px so the rounded inner corners stay whole).
     static func frame(border: CGFloat) -> Image {
-        guard let src = ui("board_frame"), let cg = src.cgImage else { return Image(systemName: "square") }
-        let scale = 186.0 / max(1, border)
+        guard let src = ui("board_tray"), let cg = src.cgImage else { return Image(systemName: "square") }
+        let scale = 96.0 / max(1, border)
         let img = UIImage(cgImage: cg, scale: scale, orientation: .up)
-        let cap = 186.0 / scale
+        let cap = 140.0 / scale
         return Image(uiImage: img).resizable(capInsets: EdgeInsets(top: cap, leading: cap, bottom: cap, trailing: cap), resizingMode: .stretch)
     }
 }

@@ -1,0 +1,200 @@
+{
+ "en": {
+  "1_game": "One flower per row, column and bed",
+  "2_japan": "Restore five secret gardens",
+  "3_win": "Solve clean, bloom big",
+  "4_tropic": "From desert oasis to tropical lagoon",
+  "5_album": "Collect 54 flower cards",
+  "6_moon": "Make every garden shine gold",
+  "7_daily": "A fresh puzzle every day"
+ },
+ "ru": {
+  "1_game": "Один цветок в ряду, столбце и грядке",
+  "2_japan": "Возроди пять тайных садов",
+  "3_win": "Решай без ошибок — получай больше",
+  "4_tropic": "От оазиса до тропической лагуны",
+  "5_album": "Собери 54 цветочные карточки",
+  "6_moon": "Сделай каждый сад золотым",
+  "7_daily": "Новая головоломка каждый день"
+ },
+ "de": {
+  "1_game": "Eine Blume pro Reihe, Spalte und Beet",
+  "2_japan": "Erwecke fünf geheime Gärten",
+  "3_win": "Fehlerfrei lösen, mehr erblühen",
+  "4_tropic": "Von der Oase zur Tropenlagune",
+  "5_album": "Sammle 54 Blumenkarten",
+  "6_moon": "Lass jeden Garten golden glänzen",
+  "7_daily": "Jeden Tag ein neues Rätsel"
+ },
+ "fr": {
+  "1_game": "Une fleur par ligne, colonne et massif",
+  "2_japan": "Ranimez cinq jardins secrets",
+  "3_win": "Sans faute, la récolte fleurit",
+  "4_tropic": "De l'oasis au lagon tropical",
+  "5_album": "Collectionnez 54 cartes fleurs",
+  "6_moon": "Faites briller chaque jardin d'or",
+  "7_daily": "Un nouveau puzzle chaque jour"
+ },
+ "es": {
+  "1_game": "Una flor por fila, columna y arriate",
+  "2_japan": "Restaura cinco jardines secretos",
+  "3_win": "Sin errores, más recompensas",
+  "4_tropic": "Del oasis a la laguna tropical",
+  "5_album": "Colecciona 54 cartas de flores",
+  "6_moon": "Haz brillar cada jardín en oro",
+  "7_daily": "Un rompecabezas nuevo cada día"
+ },
+ "it": {
+  "1_game": "Un fiore per riga, colonna e aiuola",
+  "2_japan": "Fai rinascere cinque giardini segreti",
+  "3_win": "Risolvi senza errori, raccogli di più",
+  "4_tropic": "Dall'oasi alla laguna tropicale",
+  "5_album": "Colleziona 54 carte fiore",
+  "6_moon": "Fai brillare d'oro ogni giardino",
+  "7_daily": "Un nuovo puzzle ogni giorno"
+ },
+ "pt": {
+  "1_game": "Uma flor por linha, coluna e canteiro",
+  "2_japan": "Restaure cinco jardins secretos",
+  "3_win": "Sem erros, mais recompensas",
+  "4_tropic": "Do oásis à lagoa tropical",
+  "5_album": "Colecione 54 cartas de flores",
+  "6_moon": "Deixe cada jardim dourado",
+  "7_daily": "Um quebra-cabeça novo por dia"
+ },
+ "nl": {
+  "1_game": "Eén bloem per rij, kolom en bed",
+  "2_japan": "Herstel vijf geheime tuinen",
+  "3_win": "Foutloos oplossen, meer beloning",
+  "4_tropic": "Van woestijnoase tot tropische lagune",
+  "5_album": "Verzamel 54 bloemkaarten",
+  "6_moon": "Laat elke tuin goud glanzen",
+  "7_daily": "Elke dag een nieuwe puzzel"
+ },
+ "pl": {
+  "1_game": "Jeden kwiat w rzędzie, kolumnie i grządce",
+  "2_japan": "Odnów pięć sekretnych ogrodów",
+  "3_win": "Bez błędów — większe nagrody",
+  "4_tropic": "Od oazy po tropikalną lagunę",
+  "5_album": "Zbierz 54 karty kwiatów",
+  "6_moon": "Niech każdy ogród lśni złotem",
+  "7_daily": "Nowa łamigłówka codziennie"
+ },
+ "tr": {
+  "1_game": "Her satır, sütun ve tarhta bir çiçek",
+  "2_japan": "Beş gizli bahçeyi canlandır",
+  "3_win": "Hatasız çöz, daha çok kazan",
+  "4_tropic": "Çöl vahasından tropik lagüne",
+  "5_album": "54 çiçek kartı topla",
+  "6_moon": "Her bahçeyi altın gibi parlat",
+  "7_daily": "Her gün yeni bir bulmaca"
+ },
+ "uk": {
+  "1_game": "Одна квітка в ряду, стовпці й грядці",
+  "2_japan": "Віднови п'ять таємних садів",
+  "3_win": "Розв'язуй без помилок — отримуй більше",
+  "4_tropic": "Від оази до тропічної лагуни",
+  "5_album": "Збери 54 квіткові картки",
+  "6_moon": "Зроби кожен сад золотим",
+  "7_daily": "Нова головоломка щодня"
+ },
+ "sv": {
+  "1_game": "En blomma per rad, kolumn och rabatt",
+  "2_japan": "Väck fem hemliga trädgårdar",
+  "3_win": "Lös felfritt, få mer",
+  "4_tropic": "Från ökenoas till tropisk lagun",
+  "5_album": "Samla 54 blomkort",
+  "6_moon": "Låt varje trädgård glänsa av guld",
+  "7_daily": "Ett nytt pussel varje dag"
+ },
+ "ja": {
+  "1_game": "行・列・花壇に花はひとつずつ",
+  "2_japan": "5つの秘密の庭をよみがえらせよう",
+  "3_win": "ノーミスでごほうびアップ",
+  "4_tropic": "砂漠のオアシスから南国のラグーンへ",
+  "5_album": "54枚の花カードを集めよう",
+  "6_moon": "どの庭も金色に輝かせよう",
+  "7_daily": "毎日新しいパズル"
+ },
+ "ko": {
+  "1_game": "행, 열, 화단마다 꽃 한 송이",
+  "2_japan": "다섯 비밀 정원을 되살려요",
+  "3_win": "실수 없이 풀면 보상이 쑥쑥",
+  "4_tropic": "사막 오아시스에서 열대 석호까지",
+  "5_album": "꽃 카드 54장 수집",
+  "6_moon": "모든 정원을 황금빛으로",
+  "7_daily": "매일 새로운 퍼즐"
+ },
+ "zh-Hans": {
+  "1_game": "每行、每列、每个花坛各一朵花",
+  "2_japan": "重建五座秘密花园",
+  "3_win": "零失误，奖励翻倍",
+  "4_tropic": "从沙漠绿洲到热带泻湖",
+  "5_album": "收集54张花卡",
+  "6_moon": "让每座花园金光闪闪",
+  "7_daily": "每天一道新谜题"
+ },
+ "zh-Hant": {
+  "1_game": "每行、每列、每個花壇各一朵花",
+  "2_japan": "重建五座祕密花園",
+  "3_win": "零失誤，獎勵翻倍",
+  "4_tropic": "從沙漠綠洲到熱帶潟湖",
+  "5_album": "收集54張花卡",
+  "6_moon": "讓每座花園金光閃閃",
+  "7_daily": "每天一道新謎題"
+ },
+ "ar": {
+  "1_game": "زهرة واحدة في كل صف وعمود وحوض",
+  "2_japan": "أحيِ خمس حدائق سرية",
+  "3_win": "حلّ بلا أخطاء واربح أكثر",
+  "4_tropic": "من واحة الصحراء إلى البحيرة الاستوائية",
+  "5_album": "اجمع 54 بطاقة زهور",
+  "6_moon": "اجعل كل حديقة تلمع بالذهب",
+  "7_daily": "لغز جديد كل يوم"
+ },
+ "th": {
+  "1_game": "หนึ่งดอกต่อแถว คอลัมน์ และแปลง",
+  "2_japan": "ฟื้นฟูสวนลับทั้งห้า",
+  "3_win": "แก้ไม่พลาด รับรางวัลเพิ่ม",
+  "4_tropic": "จากโอเอซิสสู่ลากูนเขตร้อน",
+  "5_album": "สะสมการ์ดดอกไม้ 54 ใบ",
+  "6_moon": "ทำให้ทุกสวนเป็นสีทอง",
+  "7_daily": "ปริศนาใหม่ทุกวัน"
+ },
+ "vi": {
+  "1_game": "Mỗi hàng, cột và luống một bông hoa",
+  "2_japan": "Hồi sinh năm khu vườn bí mật",
+  "3_win": "Giải không lỗi, thưởng nhiều hơn",
+  "4_tropic": "Từ ốc đảo đến đầm phá nhiệt đới",
+  "5_album": "Sưu tầm 54 thẻ hoa",
+  "6_moon": "Làm mọi khu vườn ánh vàng",
+  "7_daily": "Câu đố mới mỗi ngày"
+ },
+ "id": {
+  "1_game": "Satu bunga per baris, kolom, dan bedeng",
+  "2_japan": "Pulihkan lima taman rahasia",
+  "3_win": "Tanpa salah, hadiah lebih besar",
+  "4_tropic": "Dari oasis gurun ke laguna tropis",
+  "5_album": "Kumpulkan 54 kartu bunga",
+  "6_moon": "Buat setiap taman berkilau emas",
+  "7_daily": "Teka-teki baru setiap hari"
+ },
+ "hi": {
+  "1_game": "हर पंक्ति, कॉलम और क्यारी में एक फूल",
+  "2_japan": "पाँच गुप्त बगीचे सँवारें",
+  "3_win": "बिना गलती, ज़्यादा इनाम",
+  "4_tropic": "रेगिस्तानी नख़लिस्तान से उष्णकटिबंधीय लैगून तक",
+  "5_album": "54 फूल कार्ड जमा करें",
+  "6_moon": "हर बगीचे को सुनहरा बनाएँ",
+  "7_daily": "हर दिन नई पहेली"
+ },
+ "ms": {
+  "1_game": "Satu bunga setiap baris, lajur dan batas",
+  "2_japan": "Pulihkan lima taman rahsia",
+  "3_win": "Tanpa silap, ganjaran lebih",
+  "4_tropic": "Dari oasis ke lagun tropika",
+  "5_album": "Kumpul 54 kad bunga",
+  "6_moon": "Jadikan setiap taman berkilau emas",
+  "7_daily": "Teka-teki baharu setiap hari"
+ }
+}

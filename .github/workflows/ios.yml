@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "compile | screens | testflight"
+        description: "compile | screens | store | testflight"
         required: true
         default: screens
         type: choice
-        options: [compile, screens, testflight]
+        options: [compile, screens, store, testflight]
       marketing_version:
         description: "Version shown in the store"
         required: false
@@ -125,6 +125,30 @@ jobs:
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           ls -la ../screens
+      - name: Store screenshots (6.9", every language)
+        if: inputs.mode == 'store'
+        working-directory: App
+        run: |
+          APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
+          mkdir -p ../screens
+          UDID=$(xcrun simctl create "store" "iPhone 17 Pro Max")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$APP"
+          shot() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                   xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 7
+                   xcrun simctl io "$UDID" screenshot "../screens/$LG/$NAME.png"; }
+          for LG in en ru de fr es it pt nl pl tr uk sv ja ko zh-Hans zh-Hant ar th vi id hi ms; do
+            mkdir -p ../screens/$LG
+            NAME=1_game;   shot -screen game -level 25 -fill 0.5 -lang $LG
+            NAME=2_japan;  shot -screen home -level 200 -decor 15 -gstars 30 -lang $LG
+            NAME=3_win;    shot -screen win -level 7 -fill 1 -streak 4 -lang $LG
+            NAME=4_tropic; shot -screen home -level 240 -decor 26 -gstars 30 -lang $LG
+            NAME=5_album;  shot -screen home -level 30 -sheet album -cards 40 -lang $LG
+            NAME=6_moon;   shot -screen home -level 260 -decor 33 -gstars 30 -lang $LG
+            NAME=7_daily;  shot -screen home -level 30 -sheet daily -decor 3 -lang $LG
+          done
+          ls ../screens | head
       - name: Snapshot throw-away signing certs
         if: inputs.mode == 'testflight'
         continue-on-error: true
@@ -206,4 +230,5 @@ jobs:
           cd screens || exit 0
           git init -q -b screens && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens run ${{ github.run_number }} (${{ github.sha }})"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:screens
+          BR=screens; [ "${{ inputs.mode }}" = "store" ] && BR=store-raw
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:$BR

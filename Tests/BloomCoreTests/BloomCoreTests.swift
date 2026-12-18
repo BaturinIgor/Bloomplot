@@ -201,3 +201,22 @@ final class LedgerTests: XCTestCase {
         XCTAssertEqual(Ledger.sortedDays(["2026-12-10", "2026-12-9", "2027-1-1"]), ["2026-12-9", "2026-12-10", "2027-1-1"])
     }
 }
+
+/// Report only (never fails): how long the big boards take to grow. Release build on the CI Mac;
+/// an old iPhone is ~3–4× slower.
+final class GenerationTimingTests: XCTestCase {
+    func testBigBoardTiming() {
+        var lines: [String] = []
+        for lv in [60, 100, 120, 140, 160, 200, 220, 240, 260, 280, 300, 400] {
+            let t = Date()
+            let g = Progression.puzzle(level: lv)
+            lines.append("level \(lv): \(g.puzzle.size)×\(g.puzzle.size) \(Int(Date().timeIntervalSince(t) * 1000)) ms")
+        }
+        for d in 18...24 {
+            let t = Date()
+            let g = Progression.puzzle(year: 2026, month: 12, day: d)
+            lines.append("daily 12-\(d): \(g.puzzle.size)×\(g.puzzle.size) \(Int(Date().timeIntervalSince(t) * 1000)) ms")
+        }
+        print("TIMING\n" + lines.joined(separator: "\n"))
+    }
+}

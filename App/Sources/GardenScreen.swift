@@ -18,10 +18,15 @@ struct GardenScreen: View {
     @State private var poof: String? = nil
     @State private var bob = false
     @State private var justBuilt: String? = nil
+    /// The garden that was just finished: stays on screen with a celebration until the player moves on.
+    @State private var finished: Garden? = nil
+    @State private var showDone = false
+    @State private var chestPrize = false
 
     /// Stage by stage: first every object gets stage 1, then stage 2, then the golden stage 3,
     /// so the garden fills up early and coins are only asked for in the last pass.
-    var garden: Garden { Garden.current(progress.d.decor) }
+    var garden: Garden { finished ?? Garden.current(progress.d.decor) }
+    var gardenIndex: Int { (Garden.all.firstIndex { $0.zone == garden.zone } ?? 0) + 1 }
 
     var nextTask: (Decor, Int)? {
         for stage in 0..<3 { for o in garden.decor where (progress.d.decor[o.id] ?? 0) == stage { return (o, stage) } }
@@ -60,7 +65,7 @@ struct GardenScreen: View {
                     Spacer()
                     taskBubble.padding(.bottom, 10)
                     HStack(spacing: 10) {
-                        IconButton(icon: "node_current", size: 54) { open(.map) }
+                        IconButton(icon: "node_current", size: 54, label: L10n.t(.map)) { open(.map) }
                         PillButton(bg: "btn_green", text: "\(L10n.play) · \(L10n.level(progress.level))", height: 66, size: 24) {
                             onPlay(progress.level)
                         }
@@ -69,6 +74,8 @@ struct GardenScreen: View {
                 }
                 if let poof { PoofView().frame(width: 180, height: 180).position(position(of: poof, w: w, h: h)).id(poof) }
                 sheetLayer
+                if showDone { gardenDonePopup }
+                if chestPrize { chestPrizePopup }
             }
             .frame(width: w, height: h)
         }
@@ -96,7 +103,8 @@ struct GardenScreen: View {
     private var raceBadge: Int { progress.d.race == nil || progress.d.race?.place != nil && progress.d.race?.claimed == false ? 1 : 0 }
 
     private func open(_ s: HomeSheet) {
-        Analytics.log("open_\(String(describing: s).prefix(12))")
+        let name: String = { if case .restore = s { return "restore" }; return String(describing: s) }()
+        Analytics.log("open_\(name)")
         withAnimation(.easeInOut(duration: 0.2)) { sheet = s }
     }
 
@@ -168,6 +176,7 @@ struct GardenScreen: View {
                 guard ready else { return }
                 progress.d.gardenStars -= 25; progress.d.seeds += 1; progress.d.coins += 100
                 Sound.play(.reveal); Haptics.success()
+                withAnimation(.easeInOut(duration: 0.25)) { chestPrize = true }
                 Analytics.log("star_chest")
             } label: {
                 HStack(spacing: 10) {
@@ -222,6 +231,16 @@ struct GardenScreen: View {
     private func close() { withAnimation(.easeInOut(duration: 0.2)) { sheet = nil } }
 
     private func built(_ id: String) {
+        // Finishing a garden: keep it on screen (same transaction, so the next garden never flashes in),
+        // let the puff play, then celebrate before fading to the next one.
+        if finished == nil, let g = Garden.all.first(where: { $0.decor.contains { $0.id == id } }), g.done(progress.d.decor) {
+            finished = g
+            Analytics.log("garden_done", ["zone": g.zone.rawValue])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
+                Sound.play(.win); Haptics.success()
+                withAnimation(.easeInOut(duration: 0.3)) { showDone = true }
+            }
+        }
         close()
         Sound.play(.reveal)
         Haptics.success()
@@ -229,6 +248,51 @@ struct GardenScreen: View {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { justBuilt = id }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withAnimation(.spring()) { justBuilt = nil } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { poof = nil }
+    }
+}
+
+extension GardenScreen {
+    /// "Garden complete!" card over the golden garden, then a slow fade into the next garden.
+    @ViewBuilder var gardenDonePopup: some View {
+        let next = Garden.current(progress.d.decor)
+        let last = Garden.done(all: progress.d.decor)
+        ZStack {
+            PetalRain(count: 22)
+            Popup(title: L10n.t(.gardenDone), onClose: moveOn) {
+                InkText(text: String(format: L10n.t(.gardenNum), gardenIndex, Garden.all.count), size: 17)
+                if last {
+                    Art.image("star_chest").resizable().scaledToFit().frame(width: 96, height: 96)
+                    InkText(text: L10n.t(.allGardens), size: 16)
+                } else {
+                    InkText(text: L10n.t(.gardenNext), size: 16)
+                    OutlinedText(text: L10n.zoneName(next.zone), size: 22, color: Color(red: 1, green: 0.92, blue: 0.55))
+                    if let first = next.decor.first {
+                        Art.image("decor_\(first.id)_3").resizable().scaledToFit().frame(height: 96)
+                    }
+                }
+                PillButton(bg: "btn_green", text: L10n.t(.letsGo), height: 60, width: 230, action: moveOn)
+            }
+        }
+        .transition(.opacity)
+    }
+
+    func moveOn() {
+        Sound.play(.click)
+        withAnimation(.easeInOut(duration: 0.25)) { showDone = false }
+        withAnimation(.easeInOut(duration: 1.2).delay(0.2)) { finished = nil }
+    }
+
+    /// The star chest pays out with a card, not silently.
+    @ViewBuilder var chestPrizePopup: some View {
+        Popup(title: L10n.t(.starChest), onClose: { withAnimation(.easeInOut(duration: 0.2)) { chestPrize = false } }) {
+            Art.image("star_chest").resizable().scaledToFit().frame(width: 110, height: 110)
+            HStack(spacing: 18) {
+                HStack(spacing: 4) { Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 40, height: 40); OutlinedText(text: "+1", size: 20) }
+                HStack(spacing: 4) { Art.image("cur_coin").resizable().scaledToFit().frame(width: 34, height: 34); OutlinedText(text: "+100", size: 20) }
+            }
+            PillButton(bg: "btn_green", text: L10n.t(.claim), height: 58, width: 220) { withAnimation(.easeInOut(duration: 0.2)) { chestPrize = false } }
+        }
+        .transition(.opacity)
     }
 }
 
@@ -273,6 +337,8 @@ struct RestorePopup: View {
                 if coins > 0 { costRow(cost, coins) }
                 PillButton(bg: "btn_gold", text: coins > 0 ? L10n.t(.upgrade) : "\(L10n.t(stage == 0 ? .restore : .upgrade))  \(cost)",
                            icon: coins > 0 ? nil : "cur_star", height: 58, width: 250) {
+                    // An iCloud merge may have finished this object while the popup was open: never pay for a 4th stage.
+                    guard (progress.d.decor[id] ?? 0) == stage, stage < 3 else { onClose(); return }
                     progress.d.gardenStars -= cost; progress.d.coins -= coins
                     progress.d.decor[id] = stage + 1
                     Analytics.log("decor_build", ["id": id, "stage": stage + 1])

@@ -35,6 +35,10 @@ final class GameModel: ObservableObject {
 
     let startedAt = Date()
     private(set) var seconds = 0
+    /// Time spent with the app in the background is not play time (the daily share shows the real solve time).
+    private var pausedTotal: TimeInterval = 0
+    private var pausedAt: Date? = nil
+    private var observers: [NSObjectProtocol] = []
     private var moodTask: Task<Void, Never>?
     private var hintTask: Task<Void, Never>?
 
@@ -50,7 +54,21 @@ final class GameModel: ObservableObject {
         state = PlayState(g.puzzle)
         if let f = Launch.double("-fill") { prefill(f) }
         conflicts = state.conflicts
+        let nc = NotificationCenter.default
+        observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            let now = Date()
+            Task { @MainActor in if self?.pausedAt == nil { self?.pausedAt = now } }
+        })
+        observers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            let now = Date()
+            Task { @MainActor in
+                guard let self, let t = self.pausedAt else { return }
+                self.pausedTotal += now.timeIntervalSince(t); self.pausedAt = nil
+            }
+        })
     }
+
+    deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
 
     var size: Int { puzzle.size }
     var isDaily: Bool { level == DailyPuzzle.levelCode }
@@ -93,8 +111,8 @@ final class GameModel: ObservableObject {
     func useBooster(_ id: String) -> Bool {
         let p = Progress.shared
         guard onlyCell == nil else { return true }   // tutorial hand step: only the shown cell
+        guard !state.solved else { return true }   // never offer the shop over the win screen
         guard p.boosters(id) > 0 else { return false }
-        guard !state.solved else { return true }
         // Spend only when the booster actually did something.
         var worked = true
         switch id {
@@ -240,7 +258,7 @@ final class GameModel: ObservableObject {
     let dailyNumber = DailyPuzzle.number
 
     private func win() {
-        seconds = Int(Date().timeIntervalSince(startedAt))
+        seconds = max(1, Int(Date().timeIntervalSince(startedAt) - pausedTotal))
         setMood(.cheer, for: 100)
         Haptics.success()
         // Bloom wave: row by row, bud first, then open.

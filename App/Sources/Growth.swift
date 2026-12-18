@@ -82,16 +82,27 @@ enum LevelCache {
         return hit ?? build(level)
     }
 
-    /// Board for a level, built on the level queue (never on the main thread). A prefetch already
-    /// running for it finishes first (serial queue), so it is picked up instead of building twice.
+    /// Board for a level, never built on the main thread. If a prefetch of this very board is running,
+    /// wait for it (serial level queue); otherwise build right away on its own thread, so an unrelated
+    /// prefetch (the daily) never delays the level the player tapped. The result stays cached, so
+    /// backing out and coming in again is instant.
     static func load(_ level: Int) async -> GeneratedPuzzle {
-        await withCheckedContinuation { (c: CheckedContinuation<GeneratedPuzzle, Never>) in
-            queue.async {
-                let k = key(level)
-                lock.lock(); let hit = store.removeValue(forKey: k); lock.unlock()
-                c.resume(returning: hit ?? build(level))
+        let k = key(level)
+        lock.lock(); let hit = store[k]; let inFlight = pending.contains(k); lock.unlock()
+        if let hit { return hit }
+        return await withCheckedContinuation { (c: CheckedContinuation<GeneratedPuzzle, Never>) in
+            let work = {
+                lock.lock(); let ready = store[k]; lock.unlock()
+                let g = ready ?? build(level)
+                lock.lock(); store[k] = g; trim(keep: k); lock.unlock()
+                c.resume(returning: g)
             }
+            if inFlight { queue.async(execute: work) } else { DispatchQueue.global(qos: .userInitiated).async(execute: work) }
         }
+    }
+
+    private static func trim(keep k: Int) {
+        if store.count > 4, let old = store.keys.filter({ $0 != k }).min(by: { abs($0) < abs($1) }) { store.removeValue(forKey: old) }
     }
 
     static func prefetch(_ level: Int) {
@@ -103,7 +114,7 @@ enum LevelCache {
             let g = build(level)
             lock.lock()
             store[k] = g; pending.remove(k)
-            if store.count > 4, let old = store.keys.filter({ $0 != k }).min(by: { abs($0) < abs($1) }) { store.removeValue(forKey: old) }
+            trim(keep: k)
             lock.unlock()
         }
     }

@@ -228,7 +228,8 @@ final class Progress: ObservableObject {
         if firstTime { d.level = level + 1; if Meta.seedLevel(level) { d.seeds += 1; seed = true } }
         var racePts = 0
         if firstTime, var r = d.race, r.active { racePts = 1; r.addPlayerWin(); d.race = r }
-        Analytics.log("level_win", ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak])
+        // Funnel event only for first wins; replays are counted apart.
+        Analytics.log(firstTime ? "level_win" : "level_replay_win", ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak])
         if firstTime && [10, 25, 50, 100].contains(level) { Analytics.log("level_\(level)_reached") }
         return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime, lostStreak: lost)
     }

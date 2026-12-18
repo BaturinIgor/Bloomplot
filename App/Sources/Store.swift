@@ -22,6 +22,7 @@ final class Store: ObservableObject {
     @Published var busy = false
     @Published var message: String? = nil
     private var updates: Task<Void, Never>?
+    private var granted = false
 
     private init() {
         updates = Task { [weak self] in
@@ -48,7 +49,12 @@ final class Store: ObservableObject {
     /// Called at launch so interrupted / Ask-to-Buy purchases are delivered right away.
     func start() { if products.isEmpty { Task { await load() } } }
 
-    func price(_ id: String) -> String { products[id]?.displayPrice ?? Store.packs.first { $0.id == id }?.fallback ?? "" }
+    /// Real App Store price. Until products load (offline) the button shows no price: never a fake "$" one.
+    /// Screenshots use the US fallback prices.
+    func price(_ id: String) -> String {
+        if let p = products[id] { return p.displayPrice }
+        return Launch.isScreenshot ? (Store.packs.first { $0.id == id }?.fallback ?? "") : "—"
+    }
 
     func buy(_ id: String) async {
         guard !busy else { return }   // a second tap while the sheet is opening buys nothing
@@ -58,15 +64,22 @@ final class Store: ObservableObject {
         Analytics.log("iap_start", ["id": id])
         do {
             let r = try await p.purchase()
-            if case .success(let v) = r { await handle(v) }
+            switch r {
+            case .success(let v): await handle(v)
+            case .pending: message = L10n.t(.purchasePending)   // Ask to Buy / bank check: delivered later via Transaction.updates
+            default: break
+            }
         } catch { message = L10n.t(.storeUnavailable) }
     }
 
     func restore() async {
         busy = true; defer { busy = false }
+        message = nil
         try? await AppStore.sync()
+        granted = false
         for await r in StoreKit.Transaction.currentEntitlements { await handle(r, restoring: true) }
-        message = L10n.t(.restored)
+        // All products are consumables: progress itself is restored by iCloud, so usually nothing new arrives.
+        message = granted ? L10n.t(.restored) : L10n.t(.restoredNone)
     }
 
     private func handle(_ r: VerificationResult<StoreKit.Transaction>, restoring: Bool = false) async {
@@ -90,6 +103,7 @@ final class Store: ObservableObject {
 
     private func grant(_ p: Pack) {
         Store.add(p, to: &Progress.shared.d)
+        granted = true
         Sound.play(.coin)
         message = L10n.t(.thanks)
     }

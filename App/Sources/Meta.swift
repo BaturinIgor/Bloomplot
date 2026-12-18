@@ -76,6 +76,7 @@ struct Garden {
                                      Garden(zone: .tropic, decor: Decor.tropic),
                                      Garden(zone: .moon, decor: Decor.moon)]
     func done(_ d: [String: Int]) -> Bool { decor.allSatisfy { (d[$0.id] ?? 0) >= 3 } }
+    static func done(all d: [String: Int]) -> Bool { all.allSatisfy { $0.done(d) } }
     /// The garden the player is working on now (the last one once everything is golden).
     static func current(_ d: [String: Int]) -> Garden { all.first { !$0.done(d) } ?? all[all.count - 1] }
 }

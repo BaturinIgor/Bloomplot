@@ -96,6 +96,8 @@ struct WinOverlay: View {
                     .offset(y: bob ? -5 : 5)
                 // A broken clean streak (3+) can be kept once: for an ad, or for 10 dew.
                 if r.lostStreak > 0 && !kept {
+                    // Say why the streak badge is gone before offering to keep it.
+                    OutlinedText(text: String(format: L10n.t(.streakLost), r.lostStreak), size: 16)
                     HStack(spacing: 8) {
                         if ads.hasCap("keep_streak") {
                             PillButton(bg: "btn_purple", text: String(format: L10n.raw("keepStreak"), r.lostStreak), icon: "ic_video",

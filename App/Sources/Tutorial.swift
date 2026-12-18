@@ -67,7 +67,7 @@ struct RulesPopup: View {
     var boss = false
     let onClose: () -> Void
     var body: some View {
-        Popup(title: L10n.t(.howTo), onClose: onClose) {
+        Popup(title: L10n.t(.howTo), inset: 30, onClose: onClose) {
             ForEach(Self.rows(two: two, stones: stones, boss: boss), id: \.0) { k, img in RuleRow(key: k, image: img) }
             PillButton(bg: "btn_green", text: L10n.t(.gotIt), height: 50, width: 180) { onClose() }
         }
@@ -87,7 +87,7 @@ private struct RuleRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Art.image(image).resizable().scaledToFit().frame(width: 36, height: 36)
-            InkText(text: L10n.t(key), size: 16)
+            InkText(text: L10n.t(key), size: 16, lines: 6)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,9 +102,9 @@ struct NewRulePopup: View {
     let image: String
     let onClose: () -> Void
     var body: some View {
-        Popup(title: L10n.t(.newRule), onClose: onClose) {
+        Popup(title: L10n.t(.newRule), inset: 30, onClose: onClose) {
             Art.image(image).resizable().scaledToFit().frame(height: 96)
-            InkText(text: L10n.t(key), size: 18)
+            InkText(text: L10n.t(key), size: 18, lines: 6).fixedSize(horizontal: false, vertical: true)
             PillButton(bg: "btn_green", text: L10n.t(.gotIt), height: 52, width: 190) { onClose() }
         }
     }

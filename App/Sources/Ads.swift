@@ -59,6 +59,13 @@ final class Ads: NSObject, ObservableObject {
     /// form wrote (purpose 1 = store/access on device); "form completed" alone is not consent.
     static func applyAnalyticsConsent() {
         let ud = UserDefaults.standard
+        #if canImport(UserMessagingPlatform)
+        switch ConsentInformation.shared.consentStatus {
+        case .notRequired: Analytics.setAnalyticsConsent(true); return
+        case .unknown: Analytics.setAnalyticsConsent(false); return   // offline first launch: denied until the check runs
+        default: break
+        }
+        #endif
         let gdpr = ud.integer(forKey: "IABTCF_gdprApplies") == 1
         let purposes = ud.string(forKey: "IABTCF_PurposeConsents") ?? ""
         Analytics.setAnalyticsConsent(!gdpr || purposes.hasPrefix("1"))

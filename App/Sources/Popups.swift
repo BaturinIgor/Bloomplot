@@ -81,23 +81,29 @@ struct DailyPopup: View {
 
 struct SettingsPopup: View {
     @EnvironmentObject var progress: Progress
+    @ObservedObject var store = Store.shared
     @ObservedObject var ads = Ads.shared
     let onClose: () -> Void
     @State private var credits = false
     var body: some View {
         Popup(title: L10n.t(.settings), onClose: onClose) {
             if credits {
-                ScrollView { Text(Self.creditsText).font(.system(size: 13)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12)) }
-                    .frame(height: 300)
-                PillButton(bg: "btn_wood", text: L10n.back, height: 50, width: 180) { credits = false }
+                // Short credits on one page (no scroll); the full list ships in Audio/CREDITS.txt.
+                Text(Self.shortCredits).font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                PillButton(bg: "btn_blue", text: L10n.back, height: 50, width: 180) { credits = false }
             } else {
                 toggle(L10n.t(.sound), "ic_sound", progress.d.sound) { progress.d.sound.toggle() }
                 toggle(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
-                PillButton(bg: "btn_blue", text: L10n.t(.restorePurchases), height: 50, width: 250, size: 17) { Task { await Store.shared.restore() } }
-                PillButton(bg: "btn_wood", text: L10n.t(.support), icon: "ic_mail", height: 50, width: 250, size: 17) {
+                PillButton(bg: "btn_blue", text: L10n.t(.restorePurchases), height: 50, width: 250, size: 17, disabled: store.busy) { Task { await store.restore() } }
+                if store.busy { ProgressView().tint(Color(red: 0.36, green: 0.22, blue: 0.12)) }
+                else if let m = store.message { InkText(text: m, size: 14).frame(width: 260).onTapGesture { store.message = nil } }
+                PillButton(bg: "btn_gold", text: L10n.t(.support), icon: "ic_mail", height: 50, width: 250, size: 17) {
                     if let u = URL(string: "mailto:dawnwell.app+bloomplot@gmail.com?subject=Bloomplot") { UIApplication.shared.open(u) }
                 }
-                PillButton(bg: "btn_wood", text: L10n.t(.credits), icon: "ic_info", height: 50, width: 250, size: 17) { credits = true }
+                PillButton(bg: "btn_gold", text: L10n.t(.credits), icon: "ic_info", height: 50, width: 250, size: 17) { credits = true }
                 HStack(spacing: 16) {
                     Button { if let u = URL(string: "https://baturinigor.github.io/bloomplot/privacy.html") { UIApplication.shared.open(u) } } label: {
                         InkText(text: L10n.t(.privacy), size: 14).underline()
@@ -118,6 +124,14 @@ struct SettingsPopup: View {
         }
         .frame(width: 260)
     }
+    static let shortCredits = """
+Music: "Indie Meditations" by Yanni Ziangos (YannZ), CC BY 4.0
+Sounds: "Level Up!" by bart, CC BY 3.0; "Won!" by spuispuin, CC BY 4.0; Kenney (kenney.nl), CC0; rubberduck "100 CC0 SFX", CC0
+Sources: opengameart.org · Licenses: creativecommons.org/licenses
+Audio trimmed and normalised.
+Fonts: Nunito (The Nunito Project Authors), Yeseva One (Cyreal), SIL Open Font License 1.1
+Art: made for Bloomplot.
+"""
     static let creditsText: String = {
         guard let u = Bundle.main.url(forResource: "CREDITS", withExtension: "txt", subdirectory: "Audio"),
               let s = try? String(contentsOf: u) else { return "" }

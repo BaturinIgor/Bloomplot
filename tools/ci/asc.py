@@ -643,17 +643,16 @@ def cmd_review_show():
     say(f"- build attached: {b['attributes'].get('version') if b else 'NONE'}")
 
 # ---- App Review prep / IAP status / IAP review shots / build attach / submit ----
-REVIEW_NOTES = """No login or demo account is needed: the game starts immediately, all progress is stored on the device (optional iCloud sync).
+REVIEW_NOTES = """Bloomplot is a logic puzzle game (place one flower per row, column and garden bed; flowers never touch). No login or demo account is needed: the game starts immediately. Progress is stored on the device with optional iCloud sync.
 
-The game is free to play. It offers optional consumable and non-consumable in-app purchases and optional auto-renewable VIP subscriptions (weekly / monthly / yearly, one subscription group).
-- Shop: tap the Shop tab at the bottom-left of the home screen. All coin, gem, pack and bundle purchases are there.
-- VIP subscriptions: Shop tab > VIP. The paywall shows price, period, trial terms, Terms of Use, Privacy Policy, Restore Purchases and Manage Subscription links.
-- Card packs: the odds of every pack are shown in the shop via the "i" (odds) button on each pack.
+In-app purchases: 7 consumable products only (no subscriptions, no non-consumables). They are coins, dew (used for magic watering cans) and a one-time starter pack with coins, dew and 3 of each booster. Nothing random is sold: mystery seeds are earned by playing and are never for sale.
+- Shop: tap the basket "Shop" icon at the top-right of the home (garden) screen, or the "+" next to the coin or dew counter at the top.
+- Restore purchases: Settings (gear icon on the home screen). All products are consumables, so restore re-syncs progress via iCloud; the starter pack is delivered again if it was bought.
 
-Ads: rewarded video ads are optional and are shown only when the player taps a "watch ad" button for a bonus. There are no forced ads.
-App Tracking Transparency: the ATT prompt is not shown on first launch; it appears after a few play sessions.
-Game Center is optional (leaderboards and achievements); the game is fully playable without signing in.
-There is no user-generated content, chat or social feature between players."""
+Ads: optional rewarded video ads only, shown when the player taps a "watch ad" button for a bonus. No banner or interstitial ads. The app does not track users and does not show the App Tracking Transparency prompt. In the EEA/UK, the Google UMP consent form is shown; Privacy options are in Settings.
+Game Center is optional (two leaderboards: total stars and best clean streak); the game is fully playable without signing in.
+Local notifications (daily puzzle reminder) are requested only after the player wins the first daily puzzle.
+There is no user-generated content, chat or social feature between players. Daily results can be shared as a spoiler-free text via the system share sheet."""
 
 def cmd_review_prep():
     v, _ = editable_version()

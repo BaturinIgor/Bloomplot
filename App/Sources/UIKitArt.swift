@@ -132,6 +132,8 @@ struct Parchment: View {
 struct Popup<Content: View>: View {
     let title: String
     var width: CGFloat = 330
+    /// Side inset inside the parchment; text-heavy cards use more so lines never touch the painted rim.
+    var inset: CGFloat = 18
     let onClose: () -> Void
     @ViewBuilder let content: () -> Content
     @State private var shown = false
@@ -147,7 +149,7 @@ struct Popup<Content: View>: View {
                 VStack(spacing: 12) {
                     content()
                 }
-                .padding(.top, 46).padding(.bottom, 22).padding(.horizontal, 18)
+                .padding(.top, 46).padding(.bottom, 22).padding(.horizontal, inset)
                 .frame(width: w)
                 .background(Parchment())
                 .overlay(alignment: .top) {
@@ -181,9 +183,10 @@ struct Popup<Content: View>: View {
 struct InkText: View {
     let text: String
     var size: CGFloat = 16
+    var lines: Int = 3
     var body: some View {
         Text(text).font(.nunito(size)).foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
-            .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(min(1, max(0.7, 12 / size)))   // never below 12 pt
+            .multilineTextAlignment(.center).lineLimit(lines).minimumScaleFactor(min(1, max(0.7, 12 / size)))   // never below 12 pt
     }
 }
 

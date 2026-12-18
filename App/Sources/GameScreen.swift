@@ -261,8 +261,16 @@ struct LevelLoader: View {
             } else {
                 GeometryReader { g in
                     ZStack {
-                        GardenerView(mood: .thinking).frame(height: min(g.size.height * 0.2, 170))
-                            .position(x: g.size.width / 2, y: g.size.height * 0.5)
+                        VStack(spacing: 10) {
+                            GardenerView(mood: .thinking).frame(height: min(g.size.height * 0.2, 170))
+                            HStack(spacing: 8) {
+                                ProgressView().tint(.white)
+                                OutlinedText(text: L10n.t(.planting), size: 20)
+                            }
+                            .padding(.horizontal, 18).padding(.vertical, 8)
+                            .background(Art.slice("reward_chip", height: 44, capFrac: 0.5))
+                        }
+                        .position(x: g.size.width / 2, y: g.size.height * 0.5)
                         Button { Sound.play(.click); onExit() } label: { Art.image("btn_back").resizable().frame(width: 48, height: 48) }
                             .buttonStyle(Squish()).accessibilityLabel(L10n.back)
                             .position(x: 40, y: 31)

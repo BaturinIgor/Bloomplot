@@ -25,38 +25,43 @@ struct BoardView: View {
             // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
             // dark wooden lip around every bed (the inner half is hidden under the soil)
             ForEach(0..<(n * n), id: \.self) { c in
-                BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.2)
-                    .stroke(Color(red: 0.33, green: 0.19, blue: 0.09).opacity(0.75), lineWidth: max(2, cell * 0.05))
+                BedCellShape(edges: bedEdges(c), gap: cell * 0.065, radius: cell * 0.16)
+                    .stroke(Color(red: 0.33, green: 0.19, blue: 0.09).opacity(0.8), lineWidth: max(2, cell * 0.06))
                     .frame(width: cell, height: cell)
                     .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
             }
             ZStack(alignment: .topLeading) {
                 ForEach(0..<(n * n), id: \.self) { c in
                     // the tile is drawn a bit larger so its wavy painted edge is cut off: soil fills the cell
-                    Art.image(model.bed(of: c).bed).resizable()
-                        .frame(width: cell * 1.14, height: cell * 1.14)
+                    ZStack {
+                        Art.image(model.bed(of: c).bed).resizable()
+                            .frame(width: cell * 1.14, height: cell * 1.14)
+                        // the whole tile on top, so every cell keeps its own soft rounded edge
+                        Art.image(model.bed(of: c).bed).resizable()
+                            .frame(width: cell * 0.95, height: cell * 0.95)
+                    }
                         .frame(width: cell, height: cell)
-                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.075, radius: cell * 0.2))
+                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.065, radius: cell * 0.16))
                         .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
                 }
             }
-            .shadow(color: .black.opacity(0.35), radius: cell * 0.03, x: 0, y: cell * 0.025)
-            // thin seams between cells of the same bed
+            // soft light ridge along the middle of each wooden rail between beds
             Path { p in
                 let r = model.puzzle.regions
                 for y in 0..<n { for x in 0..<n {
                     let c = y * n + x
-                    if x + 1 < n, r[c] == r[c + 1] {
-                        p.move(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y) * cell + (y > 0 && r[c - n] == r[c] ? 0 : cell * 0.1)))
-                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell - (y + 1 < n && r[c + n] == r[c] ? 0 : cell * 0.1)))
+                    if x + 1 < n, r[c] != r[c + 1] {
+                        p.move(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y) * cell))
+                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell))
                     }
-                    if y + 1 < n, r[c] == r[c + n] {
-                        p.move(to: CGPoint(x: CGFloat(x) * cell + (x > 0 && r[c - 1] == r[c] ? 0 : cell * 0.1), y: CGFloat(y + 1) * cell))
-                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell - (x + 1 < n && r[c + 1] == r[c] ? 0 : cell * 0.1), y: CGFloat(y + 1) * cell))
+                    if y + 1 < n, r[c] != r[c + n] {
+                        p.move(to: CGPoint(x: CGFloat(x) * cell, y: CGFloat(y + 1) * cell))
+                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell))
                     }
                 } }
             }
-            .stroke(Color(red: 0.3, green: 0.18, blue: 0.1).opacity(0.22), lineWidth: max(1, cell * 0.025))
+            .stroke(Color(red: 1.0, green: 0.89, blue: 0.67).opacity(0.45), style: StrokeStyle(lineWidth: max(1, cell * 0.025), lineCap: .round))
+            .blur(radius: cell * 0.01)
             // Glows under content
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
             // Cell content

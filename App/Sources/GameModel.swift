@@ -337,6 +337,10 @@ final class GameModel: ObservableObject {
                     if self?.state.marks[c] == .pebble { self?.tap(c) }
                 }
             }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard let self else { PerfProbe.shared.note = "model_gone"; return }
+            let wrong = sol.filter { self.state.marks[$0] != .sprout && !self.state.isLocked($0) }
+            PerfProbe.shared.note = "solved=\(self.state.solved) unplanted=\(wrong) sprouts=\(self.state.sprouts.count)/\(sol.count) mistakes=\(self.state.mistakes)"
         }
     }
 

@@ -544,6 +544,11 @@ def _upsert(kind, parent_rel, parent_type, parent_id, have, locale, attrs):
         "relationships": {parent_rel: {"data": {"type": parent_type, "id": parent_id}}}}})
     return "created"
 
+def _whats_new(vs):
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "l10n", f"whats_new_{vs}.json")
+    if not vs or not os.path.exists(path): return {}
+    with open(path) as f: return json.load(f)
+
 def cmd_meta_push(only=None):
     m = store_meta()
     aid = app_id()
@@ -570,6 +575,9 @@ def cmd_meta_push(only=None):
                      "supportUrl": L.get("support_url") or m["support_url"]}
             # Marketing URL: AdMob finds app-ads.txt at the root of this domain (needed for every app with ads).
             if L.get("marketing_url") or m.get("marketing_url"): attrs["marketingUrl"] = L.get("marketing_url") or m["marketing_url"]
+            # "What's new" for updates: l10n/whats_new_<version>.json (the first version has none).
+            wn = _whats_new(v["attributes"].get("versionString", ""))
+            if wn.get(ours): attrs["whatsNew"] = wn[ours]
             res.append("version " + _upsert("appStoreVersionLocalizations", "appStoreVersion", "appStoreVersions", v["id"], have_v, loc, attrs))
         except Exception as e:
             errors += 1; res.append(f"version ERROR {e}")
@@ -862,6 +870,15 @@ def cmd_submit(confirm=None):
     say(f"- reviewSubmission {rs['id']}: {s['attributes'].get('state')}")
     v2 = call("GET", f"/appStoreVersions/{v['id']}")["data"]["attributes"]
     say(f"- version state now {v2.get('appStoreState')}")
+
+def cmd_new_version(vs="1.0.1"):
+    """After the previous version is live: open the next version (then meta_push, attach_build, submit with the owner's OK)."""
+    v, vs_all = editable_version()
+    if v: say(f"- editable version already exists: {v['attributes'].get('versionString')} ({_state(v['attributes'])})"); return
+    v = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
+        "attributes": {"platform": "IOS", "versionString": vs},
+        "relationships": {"app": {"data": {"type": "apps", "id": app_id()}}}}})["data"]
+    say(f"- created appStoreVersion {vs} ({v['id']})")
 
 def cmd_set_version(vs="1.0.0"):
     """Make the store version string match the build's CFBundleShortVersionString."""

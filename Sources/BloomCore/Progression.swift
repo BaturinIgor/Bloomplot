@@ -38,11 +38,12 @@ public enum Progression {
         }
         // Ceiling of a normal level here; tricky beds and bosses are measured against it.
         let normalCeil = max(minScore + 10, 8 + level / 6)
-        let trickyCeil = normalCeil + 4 + max(4, normalCeil / 3)
+        let trickyCeil = normalCeil + 4 + max(4, normalCeil / 5)
         switch kind {
         case .normal: if level > 10 { maxScore = normalCeil }
         case .hard:
             lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
+            if level > 120 { hi = .contradiction }   // 8×8 group-only boards can't reach the tricky band
             // «Tricky bed» must be noticeably harder than its neighbours, not just a different technique label.
             // Band = normal ceiling + 4 … + a third more (round 5: tricky beds fell into the normal band,
             // or spiked 3× above it). Bosses start right above this band.
@@ -50,9 +51,9 @@ public enum Progression {
         case .boss:
             size = min(10, size + 1)
             lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!)
-            // Early bosses: a step up, not a wall. No what-if chains before level 120, and a score cap
+            // Early bosses: a step up, not a wall. No what-if chains before level 100, and a score cap
             // that the golden-sprout pass enforces.
-            hi = level < 120 ? max(lo, .groupConfinement) : .contradiction
+            hi = level < 100 ? max(lo, .groupConfinement) : .contradiction
             maxScore = level < 60 ? 45 : level < 200 ? 80 : 120
             // Always above the tricky beds around it (round 5: boss 100 scored below tricky 90).
             minScore = max(minScore, trickyCeil + 1)

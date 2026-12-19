@@ -40,37 +40,38 @@ struct WinOverlay: View {
             }
             .onPreferenceChange(WinHeightKey.self) { contentH = $0 }
         }
-        .onAppear {
+        .task {
+            // Stars, then the coin count-up: one task that ends with this screen (nothing rings on the next level).
             for i in 0..<3 {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(i) * 0.22) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
-                    if i < model.stars { Haptics.soft(); Sound.play(.sparkle) }
-                }
+                try? await Task.sleep(nanoseconds: UInt64((i == 0 ? 0.25 : 0.22) * 1e9))
+                if Task.isCancelled { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
+                if i < model.stars { Haptics.soft(); Sound.note(.sparkle, 2 + i * 2) }   // 1-2-3 climbs
             }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bob = true }
-            countCoins(to: r.coins, after: 1.0)
+            try? await Task.sleep(nanoseconds: 340_000_000)
+            await countCoins(to: r.coins)
         }
-        .onChange(of: doubled) { d in if d { countCoins(to: r.coins * 2, after: 0.2) } }
+        .onAppear {
+            if !Calm.on { withAnimation(.easeInOut(duration: 1.1).repeatCount(5, autoreverses: true)) { bob = true } }
+        }
+        .task(id: doubled) { if doubled { try? await Task.sleep(nanoseconds: 200_000_000); await countCoins(to: r.coins * 2) } }
     }
 
     /// The coin number ticks up to the prize, then the chip hops with a coin sound.
-    private func countCoins(to total: Int, after: Double) {
+    private func countCoins(to total: Int) async {
         guard total > 0 else { coinShown = 0; return }
         if Launch.isScreenshot && PerfProbe.enabled == false || !Juice.on { coinShown = total; return }
         let from = coinShown, steps = 12
         for k in 1...steps {
-            DispatchQueue.main.asyncAfter(deadline: .now() + after + Double(k) * 0.045) {
-                coinShown = from + (total - from) * k / steps
-                if k % 3 == 0 { Sound.play(.tick, volume: 0.3) }
-                if k == steps {
-                    Sound.play(.coin); Haptics.soft()
-                    withAnimation(.spring(response: 0.2, dampingFraction: 0.45)) { coinHop = true }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { coinHop = false }
-                    }
-                }
-            }
+            try? await Task.sleep(nanoseconds: 45_000_000)
+            if Task.isCancelled { coinShown = total; return }
+            coinShown = from + (total - from) * k / steps
+            if k % 3 == 0 { Sound.play(.tick, volume: 0.3) }
         }
+        Sound.play(.coin); Haptics.soft()
+        withAnimation(.spring(response: 0.2, dampingFraction: 0.45)) { coinHop = true }
+        try? await Task.sleep(nanoseconds: 180_000_000)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { coinHop = false }
     }
 
     private var content: some View {
@@ -284,6 +285,6 @@ struct HomeScreen: View {
             }
             .padding(16)
         }
-        .onAppear { withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { bob = true } }
+        .onAppear { if !Calm.on { withAnimation(.easeInOut(duration: 1.4).repeatCount(5, autoreverses: true)) { bob = true } } }
     }
 }

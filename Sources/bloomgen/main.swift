@@ -103,6 +103,17 @@ case "bots":
         let avg = Double(prev.reduce(0, +)) / 10
         if Double(r.score) > avg * 2.2 && r.score > 40 { print(String(format: "SPIKE level %d score %d vs %.0f before", r.lv, r.score, avg)) }
     }
+    // Curve rules (round 5): a tricky bed is harder than the normal levels around it, a boss harder
+    // than the tricky beds before it. Violations are failures, so CI goes red.
+    for (i, r) in rows.enumerated() {
+        let k = Progression.kind(r.lv)
+        guard k != .normal, r.lv > 10 else { continue }
+        let near = rows[max(0, i - 10)..<i]
+        let normals = near.filter { Progression.kind($0.lv) == .normal }.map(\.score)
+        let trickies = near.filter { Progression.kind($0.lv) == .hard }.map(\.score)
+        if k == .hard, let m = normals.max(), r.score <= m { fails.append("curve: tricky \(r.lv) score \(r.score) <= normal max \(m)") }
+        if k == .boss, let m = trickies.max(), r.score <= m { fails.append("curve: boss \(r.lv) score \(r.score) <= tricky max \(m)") }
+    }
     print(String(format: "DAILY %d days: score %d–%d, worst gen %.2fs", days, dailyScores.min() ?? 0, dailyScores.max() ?? 0, dailyWorst))
     print("FAILURES \(fails.count)")
     for f in fails.prefix(80) { print("FAIL " + f) }

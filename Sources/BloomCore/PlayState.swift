@@ -40,9 +40,11 @@ public struct PlayState: Codable, Hashable, Sendable {
     }
 
     /// Drag with pebbles: marks many cells in one undo step. Only empty cells change.
-    public mutating func dragPebbles(_ cells: [Int]) {
-        let targets = cells.filter { marks[$0] == .empty }
+    @discardableResult
+    public mutating func dragPebbles(_ cells: [Int]) -> Int {
+        let targets = cells.filter { marks[$0] == .empty && !isLocked($0) }
         set(targets, to: .pebble)
+        return targets.count
     }
 
     public mutating func set(_ cells: [Int], to mark: Mark) {
@@ -89,7 +91,8 @@ public struct PlayState: Codable, Hashable, Sendable {
         return cells
     }
 
-    mutating func countHint() { hintsUsed += 1 }
+    /// Public so the magic watering can counts as a hint (stars, daily share) like the hint booster.
+    public mutating func countHint() { hintsUsed += 1 }
 
     public var progress: Double {
         Double(sprouts.intersection(puzzle.solution).count) / Double(puzzle.sproutCount)

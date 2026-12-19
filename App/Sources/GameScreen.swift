@@ -111,6 +111,7 @@ struct GameScreen: View {
             if Launch.value("-sheet") == "rules" { showRules = true }
             if !Launch.isScreenshot || Launch.value("-sheet") == "newrule" { newRule = NewRulePopup.pending(model: model) }
         }
+        .onDisappear { model.stopEffects() }
         .onChange(of: model.state.sprouts.count) { _ in
             // The hand step ends as soon as the first flower is planted.
             if tut.first == .tapPlant, model.state.sprouts.count > 0 { nextTip() }
@@ -236,7 +237,7 @@ struct GardenerView: View {
             .id(frame)
             .transition(.opacity)
             .onAppear {
-                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathe = true }
+                if !Calm.on { withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathe = true } }
             }
             .task {
                 while !Task.isCancelled {

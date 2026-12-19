@@ -146,7 +146,7 @@ struct SeedOpenPopup: View {
     let onClose: () -> Void
     @State private var phase = 0          // 0 closed, 1 cracking, 2 open, 3 prizes
     @State private var prizes: [Meta.SeedPrize] = []
-    @State private var wobble = false
+    @State private var wobble: Double = 0   // degrees; short shakes while closed, still once open
     @State private var burstID = 0
 
     var body: some View {
@@ -155,7 +155,7 @@ struct SeedOpenPopup: View {
                 if phase >= 2 { SunRays().frame(width: 220, height: 220) }
                 Art.image(phase == 0 ? "mystery_seed_closed" : phase == 1 ? "mystery_seed_cracked" : "mystery_seed_open")
                     .resizable().scaledToFit().frame(height: 170)
-                    .rotationEffect(.degrees(wobble ? 4 : -4))
+                    .rotationEffect(.degrees(phase == 0 ? wobble : 0))
                     .id(phase).transition(.opacity)
             }
             .frame(height: 190)
@@ -174,7 +174,18 @@ struct SeedOpenPopup: View {
                 }
             }
         }
-        .onAppear { withAnimation(.easeInOut(duration: 0.25).repeatForever(autoreverses: true)) { wobble = true } }
+        .task {
+            // The closed seed shakes now and then (it was an endless 2 Hz wobble, even after opening).
+            while !Task.isCancelled {
+                if phase == 0, !Calm.on {
+                    for k in [5.0, -5.0, 4.0, -3.0, 0] {
+                        withAnimation(.easeInOut(duration: 0.11)) { wobble = k }
+                        try? await Task.sleep(nanoseconds: 110_000_000)
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 2_200_000_000)
+            }
+        }
     }
 
     @ViewBuilder private func prizeView(_ p: Meta.SeedPrize) -> some View {

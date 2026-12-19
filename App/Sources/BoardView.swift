@@ -108,7 +108,6 @@ struct BoardView: View {
             RoundedRectangle(cornerRadius: cell * 0.18)
                 .fill(RadialGradient(colors: [color.opacity(0.85), color.opacity(0.35)], center: .center, startRadius: 0, endRadius: cell * 0.7))
                 .frame(width: cell * 0.92, height: cell * 0.92)
-                .blur(radius: cell * 0.05)
                 .offset(x: cell * 0.04, y: cell * 0.04)
                 .transition(.opacity)
         }
@@ -349,7 +348,6 @@ private struct ShineSweep: View {
                 .offset(x: go ? size : -size)
             Circle().fill(.white)
                 .frame(width: size * 0.1, height: size * 0.1)
-                .blur(radius: size * 0.02)
                 .scaleEffect(go ? 1.4 : 0.1)
                 .opacity(go ? 0 : 1)
                 .offset(x: size * 0.22, y: -size * 0.2)
@@ -415,7 +413,6 @@ private struct BoardBase: View, Equatable {
                 } }
             }
             .stroke(Color(red: 1.0, green: 0.9, blue: 0.7).opacity(0.6), style: StrokeStyle(lineWidth: max(1, cell * 0.025), lineCap: .round))
-            .blur(radius: cell * 0.01)
         }
         .frame(width: side, height: side, alignment: .topLeading)
         .drawingGroup()

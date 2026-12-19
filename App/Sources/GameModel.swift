@@ -42,6 +42,14 @@ final class GameModel: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var moodTask: Task<Void, Never>?
     private var hintTask: Task<Void, Never>?
+    private var shakeTask: Task<Void, Never>?
+    /// The bloom wave and its pops: cancelled when the level screen goes away.
+    private var waveTask: Task<Void, Never>?
+
+    /// Called when the level screen closes: nothing keeps popping or buzzing on the next screen.
+    func stopEffects() {
+        waveTask?.cancel(); hintTask?.cancel(); shakeTask?.cancel(); moodTask?.cancel()
+    }
 
     init(level: Int, puzzle g: GeneratedPuzzle) {
         self.level = level
@@ -100,8 +108,7 @@ final class GameModel: ObservableObject {
 
     func pebble(_ cells: [Int]) {
         guard !state.solved, onlyCell == nil else { return }
-        state.dragPebbles(cells)
-        if !cells.isEmpty { Haptics.soft(); if Juice.on { Sound.play(.tick, volume: 0.22) } }
+        if state.dragPebbles(cells) > 0 { Haptics.soft(); if Juice.on { Sound.play(.tick, volume: 0.22) } }
     }
 
     func undo() {
@@ -151,6 +158,7 @@ final class GameModel: ObservableObject {
         let wrong = sprouts.filter { !solution.contains($0) && clash.contains($0) }.sorted()
         if !wrong.isEmpty { state.set(wrong, to: .empty) }
         state.set([c], to: .sprout)
+        state.countHint()   // round 5: the can was a free «perfect» (stars and the daily share only saw hints)
         lastPlanted = c
         hintCells = [c]
         setMood(.water1, for: 0.4) { self.setMood(.water2, for: 0.6) }
@@ -228,27 +236,32 @@ final class GameModel: ObservableObject {
         Sound.play(.fail, volume: 0.4)
         shakeCell = c
         setMood(.sad, for: 1.2)
-        Task { [weak self] in
+        shakeTask?.cancel()
+        shakeTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 450_000_000)
-            self?.shakeCell = nil
+            guard !Task.isCancelled else { return }
+            // No animation on the reset, or the cell shakes a second time on the way back.
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { self?.shakeCell = nil }
         }
     }
 
-    /// Flashes lines and beds that the new sprout completed correctly.
+    /// Flashes lines and beds the new sprout filled by the rules (enough flowers, none breaking a rule).
+    /// Judged by the rules only, never by the hidden solution, so the chime can't give the answer away.
     private func checkLines(around c: Int) {
-        let sol = Set(puzzle.solution)
         let sprouts = state.sprouts
+        let bad = conflicts
         var done = Set<Int>()
         for ui in geometry.unitsOfCell[c] {
             let u = geometry.units[ui]
             let s = u.filter { sprouts.contains($0) }
-            if s.count == puzzle.perUnit && s.allSatisfy({ sol.contains($0) }) { done.formUnion(u) }
+            if s.count == puzzle.perUnit && !s.contains(where: { bad.contains($0) }) { done.formUnion(u) }
         }
         if done.isEmpty { setMood(.happy, for: 0.7); return }
         Haptics.success()
         // Each bed or line finished in a row rings a little higher (reset by a mistake).
         chain += 1
-        if Juice.on, !state.solved { Sound.play(.sparkle, volume: 0.7, rate: min(1.6, 1 + Float(chain - 1) * 0.08)) }
+        if Juice.on, !state.solved { Sound.note(.sparkle, chain - 1, volume: 0.7) }
         withAnimation(.easeOut(duration: 0.2)) { completedUnits = done }
         setMood(.happy, for: 1.0)
         Task { [weak self] in
@@ -272,24 +285,32 @@ final class GameModel: ObservableObject {
         Haptics.success()
         // Bloom wave: row by row, bud first, then open.
         let cells = puzzle.solution.sorted()
-        Task { [weak self] in
+        waveTask = Task { [weak self] in
             for (i, c) in cells.enumerated() {
                 try? await Task.sleep(nanoseconds: i == 0 ? 250_000_000 : 110_000_000)
+                if Task.isCancelled { return }
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { _ = self?.budded.insert(c) }
                 Haptics.soft()
                 // The bloom wave climbs a little scale of soft pops.
-                if Juice.on { Sound.play(.pop, volume: 0.35, rate: min(1.6, 0.9 + Float(i) * 0.07)) }
+                if Juice.on { Sound.note(.pop, i * 8 / max(1, cells.count), volume: 0.35) }
                 let cc = c
                 Task { [weak self] in
                     try? await Task.sleep(nanoseconds: 260_000_000)
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.5)) { _ = self?.bloomed.insert(cc) }
                 }
             }
-            try? await Task.sleep(nanoseconds: 1_100_000_000)
+            // The jingle lands on the full bloom, then the board stays in view a moment before the card.
+            if Task.isCancelled { return }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            if Task.isCancelled { return }
+            Sound.duckMusic(for: 2.5)
+            Sound.play((self?.stars ?? 0) == 3 || self?.kind == .boss ? .fanfare : .win)
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            if Task.isCancelled { return }
             withAnimation(.easeInOut(duration: 0.35)) { self?.showWin = true }
         }
         // Safety net: whatever happens to the bloom wave, a solved board always gets its win screen.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 + Double(cells.count) * 0.11 + 2.5) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 + Double(cells.count) * 0.11 + 3.0) { [weak self] in
             guard let self, !self.showWin else { return }
             withAnimation(.easeInOut(duration: 0.35)) { self.showWin = true }
         }
@@ -311,7 +332,6 @@ final class GameModel: ObservableObject {
             RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
         }
         GameCenter.submit()
-        Sound.play(.win)
     }
 
     func setMood(_ m: GardenerMood, for seconds: Double, then: (() -> Void)? = nil) {
@@ -360,9 +380,14 @@ final class GameModel: ObservableObject {
     }
 }
 
+/// One prepared generator per kind (a new one per tap was late and cost the Taptic Engine a warm-up each time).
+@MainActor
 enum Haptics {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func soft() { UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6) }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func error() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+    private static let light = UIImpactFeedbackGenerator(style: .light)
+    private static let softGen = UIImpactFeedbackGenerator(style: .soft)
+    private static let note = UINotificationFeedbackGenerator()
+    static func tap() { light.impactOccurred(); light.prepare() }
+    static func soft() { softGen.impactOccurred(intensity: 0.6); softGen.prepare() }
+    static func success() { note.notificationOccurred(.success); note.prepare() }
+    static func error() { note.notificationOccurred(.error); note.prepare() }
 }

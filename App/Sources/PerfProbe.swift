@@ -73,3 +73,14 @@ final class PerfProbe: NSObject {
 enum Juice {
     nonisolated static let on = Launch.value("-nojuice") == nil
 }
+
+/// Calm mode (round 5, heat): with Reduce Motion, Low Power Mode, or a phone that is already warm,
+/// endless idle motion stops (garden breeze, badge hops, rays). One-shot feedback on taps stays.
+enum Calm {
+    nonisolated static var on: Bool {
+        if Launch.value("-calm") != nil { return true }
+        let pi = ProcessInfo.processInfo
+        return UIAccessibility.isReduceMotionEnabled || pi.isLowPowerModeEnabled
+            || pi.thermalState == .serious || pi.thermalState == .critical
+    }
+}

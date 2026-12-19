@@ -16,7 +16,8 @@ struct GardenScreen: View {
     let onPlay: (Int) -> Void
     @State private var sheet: HomeSheet? = nil
     @State private var poof: String? = nil
-    @State private var bob = false
+    /// Breeze: −1…1, moved in short gusts (not an endless loop), so the idle garden mostly rests.
+    @State private var breeze: Double = 0
     @State private var justBuilt: String? = nil
     /// The garden that was just finished: stays on screen with a celebration until the player moves on.
     @State private var finished: Garden? = nil
@@ -79,12 +80,25 @@ struct GardenScreen: View {
             }
             .frame(width: w, height: h)
         }
+        .task {
+            // A gust: a few soft swings, then stillness. Paused under any popup and in calm mode.
+            while !Task.isCancelled {
+                let quiet = sheet != nil || showDone || chestPrize || Calm.on || Launch.isScreenshot
+                if !quiet {
+                    for k in [1.0, -1.0, 0.8, -0.6, 0] {
+                        withAnimation(.easeInOut(duration: 1.3)) { breeze = k }
+                        try? await Task.sleep(nanoseconds: 1_300_000_000)
+                        if Task.isCancelled { return }
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 4_500_000_000)
+            }
+        }
         .onAppear {
             Sound.music("main")
             progress.d.race?.tick()
             LevelCache.prefetch(progress.level)
             if progress.level >= Unlocks.daily && !DailyPuzzle.doneToday { LevelCache.prefetch(DailyPuzzle.levelCode) }
-            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { bob = true }
             if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s) }
             // One gentle starter-pack offer after the player has a feel for the game (level 7+), once.
             else if !Launch.isScreenshot, progress.level >= 7, !progress.d.starterBought,
@@ -138,7 +152,7 @@ struct GardenScreen: View {
                     .opacity(stage == 0 ? 0.55 : 1)
                     .scaleEffect(justBuilt == o.id ? 1.08 : 1)
                     // Living things sway a little in the breeze (built objects only, one shared clock).
-                    .rotationEffect(.degrees(stage > 0 ? Self.sway(o.id) * (bob ? 1 : -1) : 0), anchor: .bottom)
+                    .rotationEffect(.degrees(stage > 0 ? Self.sway(o.id) * breeze : 0), anchor: .bottom)
                     .id("\(o.id)_\(stage)")
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .position(x: o.x * w, y: o.y * h)
@@ -183,7 +197,7 @@ struct GardenScreen: View {
                 .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)).padding(.vertical, -5))
             }
             .buttonStyle(Squish())
-            .offset(y: bob && can ? -3 : 0)
+            .offset(y: breeze > 0.5 && can ? -3 : 0)
         } else {
             // Garden finished: extra stars keep paying out (seed + coins per 25) until the next garden opens.
             let ready = progress.d.gardenStars >= 25
@@ -214,7 +228,7 @@ struct GardenScreen: View {
                 .background(Art.image("panel_strip").resizable(capInsets: EdgeInsets(top: 16, leading: 30, bottom: 16, trailing: 30)).padding(.vertical, -5))
             }
             .buttonStyle(Squish())
-            .offset(y: bob && ready ? -3 : 0)
+            .offset(y: breeze > 0.5 && ready ? -3 : 0)
         }
     }
 

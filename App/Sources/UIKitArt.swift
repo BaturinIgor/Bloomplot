@@ -225,9 +225,9 @@ struct SunRays: View {
             Circle().fill(RadialGradient(colors: [color.opacity(0.8), color.opacity(0)], center: .center, startRadius: 4, endRadius: 90))
                 .frame(width: 180, height: 180)
         }
-        .rotationEffect(.degrees(spin ? 360 : 0))
-        .animation(.linear(duration: 16).repeatForever(autoreverses: false), value: spin)
-        .onAppear { spin = true }
+        // One slow turn that eases to a stop (an endless spin kept the GPU busy on a waiting win screen).
+        .rotationEffect(.degrees(spin ? 90 : 0))
+        .onAppear { if !Calm.on { withAnimation(.easeOut(duration: 8)) { spin = true } } }
         .allowsHitTesting(false)
     }
 }
@@ -263,12 +263,19 @@ struct Attention: ViewModifier {
             }
             .scaleEffect(hop && up ? 1.15 : 1)
             .task(id: active) {
-                guard active, Juice.on, !Launch.isScreenshot || PerfProbe.enabled else { return }
+                guard active, Juice.on, !Calm.on, !Launch.isScreenshot || PerfProbe.enabled else { return }
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: UInt64(every * 1_000_000_000))
                     if Task.isCancelled { break }
                     if hop { withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { up = true } }
-                    if shine { sweep = false; withAnimation(.easeInOut(duration: 0.7)) { sweep = true } }
+                    if shine {
+                        // Reset without animation in its own transaction, then sweep: otherwise both land
+                        // in one transaction and the shine only ever runs once.
+                        var t = Transaction(); t.disablesAnimations = true
+                        withTransaction(t) { sweep = false }
+                        try? await Task.sleep(nanoseconds: 30_000_000)
+                        withAnimation(.easeInOut(duration: 0.7)) { sweep = true }
+                    }
                     try? await Task.sleep(nanoseconds: 200_000_000)
                     if hop { withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { up = false } }
                 }

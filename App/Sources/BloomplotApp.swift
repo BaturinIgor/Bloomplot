@@ -47,6 +47,8 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
+        // Opaque ground under the cross-fade: without it the white window showed through mid-fade.
+        .background(Color(red: 0.36, green: 0.47, blue: 0.26).ignoresSafeArea())
         .onAppear {
             if let s = Launch.value("-screen"), s != "home" { playing = Launch.int("-level") ?? progress.level }
             if !Launch.isScreenshot { Store.shared.start(); Ads.shared.start(); GameCenter.start() }

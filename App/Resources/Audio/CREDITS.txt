@@ -10,6 +10,8 @@ music_golden.m4a        "lvl 1 - The Royal Palace" /   Music by Yanni Ziangos a.
   (converted to AAC 64 kbps and loudness-normalised; otherwise unchanged)
 
 SOUND EFFECTS
+(sfx_win raised 8 dB; sfx_sparkle_0-7 and sfx_merge_pop_0-7 are the same sounds re-pitched to a
+ pentatonic scale for the rising chime. Otherwise unchanged.)
 sfx_win.caf             "Level Up! - piano" by bart, CC BY 3.0
 sfx_dig_reveal.caf      "Level Up! - glassbell" by bart, CC BY 3.0
                         https://opengameart.org/content/level-up-sound-effects

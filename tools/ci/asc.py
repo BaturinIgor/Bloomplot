@@ -1044,6 +1044,8 @@ if __name__ == "__main__":
     try:
         if c in ("meta_push", "shots_push"):
             {"meta_push": cmd_meta_push, "shots_push": cmd_shots_push}[c](set(",".join(args).split(",")) - {""} or None)
+        elif c == "new_version":
+            cmd_new_version(args[0] if args else "1.0.1")
         elif c in ("attach_build", "submit", "iap_submit", "app_avail"):
             {"attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail}[c](args[0] if args else None)
         else:

@@ -17,6 +17,7 @@ enum Analytics {
               FirebaseApp.app() == nil else { return }
         FirebaseApp.configure()
         enabled = true
+        BuildTypeLabel.apply()
         #endif
     }
 

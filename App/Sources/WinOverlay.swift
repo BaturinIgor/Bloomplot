@@ -56,7 +56,7 @@ struct WinOverlay: View {
     /// The coin number ticks up to the prize, then the chip hops with a coin sound.
     private func countCoins(to total: Int, after: Double) {
         guard total > 0 else { coinShown = 0; return }
-        if Launch.isScreenshot { coinShown = total; return }
+        if Launch.isScreenshot && PerfProbe.enabled == false || !Juice.on { coinShown = total; return }
         let from = coinShown, steps = 12
         for k in 1...steps {
             DispatchQueue.main.asyncAfter(deadline: .now() + after + Double(k) * 0.045) {

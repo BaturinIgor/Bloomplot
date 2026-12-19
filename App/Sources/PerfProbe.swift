@@ -13,6 +13,7 @@ final class PerfProbe: NSObject {
     private var peakMB: Double = 0
     private var startWall = Date()
     private var startCPU: Double = 0
+    private var bigAt: [String] = []              // when the long frames happened (s since start)
 
     nonisolated static var enabled: Bool { Launch.value("-perf") != nil }
 
@@ -36,6 +37,7 @@ final class PerfProbe: NSObject {
         worst = max(worst, ms)
         if ms > 34 { hitches += 1 }          // dropped two or more frames at 60 Hz
         if ms > 250 { freezes += 1 }
+        if ms > 100, bigAt.count < 12 { bigAt.append(String(format: "%.1fs:%.0fms", Date().timeIntervalSince(startWall), ms)) }
         if frames % 30 == 0 { peakMB = max(peakMB, Self.footprintMB()) }
     }
 
@@ -44,8 +46,8 @@ final class PerfProbe: NSObject {
         peakMB = max(peakMB, Self.footprintMB())
         let wall = Date().timeIntervalSince(startWall)
         let cpu = (Self.cpuSeconds() - startCPU) / max(0.1, wall) * 100
-        let text = String(format: "scene=%@ seconds=%.1f frames=%d fps=%.1f hitches=%d freezes=%d worst_ms=%.0f cpu_pct=%.0f peak_mb=%.0f\n",
-                          Launch.value("-screen") ?? "?", wall, frames, Double(frames) / max(0.1, wall), hitches, freezes, worst, cpu, peakMB)
+        let text = String(format: "scene=%@ seconds=%.1f frames=%d fps=%.1f hitches=%d freezes=%d worst_ms=%.0f cpu_pct=%.0f peak_mb=%.0f juice=%@ long=[%@]\n",
+                          Launch.value("-screen") ?? "?", wall, frames, Double(frames) / max(0.1, wall), hitches, freezes, worst, cpu, peakMB, Juice.on ? "on" : "off", bigAt.joined(separator: " "))
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("perf.txt")
         try? text.write(to: url, atomically: true, encoding: .utf8)
         print("PERF " + text)
@@ -64,4 +66,9 @@ final class PerfProbe: NSObject {
         }
         return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : 0
     }
+}
+
+/// New "alive" effects; CI perf runs them with -nojuice too, to see what they cost.
+enum Juice {
+    nonisolated static let on = Launch.value("-nojuice") == nil
 }

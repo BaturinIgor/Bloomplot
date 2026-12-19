@@ -91,9 +91,9 @@ final class GameModel: ObservableObject {
         Haptics.tap()
         if m == .sprout {
             lastPlanted = c
-            if state.mistakes > before { mistake(c) } else { Sound.play(.pop, volume: 0.55); checkLines(around: c) }
+            if state.mistakes > before { mistake(c) } else { if Juice.on { Sound.play(.pop, volume: 0.55) }; checkLines(around: c) }
         } else if m == .pebble {
-            Sound.play(.tick, volume: 0.35)
+            if Juice.on { Sound.play(.tick, volume: 0.35) }
         }
         afterMove()
     }
@@ -101,7 +101,7 @@ final class GameModel: ObservableObject {
     func pebble(_ cells: [Int]) {
         guard !state.solved, onlyCell == nil else { return }
         state.dragPebbles(cells)
-        if !cells.isEmpty { Haptics.soft(); Sound.play(.tick, volume: 0.22) }
+        if !cells.isEmpty { Haptics.soft(); if Juice.on { Sound.play(.tick, volume: 0.22) } }
     }
 
     func undo() {
@@ -248,7 +248,7 @@ final class GameModel: ObservableObject {
         Haptics.success()
         // Each bed or line finished in a row rings a little higher (reset by a mistake).
         chain += 1
-        if !state.solved { Sound.play(.sparkle, volume: 0.7, rate: min(1.6, 1 + Float(chain - 1) * 0.08)) }
+        if Juice.on, !state.solved { Sound.play(.sparkle, volume: 0.7, rate: min(1.6, 1 + Float(chain - 1) * 0.08)) }
         withAnimation(.easeOut(duration: 0.2)) { completedUnits = done }
         setMood(.happy, for: 1.0)
         Task { [weak self] in
@@ -278,7 +278,7 @@ final class GameModel: ObservableObject {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { _ = self?.budded.insert(c) }
                 Haptics.soft()
                 // The bloom wave climbs a little scale of soft pops.
-                Sound.play(.pop, volume: 0.35, rate: min(1.6, 0.9 + Float(i) * 0.07))
+                if Juice.on { Sound.play(.pop, volume: 0.35, rate: min(1.6, 0.9 + Float(i) * 0.07)) }
                 let cc = c
                 Task { [weak self] in
                     try? await Task.sleep(nanoseconds: 260_000_000)

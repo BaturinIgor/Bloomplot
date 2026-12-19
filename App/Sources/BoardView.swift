@@ -84,7 +84,7 @@ struct BoardView: View {
                 SoilPuff(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
             }
             // A finished bed or line: a shine runs across it with a few glints.
-            ForEach(Array(model.completedUnits), id: \.self) { c in
+            ForEach(Juice.on ? Array(model.completedUnits) : [], id: \.self) { c in
                 ShineSweep(size: cell, delay: Double(c % n + c / n) * 0.035)
                     .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
             }
@@ -100,7 +100,7 @@ struct BoardView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { bursts.removeAll { ids.contains($0.id) } }
         }
         .onReceive(model.$lastPlanted.dropFirst()) { c in
-            guard let c, model.state.marks[c] == .sprout, !model.state.solved else { return }
+            guard Juice.on, let c, model.state.marks[c] == .sprout, !model.state.solved else { return }
             let p = Burst(c: c); puffs.append(p)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { puffs.removeAll { $0.id == p.id } }
         }

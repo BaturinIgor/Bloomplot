@@ -142,11 +142,15 @@ jobs:
                     sleep $((SECS + 5))
                     echo "$DEV $NAME $(cat "$DATA/Documents/perf.txt" 2>/dev/null || echo 'no result')" | tee -a ../screens/perf.txt
                     xcrun simctl io "$UDID" screenshot "../screens/perf_$(echo "$DEV" | tr -cd 'A-Za-z0-9')_$NAME.png"; }
+            run warmup 6 -screen home -level 1
             run idle_garden 12 -screen home -level 60 -decor 6 -gstars 40
             run moon_garden 12 -screen home -level 260 -decor 38 -gstars 30
             run play_l25 20 -screen game -level 25
             run play_l120 30 -screen game -level 120
             run play_l200 34 -screen game -level 200
+            # Same runs without the new effects: what the juice itself costs.
+            run play_l120_nojuice 30 -screen game -level 120 -nojuice 1
+            run play_l200_nojuice 34 -screen game -level 200 -nojuice 1
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           cat ../screens/perf.txt

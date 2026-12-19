@@ -20,50 +20,11 @@ struct BoardView: View {
     var body: some View {
         let n = model.size
         ZStack(alignment: .topLeading) {
-            // Wooden base: shows as grooves between beds and runs straight into the tray
-            Art.image("wood_groove").resizable(resizingMode: .tile)
-                .frame(width: side, height: side)
-            // Beds: soil tiles clipped to one rounded bed shape (inset at bed borders, rounded outer
-            // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
-            // dark wooden lip around every bed (the inner half is hidden under the soil)
-            ForEach(0..<(n * n), id: \.self) { c in
-                BedCellShape(edges: bedEdges(c), gap: cell * 0.08, radius: cell * 0.16)
-                    .stroke(Color(red: 0.36, green: 0.21, blue: 0.1).opacity(0.85), lineWidth: max(2, cell * 0.056))
-                    .frame(width: cell, height: cell)
-                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
-            }
-            ZStack(alignment: .topLeading) {
-                ForEach(0..<(n * n), id: \.self) { c in
-                    // the tile is drawn a bit larger so its wavy painted edge is cut off: soil fills the cell
-                    ZStack {
-                        Art.image(model.bed(of: c).bed).resizable()
-                            .frame(width: cell * 1.14, height: cell * 1.14)
-                        // the whole tile on top, so every cell keeps its own soft rounded edge
-                        Art.image(model.bed(of: c).bed).resizable()
-                            .frame(width: cell * 0.97, height: cell * 0.97)
-                    }
-                        .frame(width: cell, height: cell)
-                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.08, radius: cell * 0.16))
-                        .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
-                }
-            }
-            // soft light ridge along the middle of each wooden rail between beds
-            Path { p in
-                let r = model.puzzle.regions
-                for y in 0..<n { for x in 0..<n {
-                    let c = y * n + x
-                    if x + 1 < n, r[c] != r[c + 1] {
-                        p.move(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y) * cell))
-                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell))
-                    }
-                    if y + 1 < n, r[c] != r[c + n] {
-                        p.move(to: CGPoint(x: CGFloat(x) * cell, y: CGFloat(y + 1) * cell))
-                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell))
-                    }
-                } }
-            }
-            .stroke(Color(red: 1.0, green: 0.9, blue: 0.7).opacity(0.6), style: StrokeStyle(lineWidth: max(1, cell * 0.025), lineCap: .round))
-            .blur(radius: cell * 0.01)
+            // The board itself never changes during a level: drawn once as one flattened layer,
+            // so a tap re-renders only the cells' content, not 4 layers × n² clipped tiles.
+            BoardBase(n: n, cell: cell, regions: model.puzzle.regions,
+                      beds: (0..<(n * n)).map { model.bed(of: $0).bed })
+                .equatable()
             // Glows under content
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
             // Cell content
@@ -154,21 +115,6 @@ struct BoardView: View {
                 .offset(x: cell * 0.04, y: cell * 0.04)
                 .transition(.opacity)
         }
-    }
-
-    /// Which sides of cell `c` border another bed (or the board edge), and which corners are inner
-    /// corners (both sides in the same bed, the diagonal cell in another one).
-    private func bedEdges(_ c: Int) -> BedCellShape.Edges {
-        let n = model.size, r = model.puzzle.regions
-        let x = c % n, y = c / n
-        func same(_ dx: Int, _ dy: Int) -> Bool {
-            let xx = x + dx, yy = y + dy
-            return xx >= 0 && xx < n && yy >= 0 && yy < n && r[yy * n + xx] == r[c]
-        }
-        let t = !same(0, -1), rr = !same(1, 0), b = !same(0, 1), l = !same(-1, 0)
-        return .init(top: t, right: rr, bottom: b, left: l,
-                     notchTL: !t && !l && !same(-1, -1), notchTR: !t && !rr && !same(1, -1),
-                     notchBR: !b && !rr && !same(1, 1), notchBL: !b && !l && !same(-1, 1))
     }
 }
 
@@ -389,5 +335,79 @@ private struct ShineSweep: View {
         .clipShape(RoundedRectangle(cornerRadius: size * 0.16))
         .allowsHitTesting(false)
         .onAppear { withAnimation(.easeOut(duration: 0.5).delay(delay)) { go = true } }
+    }
+}
+
+
+/// Wood, bed lips, soil tiles and rail ridges: everything on the board that a move never changes.
+private struct BoardBase: View, Equatable {
+    let n: Int
+    let cell: CGFloat
+    let regions: [Int]
+    let beds: [String]
+    var side: CGFloat { cell * CGFloat(n) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // Wooden base: shows as grooves between beds and runs straight into the tray
+            Art.image("wood_groove").resizable(resizingMode: .tile)
+                .frame(width: side, height: side)
+            // Beds: soil tiles clipped to one rounded bed shape (inset at bed borders, rounded outer
+            // corners, small rounded notch at inner corners), so each bed reads as one raised bed.
+            // dark wooden lip around every bed (the inner half is hidden under the soil)
+            ForEach(0..<(n * n), id: \.self) { c in
+                BedCellShape(edges: bedEdges(c), gap: cell * 0.08, radius: cell * 0.16)
+                    .stroke(Color(red: 0.36, green: 0.21, blue: 0.1).opacity(0.85), lineWidth: max(2, cell * 0.056))
+                    .frame(width: cell, height: cell)
+                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+            }
+            ZStack(alignment: .topLeading) {
+                ForEach(0..<(n * n), id: \.self) { c in
+                    // the tile is drawn a bit larger so its wavy painted edge is cut off: soil fills the cell
+                    ZStack {
+                        Art.image(beds[c]).resizable()
+                            .frame(width: cell * 1.14, height: cell * 1.14)
+                        // the whole tile on top, so every cell keeps its own soft rounded edge
+                        Art.image(beds[c]).resizable()
+                            .frame(width: cell * 0.97, height: cell * 0.97)
+                    }
+                        .frame(width: cell, height: cell)
+                        .clipShape(BedCellShape(edges: bedEdges(c), gap: cell * 0.08, radius: cell * 0.16))
+                        .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+                }
+            }
+            // soft light ridge along the middle of each wooden rail between beds
+            Path { p in
+                let r = regions
+                for y in 0..<n { for x in 0..<n {
+                    let c = y * n + x
+                    if x + 1 < n, r[c] != r[c + 1] {
+                        p.move(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y) * cell))
+                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell))
+                    }
+                    if y + 1 < n, r[c] != r[c + n] {
+                        p.move(to: CGPoint(x: CGFloat(x) * cell, y: CGFloat(y + 1) * cell))
+                        p.addLine(to: CGPoint(x: CGFloat(x + 1) * cell, y: CGFloat(y + 1) * cell))
+                    }
+                } }
+            }
+            .stroke(Color(red: 1.0, green: 0.9, blue: 0.7).opacity(0.6), style: StrokeStyle(lineWidth: max(1, cell * 0.025), lineCap: .round))
+            .blur(radius: cell * 0.01)
+        }
+        .frame(width: side, height: side, alignment: .topLeading)
+        .drawingGroup()
+    }
+
+    private func bedEdges(_ c: Int) -> BedCellShape.Edges {
+        let r = regions
+        let x = c % n, y = c / n
+        func same(_ dx: Int, _ dy: Int) -> Bool {
+            let xx = x + dx, yy = y + dy
+            return xx >= 0 && xx < n && yy >= 0 && yy < n && r[yy * n + xx] == r[c]
+        }
+        let t = !same(0, -1), rr = !same(1, 0), b = !same(0, 1), l = !same(-1, 0)
+        return .init(top: t, right: rr, bottom: b, left: l,
+                     notchTL: !t && !l && !same(-1, -1), notchTR: !t && !rr && !same(1, -1),
+                     notchBR: !b && !rr && !same(1, 1), notchBL: !b && !l && !same(-1, 1))
     }
 }

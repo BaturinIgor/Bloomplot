@@ -11,6 +11,8 @@ struct WinOverlay: View {
     @State private var bob = false
     @State private var doubled = false
     @State private var kept = false
+    @State private var coinShown = 0          // counts up to the coins won, with ticks
+    @State private var coinHop = false
 
     private func keep(_ n: Int, via: String) {
         progress.d.streak = n
@@ -46,6 +48,28 @@ struct WinOverlay: View {
                 }
             }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bob = true }
+            countCoins(to: r.coins, after: 1.0)
+        }
+        .onChange(of: doubled) { d in if d { countCoins(to: r.coins * 2, after: 0.2) } }
+    }
+
+    /// The coin number ticks up to the prize, then the chip hops with a coin sound.
+    private func countCoins(to total: Int, after: Double) {
+        guard total > 0 else { coinShown = 0; return }
+        if Launch.isScreenshot { coinShown = total; return }
+        let from = coinShown, steps = 12
+        for k in 1...steps {
+            DispatchQueue.main.asyncAfter(deadline: .now() + after + Double(k) * 0.045) {
+                coinShown = from + (total - from) * k / steps
+                if k % 3 == 0 { Sound.play(.tick, volume: 0.3) }
+                if k == steps {
+                    Sound.play(.coin); Haptics.soft()
+                    withAnimation(.spring(response: 0.2, dampingFraction: 0.45)) { coinHop = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { coinHop = false }
+                    }
+                }
+            }
         }
     }
 
@@ -71,7 +95,8 @@ struct WinOverlay: View {
                 .frame(width: 300, height: 292)
                 // rewards row
                 HStack(spacing: 10) {
-                    rewardChip("cur_coin", "+\(r.coins * (doubled ? 2 : 1))")
+                    rewardChip("cur_coin", "+\(coinShown)", reserve: "+\(r.coins * (doubled ? 2 : 1))")
+                        .scaleEffect(coinHop ? 1.18 : 1)
                     if r.gardenStars > 0 { rewardChip("cur_star", "+\(r.gardenStars)") }
                     if r.seed { rewardChip("mystery_seed_closed", "+1") }
                     if r.racePoints > 0 { rewardChip("dq_trophy", "+\(r.racePoints)") }
@@ -161,10 +186,14 @@ struct WinOverlay: View {
         }
     }
 
-    private func rewardChip(_ icon: String, _ text: String) -> some View {
+    /// reserve: the final text, laid out invisibly so a counting number never makes the row jump.
+    private func rewardChip(_ icon: String, _ text: String, reserve: String? = nil) -> some View {
         HStack(spacing: 4) {
             Art.image(icon).resizable().scaledToFit().frame(width: 30, height: 30)
-            OutlinedText(text: text, size: 20)
+            ZStack(alignment: .leading) {
+                if let reserve { OutlinedText(text: reserve, size: 20).hidden() }
+                OutlinedText(text: text, size: 20)
+            }
         }
         .padding(.horizontal, 14).padding(.vertical, 5)
         .background(Art.slice("reward_chip", height: 40, capFrac: 0.5))

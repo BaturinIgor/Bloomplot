@@ -28,6 +28,7 @@ final class GameModel: ObservableObject {
     @Published var showWin = false
     @Published var lastPlanted: Int? = nil
     @Published var shakeCell: Int? = nil
+    private var chain = 0                           // finished beds/lines in a row, for the rising chime
     @Published var completedUnits: Set<Int> = []    // cells of rows/cols/beds that are correctly finished (green flash)
     @Published var reward = WinReward()
     /// Paid boosters used this level (they break the clean-solve streak like hints do).
@@ -54,6 +55,7 @@ final class GameModel: ObservableObject {
         state = PlayState(g.puzzle)
         if let f = Launch.double("-fill") { prefill(f) }
         conflicts = state.conflicts
+        if PerfProbe.enabled { autoplay() }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             let now = Date()
@@ -89,7 +91,9 @@ final class GameModel: ObservableObject {
         Haptics.tap()
         if m == .sprout {
             lastPlanted = c
-            if state.mistakes > before { mistake(c) } else { checkLines(around: c) }
+            if state.mistakes > before { mistake(c) } else { Sound.play(.pop, volume: 0.55); checkLines(around: c) }
+        } else if m == .pebble {
+            Sound.play(.tick, volume: 0.35)
         }
         afterMove()
     }
@@ -97,7 +101,7 @@ final class GameModel: ObservableObject {
     func pebble(_ cells: [Int]) {
         guard !state.solved, onlyCell == nil else { return }
         state.dragPebbles(cells)
-        if !cells.isEmpty { Haptics.soft() }
+        if !cells.isEmpty { Haptics.soft(); Sound.play(.tick, volume: 0.22) }
     }
 
     func undo() {
@@ -220,6 +224,8 @@ final class GameModel: ObservableObject {
 
     private func mistake(_ c: Int) {
         Haptics.error()
+        chain = 0
+        Sound.play(.fail, volume: 0.4)
         shakeCell = c
         setMood(.sad, for: 1.2)
         Task { [weak self] in
@@ -240,6 +246,9 @@ final class GameModel: ObservableObject {
         }
         if done.isEmpty { setMood(.happy, for: 0.7); return }
         Haptics.success()
+        // Each bed or line finished in a row rings a little higher (reset by a mistake).
+        chain += 1
+        if !state.solved { Sound.play(.sparkle, volume: 0.7, rate: min(1.6, 1 + Float(chain - 1) * 0.08)) }
         withAnimation(.easeOut(duration: 0.2)) { completedUnits = done }
         setMood(.happy, for: 1.0)
         Task { [weak self] in
@@ -268,6 +277,8 @@ final class GameModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: i == 0 ? 250_000_000 : 110_000_000)
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { _ = self?.budded.insert(c) }
                 Haptics.soft()
+                // The bloom wave climbs a little scale of soft pops.
+                Sound.play(.pop, volume: 0.35, rate: min(1.6, 0.9 + Float(i) * 0.07))
                 let cc = c
                 Task { [weak self] in
                     try? await Task.sleep(nanoseconds: 260_000_000)
@@ -305,6 +316,27 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
             if let then { then() } else { withAnimation(.easeInOut(duration: 0.15)) { self?.mood = .idle } }
+        }
+    }
+
+    /// CI perf run: play the level like a player (pebbles, a wrong flower, then the solution) so every
+    /// effect (puff, pebble drop, shine, chime, bloom wave, win count-up) is measured.
+    private func autoplay() {
+        let sol = puzzle.solution
+        let others = (0..<(puzzle.size * puzzle.size)).filter { !sol.contains($0) && !state.isLocked($0) }
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            for c in others.prefix(8) {
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { self?.tap(c) }
+            }
+            for c in sol where self?.state.isLocked(c) == false {
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) {
+                    self?.tap(c)
+                    if self?.state.marks[c] == .pebble { self?.tap(c) }
+                }
+            }
         }
     }
 

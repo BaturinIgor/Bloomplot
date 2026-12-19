@@ -109,6 +109,16 @@ struct GardenScreen: View {
     }
 
     // MARK: garden objects
+    /// Degrees of breeze sway; 0 for things that should stand still (buildings, water, paths).
+    static func sway(_ id: String) -> Double {
+        switch id {
+        case "tree", "desert_palm", "japan_bamboo", "tropic_bananas": return 1.2
+        case "swing", "moon_swing", "lanterns", "japan_lantern", "birdhouse", "tropic_parrot", "moon_owlpost": return -1.0
+        case "japan_bonsai", "moon_glowshrooms": return 0.6
+        default: return 0
+        }
+    }
+
     private func position(of id: String, w: CGFloat, h: CGFloat) -> CGPoint {
         guard let o = Decor.byId(id) else { return .zero }
         return CGPoint(x: o.x * w, y: o.y * h)
@@ -127,6 +137,8 @@ struct GardenScreen: View {
                     .colorMultiply(garden.zone == .moon ? Color(red: 0.80, green: 0.86, blue: 1.0) : .white)
                     .opacity(stage == 0 ? 0.55 : 1)
                     .scaleEffect(justBuilt == o.id ? 1.08 : 1)
+                    // Living things sway a little in the breeze (built objects only, one shared clock).
+                    .rotationEffect(.degrees(stage > 0 ? Self.sway(o.id) * (bob ? 1 : -1) : 0), anchor: .bottom)
                     .id("\(o.id)_\(stage)")
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .position(x: o.x * w, y: o.y * h)

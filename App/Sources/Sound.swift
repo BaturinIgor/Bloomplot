@@ -16,17 +16,19 @@ enum Sound {
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
-    static func play(_ fx: Fx, volume: Float = 0.8) {
-        guard Progress.shared.d.sound, !Launch.isScreenshot else { return }
+    /// rate > 1 raises the pitch (used for the rising chime when beds and lines complete in a row).
+    static func play(_ fx: Fx, volume: Float = 0.8, rate: Float = 1) {
+        guard Progress.shared.d.sound, !Launch.isScreenshot || PerfProbe.enabled else { return }
         configure()
         let name = "sfx_" + fx.rawValue
         var list = players[name] ?? []
         if let free = list.first(where: { !$0.isPlaying }) {
-            free.volume = volume; free.currentTime = 0; free.play(); return
+            free.volume = volume; free.rate = rate; free.currentTime = 0; free.play(); return
         }
         guard list.count < 4, let url = Bundle.main.url(forResource: name, withExtension: "caf", subdirectory: "Audio"),
               let p = try? AVAudioPlayer(contentsOf: url) else { return }
-        p.volume = volume; p.prepareToPlay(); p.play()
+        p.enableRate = true
+        p.volume = volume; p.rate = rate; p.prepareToPlay(); p.play()
         list.append(p); players[name] = list
     }
 

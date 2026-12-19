@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import BloomCore
 
 /// The garden board: beds, wooden edging between beds, sprouts, pebbles, flowers and glows.
@@ -9,6 +10,7 @@ struct BoardView: View {
     @State private var dragStart: Int? = nil
     @State private var ripples: [Ripple] = []
     @State private var bursts: [Burst] = []
+    @State private var puffs: [Burst] = []
     @State private var seenBloom: Set<Int> = []
     struct Ripple: Identifiable { let id = UUID(); let c: Int }
     struct Burst: Identifiable { let id = UUID(); let c: Int }
@@ -77,6 +79,15 @@ struct BoardView: View {
             ForEach(bursts) { b in
                 PetalBurst(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
             }
+            // Little puff of soil where a flower is planted.
+            ForEach(puffs) { b in
+                SoilPuff(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
+            }
+            // A finished bed or line: a shine runs across it with a few glints.
+            ForEach(Array(model.completedUnits), id: \.self) { c in
+                ShineSweep(size: cell, delay: Double(c % n + c / n) * 0.035)
+                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+            }
         }
         .frame(width: side, height: side, alignment: .topLeading)
         .onReceive(model.$bloomed) { now in
@@ -87,6 +98,11 @@ struct BoardView: View {
             bursts.append(contentsOf: added)
             let ids = Set(added.map(\.id))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { bursts.removeAll { ids.contains($0.id) } }
+        }
+        .onReceive(model.$lastPlanted.dropFirst()) { c in
+            guard let c, model.state.marks[c] == .sprout, !model.state.solved else { return }
+            let p = Burst(c: c); puffs.append(p)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { puffs.removeAll { $0.id == p.id } }
         }
         .contentShape(Rectangle())
         .gesture(dragGesture)
@@ -236,7 +252,9 @@ private struct CellContent: View {
                 .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
             } else if mark == .pebble {
                 PebbleCluster(seed: c, cell: cell)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                    // Pebbles drop in from a little above and bounce (spring below).
+                    .transition(.asymmetric(insertion: .offset(y: -cell * 0.22).combined(with: .scale(scale: 0.8)).combined(with: .opacity),
+                                            removal: .opacity))
             }
         }
         .modifier(Shake(amount: model.shakeCell == c ? 1 : 0))
@@ -271,8 +289,8 @@ private struct RippleView: View {
     }
 }
 
-/// A few painted petals that fly out when a flower opens.
-private struct PetalBurst: View {
+/// A few painted petals that fly out when a flower opens (also the confetti of a seed reveal).
+struct PetalBurst: View {
     let size: CGFloat
     @State private var go = false
     private static let names = ["fx_petal_pink", "fx_petal_yellow", "fx_petal_white", "fx_petal_lilac", "fx_leaf_1"]
@@ -324,5 +342,52 @@ private struct PebbleCluster: View {
             }
         }
         .frame(width: cell, height: cell)
+    }
+}
+
+
+/// Small clods of soil that pop out of a cell when a flower is planted (0.45 s, then removed).
+private struct SoilPuff: View {
+    let size: CGFloat
+    @State private var go = false
+    var body: some View {
+        ZStack {
+            ForEach(0..<5, id: \.self) { i in
+                let a = Double.pi * (1.1 + Double(i) * 0.2)          // fan upwards
+                Circle()
+                    .fill(Color(red: 0.45, green: 0.3, blue: 0.18).opacity(0.85))
+                    .frame(width: size * (i % 2 == 0 ? 0.09 : 0.07), height: size * (i % 2 == 0 ? 0.09 : 0.07))
+                    .offset(x: go ? cos(a) * size * 0.38 : 0, y: (go ? sin(a) * size * 0.3 : 0) + size * 0.22)
+                    .opacity(go ? 0 : 1)
+            }
+        }
+        .frame(width: size, height: size)
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.easeOut(duration: 0.45)) { go = true } }
+    }
+}
+
+/// A soft light band that runs across a cell of a finished bed or line, plus a glint.
+private struct ShineSweep: View {
+    let size: CGFloat
+    let delay: Double
+    @State private var go = false
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [.clear, .white.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: size * 0.5, height: size * 1.6)
+                .rotationEffect(.degrees(20))
+                .offset(x: go ? size : -size)
+            Circle().fill(.white)
+                .frame(width: size * 0.1, height: size * 0.1)
+                .blur(radius: size * 0.02)
+                .scaleEffect(go ? 1.4 : 0.1)
+                .opacity(go ? 0 : 1)
+                .offset(x: size * 0.22, y: -size * 0.2)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.16))
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.easeOut(duration: 0.5).delay(delay)) { go = true } }
     }
 }

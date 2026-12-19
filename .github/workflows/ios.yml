@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "compile | screens | store | testflight"
+        description: "compile | screens | store | testflight | perf"
         required: true
         default: screens
         type: choice
-        options: [compile, screens, store, testflight]
+        options: [compile, screens, store, testflight, perf]
       marketing_version:
         description: "Version shown in the store"
         required: false
@@ -70,7 +70,7 @@ jobs:
         working-directory: App
         run: |
           set -o pipefail
-          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration Debug \
+          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration ${{ inputs.mode == 'perf' && 'Release' || 'Debug' }} \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             -clonedSourcePackagesDirPath ~/spm \
             CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions | tail -80
@@ -125,6 +125,31 @@ jobs:
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           ls -la ../screens
+      - name: Performance probe (Release build, app plays itself)
+        if: inputs.mode == 'perf'
+        working-directory: App
+        run: |
+          APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
+          mkdir -p ../screens; : > ../screens/perf.txt
+          for DEV in "iPhone SE (3rd generation)" "iPhone 17 Pro Max"; do
+            UDID=$(xcrun simctl create "perf" "$DEV" 2>/dev/null) || { echo "no $DEV"; continue; }
+            xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            run() { NAME=$1; SECS=$2; shift 2
+                    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                    DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data); rm -f "$DATA/Documents/perf.txt"
+                    xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" -perf "$SECS" >/dev/null
+                    sleep $((SECS + 5))
+                    echo "$DEV $NAME $(cat "$DATA/Documents/perf.txt" 2>/dev/null || echo 'no result')" | tee -a ../screens/perf.txt
+                    xcrun simctl io "$UDID" screenshot "../screens/perf_$(echo "$DEV" | tr -cd 'A-Za-z0-9')_$NAME.png"; }
+            run idle_garden 12 -screen home -level 60 -decor 6 -gstars 40
+            run moon_garden 12 -screen home -level 260 -decor 38 -gstars 30
+            run play_l25 20 -screen game -level 25
+            run play_l120 30 -screen game -level 120
+            run play_l200 34 -screen game -level 200
+            xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
+          done
+          cat ../screens/perf.txt
       - name: Store screenshots (6.9", every language)
         if: inputs.mode == 'store'
         working-directory: App
@@ -230,5 +255,5 @@ jobs:
           cd screens || exit 0
           git init -q -b screens && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens run ${{ github.run_number }} (${{ github.sha }})"
-          BR=screens; [ "${{ inputs.mode }}" = "store" ] && BR=store-raw
+          BR=screens; [ "${{ inputs.mode }}" = "store" ] && BR=store-raw; [ "${{ inputs.mode }}" = "perf" ] && BR=perf
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:$BR

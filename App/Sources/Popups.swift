@@ -147,6 +147,7 @@ struct SeedOpenPopup: View {
     @State private var phase = 0          // 0 closed, 1 cracking, 2 open, 3 prizes
     @State private var prizes: [Meta.SeedPrize] = []
     @State private var wobble = false
+    @State private var burstID = 0
 
     var body: some View {
         Popup(title: L10n.t(.mysterySeed), onClose: onClose) {
@@ -160,6 +161,7 @@ struct SeedOpenPopup: View {
             .frame(height: 190)
             if phase == 3 {
                 HStack(spacing: 10) { ForEach(Array(prizes.enumerated()), id: \.offset) { _, p in prizeView(p) } }
+                    .overlay(PetalBurst(size: 150).id(burstID))
                     .transition(.scale.combined(with: .opacity))
             } else {
                 InkText(text: progress.d.seeds > 0 ? L10n.seedsLeft(progress.d.seeds) : L10n.t(.seedHow), size: 15)
@@ -208,7 +210,9 @@ struct SeedOpenPopup: View {
             let got = Meta.openSeed(&p, rng: &rng)
             progress.d = p
             Analytics.log("seed_open", ["seeds_left": p.seeds])
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { prizes = got; phase = 3 }
+            burstID += 1
+            Sound.play(.sparkle)
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { prizes = got; phase = 3 }
         }
     }
 }

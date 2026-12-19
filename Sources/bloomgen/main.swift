@@ -117,6 +117,7 @@ case "bots":
     print(String(format: "DAILY %d days: score %d–%d, worst gen %.2fs", days, dailyScores.min() ?? 0, dailyScores.max() ?? 0, dailyWorst))
     print("FAILURES \(fails.count)")
     for f in fails.prefix(80) { print("FAIL " + f) }
+    if !fails.isEmpty { exit(1) }
 case "export":
     let from = Int(args[2]) ?? 1, to = Int(args[3]) ?? 100
     var all: [Puzzle] = []

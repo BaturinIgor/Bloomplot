@@ -38,16 +38,15 @@ public enum Progression {
         }
         // Ceiling of a normal level here; tricky beds and bosses are measured against it.
         let normalCeil = max(minScore + 10, 8 + level / 6)
+        let trickyCeil = normalCeil + 4 + max(4, normalCeil / 3)
         switch kind {
         case .normal: if level > 10 { maxScore = normalCeil }
         case .hard:
             lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
             // «Tricky bed» must be noticeably harder than its neighbours, not just a different technique label.
-            // Floor = the normal ceiling + 4 (round 5: L25/L130/L155 fell back into the normal band).
-            if level > 10 { minScore = max(minScore, normalCeil + 4) }
-            // …but never a wall: bots found tricky beds 3–4× harder than the 10 levels before them
-            // from level 140 on. Cap at about twice the normal ceiling.
-            if level > 120 { maxScore = max(minScore + 12, 2 * (8 + level / 6)) }
+            // Band = normal ceiling + 4 … + a third more (round 5: tricky beds fell into the normal band,
+            // or spiked 3× above it). Bosses start right above this band.
+            if level > 10 { minScore = max(minScore, normalCeil + 4); maxScore = trickyCeil }
         case .boss:
             size = min(10, size + 1)
             lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!)
@@ -56,12 +55,11 @@ public enum Progression {
             hi = level < 120 ? max(lo, .groupConfinement) : .contradiction
             maxScore = level < 60 ? 45 : level < 200 ? 80 : 120
             // Always above the tricky beds around it (round 5: boss 100 scored below tricky 90).
-            minScore = max(minScore, normalCeil + 8)
-            if level < 200 { minScore = max(minScore, 10 + level / 5) }
+            minScore = max(minScore, trickyCeil + 1)
             givens = true
         }
         var perUnit = 1
-        if kind == .boss && level >= 200 && level % 40 == 0 { perUnit = 2; size = 10; lo = .lastSpot; hi = .contradiction; minScore = 45; maxScore = 110; givens = true }
+        if kind == .boss && level >= 200 && level % 40 == 0 { perUnit = 2; size = 10; lo = .lastSpot; hi = .contradiction; minScore = trickyCeil + 1; maxScore = trickyCeil + 40; givens = true }
         let stones = level > 40 && level % 3 == 1 ? min(3, 1 + level / 150) : 0
         let cfg = GeneratorConfig(size: size, perUnit: perUnit, stones: stones, minTechnique: lo, maxTechnique: hi,
                                   allowGivens: givens, minScore: minScore, maxScore: maxScore)

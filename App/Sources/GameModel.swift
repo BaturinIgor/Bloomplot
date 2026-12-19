@@ -288,6 +288,11 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_100_000_000)
             withAnimation(.easeInOut(duration: 0.35)) { self?.showWin = true }
         }
+        // Safety net: whatever happens to the bloom wave, a solved board always gets its win screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 + Double(cells.count) * 0.11 + 2.5) { [weak self] in
+            guard let self, !self.showWin else { return }
+            withAnimation(.easeInOut(duration: 0.35)) { self.showWin = true }
+        }
         if isDaily {
             let p = Progress.shared
             let fresh = !p.d.dailyDone.contains(dailyKey)

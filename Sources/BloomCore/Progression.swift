@@ -42,6 +42,9 @@ public enum Progression {
             lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
             // «Tricky bed» must be noticeably harder than its neighbours, not just a different technique label.
             if level > 10 { minScore = max(minScore, 8 + level / 6) }
+            // …but never a wall: bots found tricky beds 3–4× harder than the 10 levels before them
+            // from level 140 on. Cap at about twice the normal ceiling.
+            if level > 120 { maxScore = max(minScore + 12, 2 * (8 + level / 6)) }
         case .boss:
             size = min(10, size + 1)
             lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!)

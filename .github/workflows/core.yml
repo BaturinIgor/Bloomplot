@@ -10,6 +10,10 @@ on:
         description: "Generate levels 1..N and print grades"
         required: false
         default: "120"
+      bots_to:
+        description: "Bots play levels 1..N (+ 90 dailies); 0 = skip"
+        required: false
+        default: "0"
 
 jobs:
   test:
@@ -25,3 +29,6 @@ jobs:
       - name: Level generator bench
         if: always()
         run: swift run -c release bloomgen bench 1 ${{ inputs.bench_to || '120' }}
+      - name: Bots play every level
+        if: always() && inputs.bots_to != '' && inputs.bots_to != '0'
+        run: swift run -c release bloomgen bots 1 ${{ inputs.bots_to }} 90

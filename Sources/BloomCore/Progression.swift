@@ -54,7 +54,7 @@ public enum Progression {
             // Early bosses: a step up, not a wall. No what-if chains before level 100, and a score cap
             // that the golden-sprout pass enforces.
             hi = level < 100 ? max(lo, .groupConfinement) : .contradiction
-            maxScore = level < 60 ? 45 : level < 200 ? 80 : 120
+            maxScore = min(level < 60 ? 45 : level < 200 ? 80 : 120, trickyCeil + 24)   // a step, not a 3× wall
             // Always above the tricky beds around it (round 5: boss 100 scored below tricky 90).
             minScore = max(minScore, trickyCeil + 1)
             givens = true

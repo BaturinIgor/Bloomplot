@@ -54,6 +54,22 @@ enum Sound {
         }
     }
 
+    /// Load every effect once at launch, off the main thread, so the first chime of a level
+    /// doesn't open a file mid-animation (perf run: first plays caused the long frames).
+    static func warmUp() {
+        guard !Launch.isScreenshot || PerfProbe.enabled else { return }
+        queue.async {
+            configure()
+            var names = ["click", "coin", "sparkle", "tick", "win", "fanfare", "fail", "merge_pop", "dig_reveal"].map { "sfx_" + $0 }
+            for i in 0..<8 { names += ["sfx_sparkle_\(i)", "sfx_merge_pop_\(i)"] }
+            for n in names where players[n] == nil {
+                guard let url = Bundle.main.url(forResource: n, withExtension: "caf", subdirectory: "Audio"),
+                      let p = try? AVAudioPlayer(contentsOf: url) else { continue }
+                p.prepareToPlay(); players[n] = [p]
+            }
+        }
+    }
+
     /// Music steps back under a jingle, then returns.
     @MainActor static func duckMusic(for seconds: Double) {
         guard let m = music, m.isPlaying else { return }

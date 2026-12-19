@@ -109,13 +109,18 @@ struct WinOverlay: View {
                     statChip("sprout_wilted", "\(model.state.mistakes)")
                     statChip("b_hint", "\(model.state.hintsUsed)")
                 }
-                .opacity(shown >= 3 ? 0.95 : 0)
+                // Numbers always sit on a plaque (round 5 UI: bare numbers on the dim backdrop).
+                .padding(.horizontal, 14).padding(.vertical, 4)
+                .background(Art.slice("reward_chip", height: 38, capFrac: 0.5))
+                .opacity(shown >= 3 ? 1 : 0)
                 if r.streak > 0 {
                     HStack(spacing: 6) {
                         StreakBadge(streak: r.streak)
                         OutlinedText(text: L10n.t(.cleanStreak), size: 15)
                         if r.multiplier > 1 { OutlinedText(text: "×\(Format.mult(r.multiplier))", size: 17, color: Color(red: 1, green: 0.85, blue: 0.3)) }
                     }
+                    .padding(.horizontal, 14).padding(.vertical, 3)
+                    .background(Art.slice("reward_chip", height: 38, capFrac: 0.5))
                     .opacity(shown >= 3 ? 1 : 0)
                 }
                 Art.image("gardener_cheer").resizable().scaledToFit().frame(height: model.isDaily ? 104 : 120)

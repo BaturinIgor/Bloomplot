@@ -114,7 +114,12 @@ struct GardenScreen: View {
         switch s { case "shop": .shop; case "album": .album; case "race": .race; case "settings": .settings; case "seeds": .seeds; case "daily": .daily; case "map": .map; default: nil }
     }
 
-    private var raceBadge: Int { progress.d.race == nil || progress.d.race?.place != nil && progress.d.race?.claimed == false ? 1 : 0 }
+    /// New race to start, or a prize waiting: finished at the top, or time ran out and it isn't claimed yet.
+    private var raceBadge: Int {
+        guard let r = progress.d.race else { return 1 }
+        let over = r.place != nil || Date().timeIntervalSince1970 >= r.endsAt
+        return over && !r.claimed ? 1 : 0
+    }
 
     private func open(_ s: HomeSheet) {
         let name: String = { if case .restore = s { return "restore" }; return String(describing: s) }()

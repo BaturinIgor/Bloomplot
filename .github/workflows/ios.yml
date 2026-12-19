@@ -89,10 +89,14 @@ jobs:
             shot() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
                      xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 8
                      xcrun simctl io "$UDID" screenshot "../screens/${TAG}_$NAME.png"; }
+            # Big boards build for a while in a Debug simulator: wait for the board, not the loader.
+            shotw() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                     xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 30
+                     xcrun simctl io "$UDID" screenshot "../screens/${TAG}_$NAME.png"; }
             NAME=home;    shot -screen home -level 1
             NAME=l1;      shot -screen game -level 1 -fill 0.4
             NAME=l25;     shot -screen game -level 25 -fill 0.5
-            NAME=l120;    shot -screen game -level 120 -fill 0.3
+            NAME=l120;    shotw -screen game -level 120 -fill 0.3
             NAME=win;     shot -screen win -level 7 -fill 1 -streak 4
             NAME=garden0; shot -screen home -level 1 -gstars 3
             NAME=garden6; shot -screen home -level 60 -decor 6 -gstars 40
@@ -107,7 +111,7 @@ jobs:
             NAME=album_se; shot -screen home -level 30 -sheet album -cards 40
             NAME=newrule_boss;   shot -screen game -level 20 -sheet newrule
             NAME=newrule_stones; shot -screen game -level 43 -sheet newrule
-            NAME=l200;    shot -screen game -level 200 -fill 0.3
+            NAME=l200;    shotw -screen game -level 200 -fill 0.3
             for SH in shop album race seeds daily settings map; do NAME=sheet_$SH; shot -screen home -level 30 -sheet $SH -cards 12 -seeds 2 -race 1 -decor 3; done
             if [ "$TAG" = "iPhoneSE3rdgeneration" ]; then
               # Every language on the smallest phone: text must fit everywhere.

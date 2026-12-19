@@ -55,7 +55,9 @@ struct IconButton: View {
                             ZStack {
                                 Art.image("ui_dot").resizable().frame(width: 24, height: 24)
                                 Text("\(min(badge, 99))").font(.nunito(12)).foregroundColor(.white)
-                            }.offset(x: 6, y: -4)
+                            }
+                            .attention(true)          // something new waits here: the dot hops now and then
+                            .offset(x: 6, y: -4)
                         }
                     }
                 // Up to two lines, never "…" and never below 12 pt.
@@ -233,4 +235,49 @@ struct SunRays: View {
 private struct PopupHeight: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Every few seconds, while `active`: a little hop (badges) and/or a light band across (affordable
+/// buttons). One sleeping task per view, cancelled when the view goes away; nothing runs when idle.
+struct Attention: ViewModifier {
+    var active: Bool
+    var hop = true
+    var shine = false
+    var every: Double = 2.8
+    var corner: CGFloat = 12
+    @State private var up = false
+    @State private var sweep = false
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if shine && active {
+                    GeometryReader { g in
+                        LinearGradient(colors: [.clear, .white.opacity(0.6), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: g.size.width * 0.35)
+                            .rotationEffect(.degrees(18))
+                            .offset(x: sweep ? g.size.width * 1.2 : -g.size.width * 0.5)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: corner))
+                    .allowsHitTesting(false)
+                }
+            }
+            .scaleEffect(hop && up ? 1.15 : 1)
+            .task(id: active) {
+                guard active, Juice.on, !Launch.isScreenshot || PerfProbe.enabled else { return }
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: UInt64(every * 1_000_000_000))
+                    if Task.isCancelled { break }
+                    if hop { withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { up = true } }
+                    if shine { sweep = false; withAnimation(.easeInOut(duration: 0.7)) { sweep = true } }
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    if hop { withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { up = false } }
+                }
+            }
+    }
+}
+
+extension View {
+    func attention(_ active: Bool, hop: Bool = true, shine: Bool = false, corner: CGFloat = 12) -> some View {
+        modifier(Attention(active: active, hop: hop, shine: shine, corner: corner))
+    }
 }

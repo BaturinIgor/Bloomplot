@@ -167,6 +167,7 @@ struct GardenScreen: View {
                     }
                     .padding(.horizontal, 10).frame(height: 40)
                     .background(Art.image(can ? "btn_gold" : "btn_grey").resizable())
+                    .attention(can, hop: false, shine: true)
                     .overlay(alignment: .bottom) {
                         if coins > 0 {
                             HStack(spacing: 2) {
@@ -206,6 +207,7 @@ struct GardenScreen: View {
                     }
                     .padding(.horizontal, 8).frame(height: 40)
                     .background(Art.image(ready ? "btn_gold" : "btn_grey").resizable())
+                    .attention(ready, hop: false, shine: true)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 14)
                 // the strip art has ~10 pt of transparent margin top and bottom: pull it out so text sits on the painted band

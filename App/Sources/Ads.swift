@@ -87,6 +87,11 @@ final class Ads: NSObject, ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.ad = ad; self.ad?.fullScreenContentDelegate = self
+                // Impression-level revenue for analytics (round 5: ad income was invisible).
+                self.ad?.paidEventHandler = { v in
+                    Analytics.log("ad_revenue", ["value": v.value.doubleValue, "currency": v.currencyCode,
+                                                 "precision": v.precision.rawValue, "format": "rewarded"])
+                }
                 self.ready = ad != nil
                 if err != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + self.retryDelay) { self.load() }

@@ -93,9 +93,15 @@ final class Store: ObservableObject {
                 pr.d.paidTx[tx] = id
                 UserDefaults.standard.set(true, forKey: "tx_\(tx)")
                 pr.saveNow()   // persist before finishing the transaction
+                // The transaction carries what was paid (iOS 17+); the loaded product is the fallback.
                 let price = products[id]
-                Analytics.log("purchase", ["id": id, "value": NSDecimalNumber(decimal: price?.price ?? 0).doubleValue,
-                                           "currency": price?.priceFormatStyle.currencyCode ?? ""])
+                var value = NSDecimalNumber(decimal: price?.price ?? 0).doubleValue
+                var currency = price?.priceFormatStyle.currencyCode ?? ""
+                if #available(iOS 17.0, *), let paid = t.price {
+                    value = NSDecimalNumber(decimal: paid).doubleValue
+                    if let c = t.currency?.identifier { currency = c }
+                }
+                if !restoring { Analytics.log("purchase", ["id": id, "value": value, "currency": currency]) }
             }
         }
         await t.finish()

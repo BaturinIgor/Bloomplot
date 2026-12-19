@@ -7,6 +7,7 @@ struct WinOverlay: View {
     @ObservedObject var ads = Ads.shared
     let onNext: () -> Void
     let onHome: () -> Void
+    var onShop: (() -> Void)? = nil
     @State private var shown = 0
     @State private var bob = false
     @State private var doubled = false
@@ -137,7 +138,7 @@ struct WinOverlay: View {
                             }
                         }
                         Button {
-                            guard progress.d.dew >= 10 else { Sound.play(.fail); return }
+                            guard progress.d.dew >= 10 else { onShop?(); return }   // not enough dew: the shop, not a dead button
                             progress.d.dew -= 10; keep(r.lostStreak, via: "dew")
                         } label: {
                             HStack(spacing: 3) {

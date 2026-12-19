@@ -84,7 +84,8 @@ struct GameScreen: View {
         .background(GardenBackground(zone: Zone.of(level: level)))
         .overlay {
             if model.showWin || Launch.value("-screen") == "win" && model.state.solved {
-                WinOverlay(model: model, onNext: model.isDaily ? onExit : onNext, onHome: onExit).transition(.opacity)
+                WinOverlay(model: model, onNext: model.isDaily ? onExit : onNext, onHome: onExit,
+                           onShop: { withAnimation { showShop = true } }).transition(.opacity)
             }
         }
         .overlay { if let id = outOf { OutOfBoosterPopup(id: id, onClose: { withAnimation { outOf = nil } },

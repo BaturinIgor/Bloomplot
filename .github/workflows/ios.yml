@@ -150,6 +150,7 @@ jobs:
             run play_l200 34 -screen game -level 200
             # Same runs without the new effects: what the juice itself costs.
             run play_l120_nojuice 30 -screen game -level 120 -nojuice 1
+            run play_l120_nosound 30 -screen game -level 120 -nosound 1
             run play_l200_nojuice 34 -screen game -level 200 -nojuice 1
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done

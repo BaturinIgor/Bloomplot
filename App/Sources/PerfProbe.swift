@@ -14,7 +14,7 @@ final class PerfProbe: NSObject {
     private var startWall = Date()
     private var startCPU: Double = 0
 
-    static var enabled: Bool { Launch.value("-perf") != nil }
+    nonisolated static var enabled: Bool { Launch.value("-perf") != nil }
 
     func start() {
         guard Self.enabled, link == nil else { return }

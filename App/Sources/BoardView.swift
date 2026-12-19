@@ -10,7 +10,6 @@ struct BoardView: View {
     @State private var dragStart: Int? = nil
     @State private var ripples: [Ripple] = []
     @State private var bursts: [Burst] = []
-    @State private var puffs: [Burst] = []
     @State private var seenBloom: Set<Int> = []
     struct Ripple: Identifiable { let id = UUID(); let c: Int }
     struct Burst: Identifiable { let id = UUID(); let c: Int }
@@ -29,7 +28,12 @@ struct BoardView: View {
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
             // Cell content
             ForEach(0..<(n * n), id: \.self) { c in
-                CellContent(model: model, c: c, cell: cell)
+                CellContent(c: c, cell: cell, mark: model.state.marks[c],
+                            isStone: model.puzzle.stones.contains(c), isGiven: model.puzzle.givens.contains(c),
+                            bad: model.conflicts.contains(c), bloomed: model.bloomed.contains(c),
+                            budded: model.budded.contains(c), shaking: model.shakeCell == c,
+                            flower: model.bed(of: c).flower)
+                    .equatable()
                     .frame(width: cell, height: cell)
                     .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
             }
@@ -41,9 +45,7 @@ struct BoardView: View {
                 PetalBurst(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
             }
             // Little puff of soil where a flower is planted.
-            ForEach(puffs) { b in
-                SoilPuff(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
-            }
+            PuffLayer(model: model, n: n, cell: cell)
             // A finished bed or line: a shine runs across it with a few glints.
             ForEach(Juice.on ? Array(model.completedUnits) : [], id: \.self) { c in
                 ShineSweep(size: cell, delay: Double(c % n + c / n) * 0.035)
@@ -59,11 +61,6 @@ struct BoardView: View {
             bursts.append(contentsOf: added)
             let ids = Set(added.map(\.id))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { bursts.removeAll { ids.contains($0.id) } }
-        }
-        .onReceive(model.$lastPlanted.dropFirst()) { c in
-            guard Juice.on, let c, model.state.marks[c] == .sprout, !model.state.solved else { return }
-            let p = Burst(c: c); puffs.append(p)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { puffs.removeAll { $0.id == p.id } }
         }
         .contentShape(Rectangle())
         .gesture(dragGesture)
@@ -160,25 +157,29 @@ struct BedCellShape: Shape {
     }
 }
 
-private struct CellContent: View {
-    @ObservedObject var model: GameModel
+/// One cell's plant or pebble. Plain values in, so SwiftUI skips every cell a move didn't touch.
+private struct CellContent: View, Equatable {
     let c: Int
     let cell: CGFloat
+    let mark: Mark
+    let isStone: Bool
+    let isGiven: Bool
+    let bad: Bool
+    let bloomed: Bool
+    let budded: Bool
+    let shaking: Bool
+    let flower: String
 
     var body: some View {
-        let mark = model.state.marks[c]
-        let isStone = model.puzzle.stones.contains(c)
-        let isGiven = model.puzzle.givens.contains(c)
-        let bad = model.conflicts.contains(c)
         ZStack {
             if isStone {
                 Art.image("t_stone").resizable().scaledToFit().padding(cell * 0.06)
-            } else if model.bloomed.contains(c) {
-                Art.image("flower_\(model.bed(of: c).flower)_bloom").resizable().scaledToFit()
+            } else if bloomed {
+                Art.image("flower_\(flower)_bloom").resizable().scaledToFit()
                     .padding(cell * 0.02).scaleEffect(1.12).offset(y: -cell * 0.08)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
-            } else if model.budded.contains(c) {
-                Art.image("flower_\(model.bed(of: c).flower)_bud").resizable().scaledToFit()
+            } else if budded {
+                Art.image("flower_\(flower)_bud").resizable().scaledToFit()
                     .padding(cell * 0.06).offset(y: -cell * 0.04)
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
             } else if mark == .sprout {
@@ -190,7 +191,7 @@ private struct CellContent: View {
                         if bad {
                             Art.image("sprout_wilted").resizable().scaledToFit().padding(cell * 0.1)
                         } else {
-                            Art.image("flower_\(model.bed(of: c).flower)_bud").resizable().scaledToFit()
+                            Art.image("flower_\(flower)_bud").resizable().scaledToFit()
                                 .padding(cell * 0.06).offset(y: -cell * 0.04)
                         }
                     }
@@ -203,8 +204,8 @@ private struct CellContent: View {
                                             removal: .opacity))
             }
         }
-        .modifier(Shake(amount: model.shakeCell == c ? 1 : 0))
-        .animation(.linear(duration: 0.4), value: model.shakeCell == c)
+        .modifier(Shake(amount: shaking ? 1 : 0))
+        .animation(.linear(duration: 0.4), value: shaking)
         .animation(.spring(response: 0.3, dampingFraction: 0.55), value: mark)
         .animation(.easeInOut(duration: 0.25), value: bad)
         .allowsHitTesting(false)
@@ -291,6 +292,28 @@ private struct PebbleCluster: View {
     }
 }
 
+
+/// Its own little view with its own state: a puff never re-renders the board (model is not observed).
+private struct PuffLayer: View {
+    let model: GameModel
+    let n: Int
+    let cell: CGFloat
+    @State private var puffs: [BoardView.Burst] = []
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(puffs) { b in
+                SoilPuff(size: cell).offset(x: CGFloat(b.c % n) * cell, y: CGFloat(b.c / n) * cell)
+            }
+        }
+        .frame(width: cell * CGFloat(n), height: cell * CGFloat(n), alignment: .topLeading)
+        .allowsHitTesting(false)
+        .onReceive(model.$lastPlanted.dropFirst()) { c in
+            guard Juice.on, let c, model.state.marks[c] == .sprout, !model.state.solved else { return }
+            let p = BoardView.Burst(c: c); puffs.append(p)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { puffs.removeAll { $0.id == p.id } }
+        }
+    }
+}
 
 /// Small clods of soil that pop out of a cell when a flower is planted (0.45 s, then removed).
 private struct SoilPuff: View {

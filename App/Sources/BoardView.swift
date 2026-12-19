@@ -302,12 +302,12 @@ private struct PebbleCluster: View {
     let cell: CGFloat
     // (x, y, size) in cell units around the centre; one layout per variant
     private static let layouts: [[(CGFloat, CGFloat, CGFloat)]] = [
-        [(0, 0.02, 0.30)],
-        [(-0.08, -0.04, 0.26), (0.13, 0.10, 0.15)],
-        [(0.06, -0.06, 0.24), (-0.14, 0.09, 0.14), (0.16, 0.13, 0.11)],
-        [(-0.05, 0.05, 0.28), (0.15, -0.11, 0.13)],
-        [(0.02, -0.02, 0.22), (-0.12, -0.14, 0.12), (0.13, 0.14, 0.15)],
-        [(0.04, 0.03, 0.27)],
+        [(0, 0.02, 0.46)],
+        [(-0.07, -0.05, 0.40), (0.17, 0.14, 0.23)],
+        [(0.06, -0.08, 0.36), (-0.16, 0.12, 0.22), (0.17, 0.16, 0.18)],
+        [(-0.05, 0.05, 0.42), (0.18, -0.15, 0.20)],
+        [(0.02, -0.01, 0.34), (-0.15, -0.17, 0.19), (0.15, 0.17, 0.22)],
+        [(0.04, 0.03, 0.44)],
     ]
     var body: some View {
         let h = (seed &* 2654435761) & 0x7fffffff
@@ -319,7 +319,7 @@ private struct PebbleCluster: View {
                 Art.image("pebble_\((h / 7 + i * 3) % 8)").resizable().scaledToFit()
                     .frame(width: cell * p.2, height: cell * p.2)
                     .rotationEffect(.degrees(Double(k) * 1.6 - 25))
-                    .shadow(color: .black.opacity(0.25), radius: cell * 0.012, x: 0, y: cell * 0.015)
+                    .shadow(color: .black.opacity(0.35), radius: cell * 0.015, x: 0, y: cell * 0.02)
                     .offset(x: p.0 * cell, y: p.1 * cell)
             }
         }

@@ -1,7 +1,11 @@
 # ASO research for Bloomplot: public App Store data (search hints by country, search results). Results -> branch aso-data.
 name: ASO research
+# Runs when tools/aso/RUN changes (a new workflow cannot be dispatched by hand until it is on the default branch).
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-phgl1e]
+    paths: ["tools/aso/RUN"]
 permissions:
   contents: write
 jobs:

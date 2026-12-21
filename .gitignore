@@ -4,3 +4,4 @@
 DerivedData/
 .DS_Store
 App/Resources/Secrets/GoogleService-Info.plist
+__pycache__/

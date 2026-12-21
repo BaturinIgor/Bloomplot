@@ -1,33 +1,37 @@
 {
  "_about": "Round 6 (Dec 22, 2026): keywords, and a few names and subtitles, rebuilt from real search hints per country (tools/aso/collect_bloom.py -> branch aso-data -> analyze_bloom.py; data in the studio's aso folder: bloomplot_country_data.json, bloomplot_demand_by_locale.json). Applied over data_a/b/c by build.py. Ships with version 1.0.2.",
  "en-US": {
-  "keywords": "star,battle,crown,adults,daily,sudoku,nonogram,flower,offline,relaxing,grid,games,zen,mind,wifi"
+  "keywords": "brain,eight,adults,free,daily,sudoku,nonogram,flower,offline,relaxing,grid,games,zen,mind,wifi",
+  "name": "Bloomplot: Queens Logic Puzzle",
+  "subtitle": "Cozy Star Battle Garden Game"
  },
  "en-GB": {
-  "keywords": "star,battle,crown,cozy,games,adults,daily,sudoku,nonogram,flower,offline,relaxing,grid,riddle,wifi"
+  "keywords": "brain,training,eight,cozy,games,adults,free,daily,sudoku,nonogram,flower,offline,relaxing,grid,wifi",
+  "name": "Bloomplot: Queens Logic Puzzle",
+  "subtitle": "Cosy Star Battle Garden Game"
  },
  "ru": {
   "subtitle": "Головоломки: ферзи и цветы",
-  "keywords": "queens,логические,игры,для,ума,взрослых,без,интернета,уютные,уютная,логика,судоку,бесплатно,мозг"
+  "keywords": "queens,логические,игры,для,ума,взрослых,без,интернета,уютные,задачи,логика,судоку,бесплатно,мозг"
  },
  "uk": {
   "subtitle": "Головоломки: ферзі та квіти",
-  "keywords": "queens,логічні,ігри,логіка,для,дорослих,без,інтернету,судоку,затишна,загадки,мозок,безкоштовно"
+  "keywords": "queens,логічні,ігри,логіка,для,дорослих,без,інтернету,судоку,затишна,загадки,мозок,українською"
  },
  "de-DE": {
-  "keywords": "rätsel,logik,denkspiele,spiele,gehirnjogging,gehirntraining,gehirn,jogging,kostenlos,sudoku,knobel"
+  "keywords": "rätsel,logik,denkspiele,spiele,puzzle,gehirnjogging,gehirntraining,kostenlos,sudoku,knobelspiele"
  },
  "fr-FR": {
-  "keywords": "queens,puzzle,énigmes,jeux,gratuit,cosy,logiques,adulte,réflexion,sudoku,grille,relaxant,quotidien"
+  "keywords": "queens,puzzle,énigmes,jeux,gratuit,cosy,logiques,adulte,réflexion,sudoku,tete,relaxant,hors,ligne"
  },
  "es-ES": {
-  "keywords": "queens,juegos,acertijos,relajante,gratis,sin,internet,rompecabezas,pasatiempos,sudoku,lógicos,diario"
+  "keywords": "queens,puzzle,juegos,acertijos,relajante,gratis,sin,internet,rompecabezas,pasatiempos,sudoku,lógicos"
  },
  "es-MX": {
-  "keywords": "queens,juegos,lógica,mentales,acertijos,gratis,sin,internet,adivinanzas,sudoku,relajante,cerebro"
+  "keywords": "queens,juegos,lógica,mentales,acertijos,gratis,sin,internet,para,adultos,sudoku,relajante,cerebro"
  },
  "it": {
-  "keywords": "queens,giochi,rilassante,gratis,offline,enigmistica,rompicapi,sudoku,cervello,allenamento,giardino"
+  "keywords": "queens,puzzle,giochi,rilassante,gratis,offline,enigmistica,sudoku,cervello,allenamento,giardino"
  },
  "pt-BR": {
   "keywords": "queens,jogos,lógico,adulto,gratis,raciocínio,relaxante,sudoku,cérebro,mente,offline,diário,flores"
@@ -37,10 +41,10 @@
  },
  "pl": {
   "name": "Bloomplot: Łamigłówki Logiczne",
-  "keywords": "queens,gry,dla,dorosłych,zagadki,darmowe,offline,bez,internetu,relaks,sudoku,mózg,trening,umysł"
+  "keywords": "queens,puzzle,gry,dla,dorosłych,zagadki,darmowe,offline,bez,internetu,relaks,sudoku,mózg,trening"
  },
  "tr": {
-  "keywords": "queens,bulmaca,oyunlar,oyunları,rahatlatıcı,beyin,internetsiz,yetişkin,sudoku,akıl,zihin,iq"
+  "keywords": "queens,puzzle,bulmaca,oyunlar,oyunları,oyun,rahatlatıcı,beyin,internetsiz,ücretsiz,sudoku,türkçe"
  },
  "sv": {
   "name": "Bloomplot: Logiska pussel",
@@ -48,20 +52,20 @@
  },
  "ja": {
   "subtitle": "クイーンズ式の論理ゲーム×癒しのお花の庭づくり",
-  "keywords": "無料,人気,高齢者,大人,ナンプレ,数独,毎日,暇つぶし,オフライン,簡単,頭の体操,謎解き,パズルゲーム,論理的思考,ガーデニング,箱庭,queens"
+  "keywords": "無料,人気,高齢者,大人,ナンプレ,数独,毎日,暇つぶし,オフライン,簡単,頭の体操,謎解き,パズルゲーム,論理的思考,クイズ,ガーデニング,箱庭,queens"
  },
  "ko": {
-  "keywords": "queens,puzzle,logic,for,adults,star,battle,cozy,games,relaxing,offline,brain,crown,free,daily,grid"
+  "keywords": "스도쿠,두뇌게임,논리,queens,puzzle,logic,for,adults,star,battle,cozy,games,relaxing,offline,brain,free,daily"
  },
  "zh-Hans": {
-  "keywords": "garden,flower,puzzle,nonogram,sudoku,brain,teaser,mind,games,no,wifi,free,daily,zen,calm,riddle"
+  "keywords": "数独,解谜,推理,治愈,思维训练,休闲,puzzle,nonogram,sudoku,mind,games,no,wifi,free,daily,zen,calm,riddle,flower"
  },
  "zh-Hant": {
   "keywords": "queens,數織,數獨,推理,解謎,邏輯謎題,邏輯推理,紓壓,休閒,每日,訓練,免費,單機,大人,拼圖,園藝,腦力"
  },
  "ar-SA": {
   "name": "Bloomplot: ألغاز وألعاب ذكاء",
-  "keywords": "queens,العاب,لعبة,بدون,نت,منطقية,منطق,المنطق,تفكير,تحدي,سودوكو,عقل,مجانية,الغاز"
+  "keywords": "queens,العاب,لعبة,لعبه,بدون,نت,انترنت,للكبار,منطقية,منطق,تفكير,تحدي,سودوكو,الغاز"
  },
  "th": {
   "keywords": "queens,sudoku,ซูโดกุ,ลับสมอง,ผู้ใหญ่,ฝึกความจำ,เกมปริศนา,เกมลับสมอง,เกมผ่อนคลาย,เกมตรรกะ,ออฟไลน์,ฟรี"

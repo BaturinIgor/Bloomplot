@@ -60,11 +60,15 @@ struct Decor: Identifiable {
         Decor(id: "moon_swing",       x: 0.80, y: 0.63, w: 0.32, z: 6, costs: [11, 16, 21]),
         Decor(id: "moon_glowshrooms", x: 0.23, y: 0.76, w: 0.26, z: 8, costs: [9, 13, 17]),
     ]
+    /// 0-based index of the garden an object belongs to.
+    static func gardenIndex(of id: String) -> Int { Garden.all.firstIndex { $0.decor.contains { $0.id == id } } ?? 0 }
     static func byId(_ id: String) -> Decor? { Garden.all.lazy.flatMap(\.decor).first { $0.id == id } }
     static var totalCost: Int { all.reduce(0) { $0 + $1.costs.reduce(0, +) } }
     /// Coins on top of stars only for the last (golden) stage, 40 per star: the first two passes
     /// through the garden are stars only, so there is no early coin wall (review r2).
-    static func coinCost(stars: Int, stage: Int) -> Int { stage >= 2 ? stars * 40 : 0 }
+    static func coinCost(stars: Int, stage: Int, garden: Int = 0) -> Int {
+        stage >= 2 ? stars * RC.ints("gold_per_star", count: 5)[min(max(garden, 0), 4)] : 0
+    }
 }
 
 /// Gardens are restored one after another; the next opens when every object of the last one is golden.
@@ -191,10 +195,13 @@ struct RaceState: Codable, Equatable {
     /// Place when time runs out: everyone ranked by steps (ties go to the player).
     var finalPlace: Int { place ?? (1 + bots.filter { $0.steps > player }.count) }
 
-    static let firstPrize = (coins: 500, dew: 10, seeds: 1)
-    func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
-        switch place { case 1: return (500, 10, 1); case 2: return (300, 5, 1); case 3: return (180, 3, 0); default: return (80, 0, 0) }
+    static var firstPrize: (coins: Int, dew: Int, seeds: Int) { prize(place: 1) }
+    /// Coins and dew by place come from Remote Config (shipped: 500/300/180/80 and 10/5/3/0); a seed for the top two.
+    static func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
+        let i = min(max(place, 1), 4) - 1
+        return (RC.ints("race_coins", count: 4)[i], RC.ints("race_dew", count: 4)[i], place <= 2 ? 1 : 0)
     }
+    func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) { RaceState.prize(place: place) }
 
     mutating func debugFill() { player = 7; bots[0].steps = 9; bots[1].steps = 6; bots[2].steps = 4; bots[3].steps = 2 }
 }

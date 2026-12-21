@@ -6,6 +6,15 @@ import BloomCore
 enum Zone: String, CaseIterable {
     case cottage, japan, desert, tropic, moon
     static func of(level: Int) -> Zone { allCases[((max(1, level) - 1) / 40) % allCases.count] }
+    /// Where a level is played: in the garden being restored now, so home and puzzle are one place
+    /// (round 5: level 200 was under the moon while home was the desert). Once every garden is golden
+    /// the levels tour them again, 40 levels each. Screenshots keep the tour for variety unless `-zone` is given.
+    static func playing(level: Int) -> Zone {
+        if let z = Launch.value("-zone").flatMap({ Zone(rawValue: $0) }) { return z }
+        let d = Progress.shared.d.decor
+        if Launch.isScreenshot || Garden.done(all: d) { return of(level: level) }
+        return Garden.current(d).zone
+    }
 }
 
 /// Painted zone background, filled edge to edge (center crop) behind everything.
@@ -92,7 +101,7 @@ struct GameScreen: View {
             }
             .frame(width: w, height: h)
         }
-        .background(GardenBackground(zone: Zone.of(level: level)))
+        .background(GardenBackground(zone: Zone.playing(level: level)))
         .overlay {
             if model.showWin || Launch.value("-screen") == "win" && model.state.solved {
                 WinOverlay(model: model, onNext: model.isDaily ? onExit : onNext, onHome: onExit,
@@ -121,6 +130,7 @@ struct GameScreen: View {
             if !model.isDaily { tut = Tutorial.steps(level: level) }
             if tut.first == .tapPlant { model.onlyCell = tutorialCell }
             if Launch.value("-sheet") == "rules" { showRules = true }
+            if Launch.value("-sheet") == "hint" { model.hint() }
             if !Launch.isScreenshot || Launch.value("-sheet") == "newrule" { newRule = NewRulePopup.pending(model: model) }
         }
         .onDisappear { model.stopEffects() }
@@ -186,7 +196,10 @@ struct GameScreen: View {
             Spacer(minLength: 0)
             BoosterButton(image: "b_magic_can", label: L10n.t(.magic), count: progress.boosters("magic")) { use("magic") }
             Spacer(minLength: 0)
-            BoosterButton(image: "b_hint", label: L10n.hint, count: progress.boosters("hint")) { use("hint") }
+            // After the first tap the hedgehog has only shown where to look: the button now offers the move itself.
+            BoosterButton(image: "b_hint", label: model.pendingHint != nil ? L10n.raw("hintShow") : L10n.hint,
+                          count: model.pendingHint != nil ? nil : progress.boosters("hint")) { use("hint") }
+                .attention(model.pendingHint != nil, hop: true, shine: false)
         }
         .padding(.horizontal, 4)
         .opacity(model.showWin || Launch.value("-screen") == "win" ? 0 : 1)
@@ -304,7 +317,7 @@ struct LevelLoader: View {
                             .position(x: 40, y: 31)
                     }
                 }
-                .background(GardenBackground(zone: Zone.of(level: level)))
+                .background(GardenBackground(zone: Zone.playing(level: level)))
                 .transition(.opacity)
             }
         }

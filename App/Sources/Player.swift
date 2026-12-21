@@ -248,6 +248,7 @@ final class Progress: ObservableObject {
 struct WinReward: Equatable {
     var coins = 0, gardenStars = 0
     var seed = false
+    var dew = 0
     var streak = 0
     var multiplier = 1.0
     var racePoints = 0

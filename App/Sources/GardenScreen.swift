@@ -23,6 +23,8 @@ struct GardenScreen: View {
     @State private var finished: Garden? = nil
     @State private var showDone = false
     @State private var chestPrize = false
+    /// The hedgehog's one line on first entering a garden (round 5: nothing said whose garden this is or why).
+    @State private var intro: Zone? = nil
 
     /// Stage by stage: first every object gets stage 1, then stage 2, then the golden stage 3,
     /// so the garden fills up early and coins are only asked for in the last pass.
@@ -54,7 +56,14 @@ struct GardenScreen: View {
                             IconButton(icon: "pack_1", size: 50, badge: progress.d.seeds, label: L10n.t(.seeds)) { open(.seeds) }
                             IconButton(icon: "card_back", size: 50, label: L10n.t(.album)) { open(.album) }
                         }
-                        Spacer()
+                        Spacer(minLength: 4)
+                        // Which garden this is and how far the journey has come.
+                        VStack(spacing: 0) {
+                            OutlinedText(text: L10n.zoneName(garden.zone), size: 19, minScale: 0.7)
+                            OutlinedText(text: String(format: L10n.t(.gardenNum), gardenIndex, Garden.all.count), size: 13, minScale: 0.95)
+                        }
+                        .padding(.top, 2)
+                        Spacer(minLength: 4)
                         VStack(spacing: 10) {
                             IconButton(icon: "ic_shop", size: 50, label: L10n.t(.shop)) { open(.shop) }
                             IconButton(icon: "ic_daily", size: 50, badge: DailyPuzzle.doneToday || progress.level < Unlocks.daily ? 0 : 1, label: L10n.t(.daily),
@@ -77,6 +86,23 @@ struct GardenScreen: View {
                 sheetLayer
                 if showDone { gardenDonePopup }
                 if chestPrize { chestPrizePopup }
+                if let z = intro {
+                    // A story moment: the garden dims, the hedgehog speaks.
+                    Color.black.opacity(0.35).ignoresSafeArea().transition(.opacity)
+                    let gh = min(h * 0.2, 170)
+                    GardenerView(mood: .wave).frame(height: gh)
+                        .position(x: w * 0.5, y: h * 0.62)
+                        .allowsHitTesting(false)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        TutorialBubble(text: L10n.raw("intro_\(z.rawValue)"), width: min(w - 32, 360), button: .letsGo) {
+                            progress.d.flags.insert("intro_\(z.rawValue)")
+                            withAnimation(.easeOut(duration: 0.25)) { intro = nil }
+                        }
+                    }
+                    .frame(width: w, height: max(0, h * 0.62 - gh * 0.5 + 12), alignment: .bottom)
+                    .position(x: w * 0.5, y: max(0, h * 0.62 - gh * 0.5 + 12) / 2)
+                }
             }
             .frame(width: w, height: h)
         }
@@ -99,14 +125,15 @@ struct GardenScreen: View {
             progress.d.race?.tick()
             LevelCache.prefetch(progress.level)
             if progress.level >= Unlocks.daily && !DailyPuzzle.doneToday { LevelCache.prefetch(DailyPuzzle.levelCode) }
-            if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s) }
+            if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s); if s == "intro" { intro = garden.zone } }
             // One gentle starter-pack offer after the player has a feel for the game (level 7+), once.
-            else if !Launch.isScreenshot, progress.level >= 7, !progress.d.starterBought,
+            else if !Launch.isScreenshot, progress.level >= RC.int("offer_level", min: 3, max: 500), !progress.d.starterBought,
                     !progress.d.flags.contains("starter_offer_shown") {
                 progress.d.flags.insert("starter_offer_shown")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { sheet = .shop }
                 Analytics.log("offer_show", ["id": "starter"])
             }
+            else { maybeIntro() }
         }
     }
 
@@ -170,7 +197,7 @@ struct GardenScreen: View {
     @ViewBuilder private var taskBubble: some View {
         if let (o, stage) = nextTask {
             let cost = o.costs[stage]
-            let coins = Decor.coinCost(stars: cost, stage: stage)
+            let coins = Decor.coinCost(stars: cost, stage: stage, garden: Decor.gardenIndex(of: o.id))
             let can = progress.d.gardenStars >= cost && progress.d.coins >= coins
             Button { Sound.play(.click); open(.restore(o.id)) } label: {
                 HStack(spacing: 10) {
@@ -315,6 +342,20 @@ extension GardenScreen {
         Sound.play(.click)
         withAnimation(.easeInOut(duration: 0.25)) { showDone = false }
         withAnimation(.easeInOut(duration: 1.2).delay(0.2)) { finished = nil }
+        // The new garden has faded in: the hedgehog says where we are.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { maybeIntro() }
+    }
+
+    /// Shows the garden's opening line once. Players who are already at work in a garden (updated
+    /// from an older version) are not told a story they have lived through.
+    func maybeIntro() {
+        guard !Launch.isScreenshot, sheet == nil, !showDone, finished == nil, intro == nil else { return }
+        let g = Garden.current(progress.d.decor)
+        let flag = "intro_\(g.zone.rawValue)"
+        guard !progress.d.flags.contains(flag), !Garden.done(all: progress.d.decor) else { return }
+        if g.decor.contains(where: { (progress.d.decor[$0.id] ?? 0) > 0 }) { progress.d.flags.insert(flag); return }
+        withAnimation(.easeOut(duration: 0.3)) { intro = g.zone }
+        Analytics.log("garden_intro", ["zone": g.zone.rawValue])
     }
 
     /// The star chest pays out with a card, not silently.
@@ -355,7 +396,7 @@ struct RestorePopup: View {
         let stage = progress.d.decor[id] ?? 0
         let cost = o.costs[min(2, stage)]
         // The golden stage 3 also takes coins: the main coin sink besides boosters.
-        let coins = Decor.coinCost(stars: cost, stage: stage)
+        let coins = Decor.coinCost(stars: cost, stage: stage, garden: Decor.gardenIndex(of: o.id))
         let can = progress.d.gardenStars >= cost && progress.d.coins >= coins
         Popup(title: L10n.decorName(id), onClose: onClose) {
             HStack(spacing: 6) {
@@ -390,6 +431,7 @@ struct RestorePopup: View {
                         InkText(text: Format.short(coins - progress.d.coins), size: 15)
                     }
                     PillButton(bg: "btn_gold", text: L10n.t(.getCoins), icon: "cur_coin", height: 54, width: 230, size: 19, action: onShop)
+                    if !progress.d.starterBought { StarterOfferRow(place: "golden_stage") }
                 }
                 PillButton(bg: "btn_green", text: L10n.play, height: 58, width: 220, action: onPlay)
             }

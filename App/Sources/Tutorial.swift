@@ -22,6 +22,7 @@ struct TutorialBubble: View {
     var width: CGFloat = 340
     /// The hand step has no button: it ends when the player plants on the shown cell.
     var showButton = true
+    var button: L10n.Key = .gotIt
     let onNext: () -> Void
     @State private var shown = false
     var body: some View {
@@ -33,7 +34,7 @@ struct TutorialBubble: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: width - 92)   // clear of the bubble's painted rim (cap insets 48)
             if showButton {
-                PillButton(bg: "btn_green", text: L10n.t(.gotIt), height: 46, width: 160, size: 17) { Sound.play(.click); onNext() }
+                PillButton(bg: "btn_green", text: L10n.t(button), height: 46, width: 160, size: 17) { Sound.play(.click); onNext() }
             }
         }
         .padding(.top, 18).padding(.bottom, 36)   // bottom room for the bubble's tail
@@ -113,9 +114,12 @@ struct NewRulePopup: View {
     static func pending(model: GameModel) -> (String, L10n.Key, String)? {
         guard !model.isDaily else { return nil }
         let f = Progress.shared.d.flags
+        if Launch.value("-rule") == "whatif" { return ("intro_whatif", .ruleWhatIf, "b_hint") }
         if model.puzzle.perUnit > 1, !f.contains("intro_two") { return ("intro_two", .rule1Two, "flower_rose_bloom") }
         if !model.puzzle.stones.isEmpty, !f.contains("intro_stones") { return ("intro_stones", .ruleStone, "t_stone") }
         if model.kind == .boss, !f.contains("intro_boss") { return ("intro_boss", .ruleBoss, "node_boss") }
+        // The first board that cannot be finished without trying a flower in the mind (round 5).
+        if model.needsWhatIf, !f.contains("intro_whatif") { return ("intro_whatif", .ruleWhatIf, "b_hint") }
         return nil
     }
 }

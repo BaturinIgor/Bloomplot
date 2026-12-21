@@ -15,11 +15,11 @@ enum DailyPuzzle {
     static var number: Int { let t = today; return max(1, Daily.number(year: t.y, month: t.m, day: t.d)) }
     static func puzzle() -> GeneratedPuzzle { let t = today; return Daily.puzzle(year: t.y, month: t.m, day: t.d) }
     /// Holiday weeks (Dec 20 – Jan 10, local date) pay double: the season's new players see it on day one.
-    static var holiday: Bool {
-        let c = Calendar.current.dateComponents([.month, .day], from: Date())
-        return (c.month == 12 && (c.day ?? 0) >= 20) || (c.month == 1 && (c.day ?? 99) <= 10)
+    static var holiday: Bool { RC.eventOn && RC.int("event_mult", min: 1, max: 5) > 1 }
+    static var prize: (coins: Int, dew: Int) {
+        let m = holiday ? RC.int("event_mult", min: 1, max: 5) : 1
+        return (RC.int("daily_coins", max: 5000) * m, RC.int("daily_dew", max: 100) * m)
     }
-    static var prize: (coins: Int, dew: Int) { holiday ? (300, 6) : (150, 3) }
 
     /// Days in a row with the daily solved, counting back from today (or yesterday if today is still open).
     static var streak: Int {
@@ -30,6 +30,17 @@ enum DailyPuzzle {
         var n = 0
         while done.contains(dayKey(day)) { n += 1; day = cal.date(byAdding: .day, value: -1, to: day)! }
         return n
+    }
+    /// Place in the week of days in a row: 1…7 (0 = no run). The seventh day pays a seed and dew on top.
+    static var weekDay: Int { let s = streak; return s == 0 ? 0 : (s - 1) % 7 + 1 }
+    static let weekPrize = (seeds: 1, dew: 10)
+    /// The device clock was moved back past a day already played: no prize for "old" days (round 5).
+    static var clockMovedBack: Bool {
+        let ud = UserDefaults.standard
+        let today = Int(Calendar(identifier: .gregorian).startOfDay(for: Date()).timeIntervalSince1970 / 86400)
+        let seen = ud.integer(forKey: "daily_last_day")
+        if today >= seen { ud.set(today, forKey: "daily_last_day"); return false }
+        return true
     }
     static func dayKey(_ d: Date) -> String {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: d)
@@ -44,22 +55,37 @@ struct DailyPopup: View {
     let onPlay: () -> Void
     var body: some View {
         Popup(title: L10n.t(.daily), onClose: onClose) {
-            Art.image("dq_calendar").resizable().scaledToFit().frame(height: 110)
-            InkText(text: "#\(DailyPuzzle.number)", size: 22)
+            Art.image("dq_calendar").resizable().scaledToFit().frame(height: 92)
+            InkText(text: "#\(DailyPuzzle.number)", size: 20)
             InkText(text: L10n.t(.dailyText), size: 15)
             HStack(spacing: 14) {
                 HStack(spacing: 4) { Art.image("cur_coin").resizable().frame(width: 28, height: 28); InkText(text: "\(DailyPuzzle.prize.coins)", size: 18) }
                 HStack(spacing: 4) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(DailyPuzzle.prize.dew)", size: 18) }
                 if DailyPuzzle.holiday {
-                    OutlinedText(text: "×2", size: 18, color: Color(red: 1, green: 0.85, blue: 0.3))
+                    OutlinedText(text: "×\(RC.int("event_mult", min: 1, max: 5))", size: 18, color: Color(red: 1, green: 0.85, blue: 0.3))
                         .padding(.horizontal, 10).padding(.vertical, 2)
                         .background(Art.slice("reward_chip", height: 34, capFrac: 0.5))
                 }
             }
+            // The week: one pot per day in a row; the seventh holds a mystery seed and dew.
+            HStack(spacing: 3) {
+                ForEach(1...7, id: \.self) { i in
+                    let got = i <= DailyPuzzle.weekDay
+                    if i == 7 {
+                        Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 34, height: 34)
+                            .saturation(got ? 1 : 0.7)
+                            .overlay(alignment: .bottomTrailing) {
+                                if got { Art.image("ui_check").resizable().scaledToFit().frame(width: 16, height: 16) }
+                            }
+                    } else {
+                        Art.image(got ? "node_done" : "node_locked").resizable().scaledToFit().frame(width: 30, height: 30)
+                    }
+                }
+            }
             if DailyPuzzle.streak > 0 {
                 HStack(spacing: 4) {
-                    Art.image("streak_flame_2").resizable().scaledToFit().frame(width: 24, height: 24)
-                    InkText(text: String(format: L10n.raw("dailyStreak"), DailyPuzzle.streak), size: 15)
+                    Art.image("streak_flame_2").resizable().scaledToFit().frame(width: 22, height: 22)
+                    InkText(text: String(format: L10n.raw("dailyStreak"), DailyPuzzle.streak), size: 14)
                 }
             }
             if DailyPuzzle.doneToday {

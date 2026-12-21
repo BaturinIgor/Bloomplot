@@ -14,6 +14,8 @@ final class Ads: NSObject, ObservableObject {
     static let rewardedUnit = "ca-app-pub-9867750696429328/4660695380"
     /// Daily caps per placement.
     static let caps: [String: Int] = ["shop_coins": 3, "win_double": 5, "free_hint": 3, "free_automark": 2, "free_magic": 1, "keep_streak": 1]
+    /// Today's limit for a place: Remote Config (`cap_<place>`, 0–20) over the shipped number.
+    static func cap(_ place: String) -> Int { caps[place] == nil ? 3 : RC.int("cap_\(place)", max: 20) }
 
     @Published private(set) var ready = false
     /// EEA/UK: the user must be able to change their ad consent later (Settings button).
@@ -107,8 +109,8 @@ final class Ads: NSObject, ObservableObject {
         return "ads_\(place)_\(c.year!)_\(c.month!)_\(c.day!)"
     }
     /// Still has views left today (button shown; greyed while no ad is loaded).
-    func hasCap(_ place: String) -> Bool { UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
-    func canReward(_ place: String) -> Bool { Launch.isScreenshot || ready && UserDefaults.standard.integer(forKey: dayKey(place)) < (Ads.caps[place] ?? 3) }
+    func hasCap(_ place: String) -> Bool { UserDefaults.standard.integer(forKey: dayKey(place)) < Ads.cap(place) }
+    func canReward(_ place: String) -> Bool { Launch.isScreenshot || ready && UserDefaults.standard.integer(forKey: dayKey(place)) < Ads.cap(place) }
 
     func showRewarded(place: String, reward: @escaping () -> Void) {
         #if canImport(GoogleMobileAds)

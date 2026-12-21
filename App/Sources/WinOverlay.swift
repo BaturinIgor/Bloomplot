@@ -100,6 +100,7 @@ struct WinOverlay: View {
                     rewardChip("cur_coin", "+\(coinShown)", reserve: "+\(r.coins * (doubled ? 2 : 1))")
                         .scaleEffect(coinHop ? 1.18 : 1)
                     if r.gardenStars > 0 { rewardChip("cur_star", "+\(r.gardenStars)") }
+                    if r.dew > 0 { rewardChip("cur_dew", "+\(r.dew)") }
                     if r.seed { rewardChip("mystery_seed_closed", "+1") }
                     if r.racePoints > 0 { rewardChip("dq_trophy", "+\(r.racePoints)") }
                 }
@@ -235,7 +236,7 @@ struct OutOfBoosterPopup: View {
     var body: some View {
         let price = Boosters.price(id)
         Popup(title: L10n.t(.outOf), onClose: onClose) {
-            Art.image(Boosters.icon(id)).resizable().scaledToFit().frame(height: 96)
+            Art.image(Boosters.icon(id)).resizable().scaledToFit().frame(height: progress.d.starterBought ? 96 : 76)
             PillButton(bg: "btn_gold", text: "\(L10n.t(.buy)) ×3   \(price)", icon: "cur_coin", height: 56, width: 250, size: 19,
                        disabled: progress.d.coins < price) {
                 guard progress.d.coins >= price else { return }
@@ -258,6 +259,8 @@ struct OutOfBoosterPopup: View {
                     }
                 }
             }
+            // The bundle holds three of every booster: the moment it is worth showing (round 5).
+            if !progress.d.starterBought { StarterOfferRow(place: "out_of_\(id)") }
         }
     }
 }

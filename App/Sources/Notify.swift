@@ -1,10 +1,15 @@
 import Foundation
 import UserNotifications
 
-/// Local reminders only (no server, no tracking): the new daily puzzle at 9:00 and the race's last hour.
-/// Permission is asked once, right after the first daily win, when the reminder clearly makes sense.
+/// Local reminders only (no server, no tracking): the new daily puzzle at 9:00, the race's last hour,
+/// an evening nudge when a run of dailies is about to end, and two gentle "come back" notes
+/// (after 2 and 5 days away) that are rebuilt every time the app closes, so an active player never sees them.
+/// Permission is asked once, at a moment when a reminder clearly makes sense: the first daily win,
+/// or the win on level 10 (round 5: asking only after a daily reached few players).
 enum Notify {
-    static func askAfterFirstDaily() {
+    static func askAfterFirstDaily() { askOnce() }
+
+    static func askOnce() {
         let ud = UserDefaults.standard   // per device: each phone asks once
         guard !Launch.isScreenshot, !ud.bool(forKey: "notif_asked") else { return }
         ud.set(true, forKey: "notif_asked")
@@ -23,7 +28,7 @@ enum Notify {
         c.getNotificationSettings { s in
             guard s.authorizationStatus == .authorized || s.authorizationStatus == .provisional else { return }
             DispatchQueue.main.async {
-                c.removePendingNotificationRequests(withIdentifiers: ["daily", "race"])
+                c.removePendingNotificationRequests(withIdentifiers: ["daily", "race", "streak", "back2", "back5"])
                 let p = Progress.shared
                 // One reminder at the next 9:00 that has an unsolved daily (rebuilt every time the app
                 // goes to the background), so a solved day stays quiet and a player who stopped gets one, not forever.
@@ -36,6 +41,27 @@ enum Notify {
                     let at = cal.dateComponents([.year, .month, .day, .hour, .minute], from: next)
                     c.add(UNNotificationRequest(identifier: "daily", content: body,
                                                 trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
+                }
+                func note(_ id: String, _ text: String, at date: Date) {
+                    guard date > Date().addingTimeInterval(60) else { return }
+                    let body = UNMutableNotificationContent()
+                    body.title = "Bloomplot"; body.body = text; body.sound = .default
+                    let at = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                    c.add(UNNotificationRequest(identifier: id, content: body,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
+                }
+                let cal = Calendar(identifier: .gregorian)
+                // A run of two or more dailies, today's still open: one nudge at 20:00.
+                if p.level >= Unlocks.daily, !DailyPuzzle.doneToday, DailyPuzzle.streak >= 2,
+                   let eight = cal.date(bySettingHour: 20, minute: 0, second: 0, of: Date()) {
+                    note("streak", String(format: L10n.raw("notifStreak"), DailyPuzzle.streak), at: eight)
+                }
+                // Come-back notes at 18:30, two and five days after the last time the app was open.
+                if p.level >= 3 {
+                    for (id, days, key) in [("back2", 2, "notifBack"), ("back5", 5, "notifBack2")] {
+                        if let day = cal.date(byAdding: .day, value: days, to: Date()),
+                           let at = cal.date(bySettingHour: 18, minute: 30, second: 0, of: day) { note(id, L10n.raw(key), at: at) }
+                    }
                 }
                 if let r = p.d.race, r.active, r.place == nil {
                     let left = r.endsAt - Date().timeIntervalSince1970 - 3600

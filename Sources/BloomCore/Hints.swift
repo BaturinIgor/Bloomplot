@@ -45,6 +45,12 @@ public enum HintEngine {
     public static func useHint(on s: inout PlayState) -> Hint {
         let h = hint(for: s)
         s.countHint()
+        perform(h, on: &s)
+        return h
+    }
+
+    /// Plays a hint out on the board without counting it again (the second step of a two-step hint).
+    public static func perform(_ h: Hint, on s: inout PlayState) {
         switch h {
         case .conflict(let cells):
             // Remove the newest wrong sprout among the conflicts.
@@ -57,6 +63,5 @@ public enum HintEngine {
             if !st.plant.isEmpty { s.set(st.plant, to: .sprout) }
         case .none: break
         }
-        return h
     }
 }

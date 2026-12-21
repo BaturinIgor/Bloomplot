@@ -9,6 +9,8 @@ final class GameModel: ObservableObject {
     let level: Int
     let puzzle: Puzzle
     let kind: Progression.Kind
+    /// This board needs the «what if» trick (the hardest step of its grading).
+    let needsWhatIf: Bool
     let geometry: Geometry
     /// region index -> bed kind index
     let bedOfRegion: [Int]
@@ -22,6 +24,9 @@ final class GameModel: ObservableObject {
     @Published var hintCells: Set<Int> = []
     @Published var hintUnits: Set<Int> = []
     /// One line from the hedgehog saying WHY the hint is true.
+    /// A hint comes in two steps: the hedgehog first shows where to look and says why (that spends the hint);
+    /// a second tap on Hint plays the move out for free. Any move by the player drops the offer.
+    @Published var pendingHint: Hint? = nil
     @Published var hintWhy: L10n.Key? = nil        // cells of the lines/beds that explain a hint
     @Published var bloomed: Set<Int> = []           // cells whose flower is fully open
     @Published var budded: Set<Int> = []            // cells showing the bud
@@ -56,6 +61,7 @@ final class GameModel: ObservableObject {
         self.level = level
         puzzle = g.puzzle
         kind = level == DailyPuzzle.levelCode ? .hard : Progression.kind(level)
+        needsWhatIf = g.grade.hardest == .contradiction
         geometry = Geometry(g.puzzle)
         var order = Array(0..<BedKind.all.count)
         var rng = SplitMix64(seed: SplitMix64.seed(0xBED5, UInt64(level)))
@@ -156,6 +162,11 @@ final class GameModel: ObservableObject {
     /// The hedgehog's "why" stays until the player's next move (it vanished after 4 s).
     private func clearWhy() {
         if hintWhy != nil { withAnimation(.easeOut(duration: 0.25)) { hintWhy = nil } }
+        if pendingHint != nil {
+            pendingHint = nil
+            hintTask?.cancel()
+            withAnimation(.easeOut(duration: 0.25)) { hintCells = []; hintUnits = [] }
+        }
     }
 
     func undo() {
@@ -172,6 +183,7 @@ final class GameModel: ObservableObject {
         let p = Progress.shared
         guard onlyCell == nil else { return true }   // tutorial hand step: only the shown cell
         guard !state.solved else { return true }   // never offer the shop over the win screen
+        if id == "hint", pendingHint != nil { playHint(); return true }   // second tap: the move, already paid for
         guard p.boosters(id) > 0 else { return false }
         // Spend only when the booster actually did something.
         var worked = true
@@ -231,9 +243,34 @@ final class GameModel: ObservableObject {
         return true
     }
 
+    /// Step one: where to look and why. The board is not touched yet.
     func hint() {
         guard !state.solved else { return }
-        let h = HintEngine.useHint(on: &state)
+        let h = HintEngine.hint(for: state)
+        guard h != .none else { return }
+        state.countHint()
+        pendingHint = h
+        show(h, played: false)
+        setMood(.pointing, for: 1.6)
+        Haptics.soft()
+        saveUnfinished()
+    }
+
+    /// Step two (a second tap on Hint): the hedgehog makes the move.
+    func playHint() {
+        guard let h = pendingHint, !state.solved else { pendingHint = nil; return }
+        pendingHint = nil
+        HintEngine.perform(h, on: &state)
+        show(h, played: true)
+        setMood(.pointing, for: 1.2)
+        Haptics.soft()
+        if Juice.on { Sound.play(.tick, volume: 0.35) }
+        afterMove()
+    }
+
+    /// Lights the lines and beds that explain a hint; the target cells light up only once the move is
+    /// played (or when there is no line to point at), so step one never gives the cell away.
+    private func show(_ h: Hint, played: Bool) {
         var cells = Set<Int>()
         var units = Set<Int>()
         var why: L10n.Key? = nil
@@ -252,18 +289,16 @@ final class GameModel: ObservableObject {
             }
         case .none: break
         }
-        hintCells = cells
+        hintTask?.cancel()
+        hintCells = (played || units.isEmpty) ? cells : []
         hintUnits = units
         withAnimation(.easeOut(duration: 0.25)) { hintWhy = why }
-        setMood(.pointing, for: 1.6)
-        Haptics.soft()
-        hintTask?.cancel()
+        guard played else { return }
         hintTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 1_800_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.4)) { self?.hintCells = []; self?.hintUnits = [] }
         }
-        afterMove()
     }
 
     func cellsOf(_ u: UnitRef) -> [Int] {
@@ -363,20 +398,29 @@ final class GameModel: ObservableObject {
         }
         if isDaily {
             let p = Progress.shared
-            let fresh = !p.d.dailyDone.contains(dailyKey)
+            let fresh = !p.d.dailyDone.contains(dailyKey) && !DailyPuzzle.clockMovedBack
+            var week = false
             if fresh {
                 p.d.dailyDone = Array((p.d.dailyDone + [dailyKey]).suffix(60))
                 p.d.dailyShare = [dailyKey: shareText]
                 Notify.askAfterFirstDaily()
                 p.d.coins += DailyPuzzle.prize.coins; p.d.dew += DailyPuzzle.prize.dew
+                // Seven days in a row: a mystery seed and dew on top of the day's prize.
+                if DailyPuzzle.streak > 0, DailyPuzzle.streak % 7 == 0 {
+                    week = true
+                    p.d.seeds += DailyPuzzle.weekPrize.seeds; p.d.dew += DailyPuzzle.weekPrize.dew
+                    Analytics.log("daily_week", ["streak": DailyPuzzle.streak])
+                }
             }
-            reward = WinReward(coins: fresh ? DailyPuzzle.prize.coins : 0, firstTime: fresh)
+            reward = WinReward(coins: fresh ? DailyPuzzle.prize.coins : 0, seed: week,
+                               dew: fresh ? DailyPuzzle.prize.dew + (week ? DailyPuzzle.weekPrize.dew : 0) : 0, firstTime: fresh)
             Analytics.log("daily_win", ["seconds": seconds, "stars": stars])
         } else {
             LevelCache.prefetch(level + 1)
             reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
                                             mistakes: state.mistakes, hints: state.hintsUsed + boostersUsed)
             RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
+            if reward.firstTime, level == 10 { Notify.askOnce() }
         }
         GameCenter.submit()
     }

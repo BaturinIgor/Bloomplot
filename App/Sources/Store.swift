@@ -122,13 +122,16 @@ struct ShopScreen: View {
     @ObservedObject var ads = Ads.shared
     let onClose: () -> Void
 
-    static let boosterPrices: [(String, Int)] = [("hint", 150), ("automark", 120), ("magic", 250)]
+    static var boosterPrices: [(String, Int)] {
+        [("hint", RC.int("price_hint", min: 10, max: 5000)), ("automark", RC.int("price_automark", min: 10, max: 5000)),
+         ("magic", RC.int("price_magic", min: 10, max: 5000))]
+    }
     static let magicDew = 15
 
     var body: some View {
         Popup(title: L10n.t(.shop), width: 356, onClose: onClose) {
             if !progress.d.starterBought {
-                packRow(Store.packs[0], big: true)
+                StarterOfferRow()
             }
             HStack(spacing: 8) {
                 ForEach(Self.boosterPrices, id: \.0) { b in
@@ -145,8 +148,8 @@ struct ShopScreen: View {
             HStack(spacing: 8) { ForEach(Store.packs[1...3], id: \.id) { packTile($0) } }
             HStack(spacing: 8) { ForEach(Store.packs[4...6], id: \.id) { packTile($0) } }
             HStack(spacing: 10) {
-                PillButton(bg: "btn_blue", text: "+50", icon: "ic_video", height: 50, width: 150, size: 18, disabled: !ads.canReward("shop_coins")) {
-                    ads.showRewarded(place: "shop_coins") { progress.d.coins += 50 }
+                PillButton(bg: "btn_blue", text: "+\(RC.int("shop_ad_coins", max: 1000))", icon: "ic_video", height: 50, width: 150, size: 18, disabled: !ads.canReward("shop_coins")) {
+                    ads.showRewarded(place: "shop_coins") { progress.d.coins += RC.int("shop_ad_coins", max: 1000) }
                 }
                 // Dew buys the strongest booster. Seeds are never sold (no paid random rewards).
                 // Price inside the button: magic can ×3 for 15 dew.
@@ -197,9 +200,19 @@ struct ShopScreen: View {
         }
         .buttonStyle(Squish())
     }
+}
 
-    private func packRow(_ p: Store.Pack, big: Bool) -> some View {
-        Button { Task { await store.buy(p.id) } } label: {
+/// The starter bundle as one row. It lives in the shop and also appears at the moments it helps:
+/// out of a booster, or short of coins for a golden stage. Gone for good once bought.
+struct StarterOfferRow: View {
+    @ObservedObject var store = Store.shared
+    var place = "shop"
+    var body: some View {
+        let p = Store.packs[0]
+        Button {
+            Analytics.log("offer_tap", ["id": p.id, "place": place])
+            Task { await store.buy(p.id) }
+        } label: {
             HStack(spacing: 8) {
                 Art.image(p.icon).resizable().scaledToFit().frame(width: 66, height: 66)
                 VStack(alignment: .leading, spacing: 2) {
@@ -218,6 +231,7 @@ struct ShopScreen: View {
             .overlay(alignment: .topLeading) { Art.image("ui_ribbon_sale").resizable().frame(width: 46, height: 46).offset(x: -10, y: -12) }
         }
         .buttonStyle(Squish())
+        .onAppear { if place != "shop" { Analytics.log("offer_show", ["id": p.id, "place": place]) } }
     }
     private func mini(_ icon: String, _ n: Int) -> some View {
         VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(12)).foregroundColor(.white).lineLimit(1).fixedSize() }

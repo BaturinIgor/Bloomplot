@@ -1,6 +1,6 @@
 """strings.txt (one line per language, '|' separated, first line @keys) -> App/Resources/l10n.json.
 Usage: python3 tools/l10n/build.py   (checks every language has every key and the same %d count)."""
-import json, os, sys
+import json, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(os.path.dirname(here))
 lines = [l.rstrip("\n") for l in open(os.path.join(here, "strings.txt"), encoding="utf-8") if l.strip()]
@@ -14,7 +14,12 @@ for l in lines[1:]:
 en = out["en"]
 for code, d in out.items():
     for k in keys:
-        if d[k].count("%d") != en[k].count("%d"): bad.append(f"{code}.{k}: placeholder mismatch")
+        # Same placeholders in the same order as English (a swapped %@ / %d crashes String(format:);
+        # lesson shared by Huemend). Positional forms like %1$d may be reordered freely.
+        ph = lambda t: re.findall(r"%(?:\d+\$)?[@dsf]", t)
+        a, b = ph(d[k]), ph(en[k])
+        if sorted(a) != sorted(b) or (not any("$" in x for x in a) and a != b): bad.append(f"{code}.{k}: placeholder mismatch {a} vs {b}")
+        if "%" in re.sub(r"%(?:\d+\$)?[@dsf]|%%", "", d[k]): bad.append(f"{code}.{k}: stray % sign")
         if not d[k].strip(): bad.append(f"{code}.{k}: empty")
 if bad: print("\n".join(bad)); sys.exit(1)
 json.dump(out, open(os.path.join(root, "App/Resources/l10n.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)

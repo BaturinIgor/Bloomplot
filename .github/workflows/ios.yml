@@ -112,6 +112,12 @@ jobs:
             NAME=newrule_boss;   shot -screen game -level 20 -sheet newrule
             NAME=newrule_stones; shot -screen game -level 43 -sheet newrule
             NAME=l200;    shotw -screen game -level 200 -fill 0.3
+            NAME=intro;   shot -screen home -level 1 -sheet intro
+            NAME=intro_japan; shot -screen home -level 80 -decor 12 -sheet intro
+            NAME=hint;    shot -screen game -level 25 -fill 0.3 -sheet hint
+            NAME=whatif;  shot -screen game -level 25 -sheet newrule -rule whatif
+            NAME=outof;   shot -screen game -level 25 -fill 0.3 -sheet outof -coins 100
+            NAME=restore_gold; shot -screen home -level 60 -golden 1 -gstars 40 -coins 100 -sheet restore
             for SH in shop album race seeds daily settings map; do NAME=sheet_$SH; shot -screen home -level 30 -sheet $SH -cards 12 -seeds 2 -race 1 -decor 3; done
             if [ "$TAG" = "iPhoneSE3rdgeneration" ]; then
               # Every language on the smallest phone: text must fit everywhere.
@@ -123,6 +129,11 @@ jobs:
                 NAME=lang_${LG}_rules; shot -screen game -level 25 -sheet rules -lang $LG
                 NAME=lang_${LG}_newrule; shot -screen game -level 43 -sheet newrule -lang $LG
                 NAME=lang_${LG}_garden; shot -screen home -level 60 -decor 6 -gstars 40 -lang $LG
+                NAME=lang_${LG}_intro; shot -screen home -level 80 -decor 12 -sheet intro -lang $LG
+                NAME=lang_${LG}_hint; shot -screen game -level 25 -fill 0.3 -sheet hint -lang $LG
+                NAME=lang_${LG}_whatif; shot -screen game -level 25 -sheet newrule -rule whatif -lang $LG
+                NAME=lang_${LG}_outof; shot -screen game -level 25 -fill 0.3 -sheet outof -coins 100 -lang $LG
+                NAME=lang_${LG}_restore; shot -screen home -level 60 -golden 1 -gstars 40 -coins 100 -sheet restore -lang $LG
                 for SH in shop race seeds daily settings album map; do NAME=lang_${LG}_$SH; shot -screen home -level 30 -sheet $SH -cards 12 -seeds 2 -race 1 -decor 3 -lang $LG; done
               done
             fi

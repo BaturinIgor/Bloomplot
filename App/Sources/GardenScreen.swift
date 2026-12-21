@@ -125,7 +125,11 @@ struct GardenScreen: View {
             progress.d.race?.tick()
             LevelCache.prefetch(progress.level)
             if progress.level >= Unlocks.daily && !DailyPuzzle.doneToday { LevelCache.prefetch(DailyPuzzle.levelCode) }
-            if let s = Launch.value("-sheet") { sheet = Self.sheet(named: s); if s == "intro" { intro = garden.zone } }
+            if let s = Launch.value("-sheet") {
+                sheet = Self.sheet(named: s)
+                if s == "intro" { intro = garden.zone }
+                if s == "restore", let t = nextTask { sheet = .restore(t.0.id) }
+            }
             // One gentle starter-pack offer after the player has a feel for the game (level 7+), once.
             else if !Launch.isScreenshot, progress.level >= RC.int("offer_level", min: 3, max: 500), !progress.d.starterBought,
                     !progress.d.flags.contains("starter_offer_shown") {

@@ -131,6 +131,7 @@ struct GameScreen: View {
             if tut.first == .tapPlant { model.onlyCell = tutorialCell }
             if Launch.value("-sheet") == "rules" { showRules = true }
             if Launch.value("-sheet") == "hint" { model.hint() }
+            if Launch.value("-sheet") == "outof" { outOf = "hint" }
             if !Launch.isScreenshot || Launch.value("-sheet") == "newrule" { newRule = NewRulePopup.pending(model: model) }
         }
         .onDisappear { model.stopEffects() }

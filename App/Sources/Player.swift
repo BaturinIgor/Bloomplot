@@ -236,6 +236,8 @@ final class Progress: ObservableObject {
 
     static func screenshotFill(_ p: inout PlayerData) {
         if let v = Launch.int("-gstars") { p.gardenStars = v }
+        if let v = Launch.int("-coins") { p.coins = v }
+        if Launch.value("-golden") != nil { for o in Decor.all { p.decor[o.id] = 2 } }
         if let v = Launch.int("-decor") { let ds = Garden.all.flatMap(\.decor); for o in ds.prefix(v) { p.decor[o.id] = 3 } ; for o in ds.dropFirst(v).prefix(3) { p.decor[o.id] = 1 } }
         if let v = Launch.int("-cards") { for c in Meta.cards.prefix(v) { p.cards[c.id] = 1 } }
         if let v = Launch.int("-streak") { p.streak = v }

@@ -664,11 +664,11 @@ REVIEW_NOTES = """Bloomplot is a logic puzzle game (place one flower per row, co
 
 In-app purchases: 7 consumable products only (no subscriptions, no non-consumables). They are coins, dew (used for magic watering cans) and a one-time starter pack with coins, dew and 3 of each booster. Nothing random is sold: mystery seeds are earned by playing and are never for sale.
 - Shop: tap the basket "Shop" icon at the top-right of the home (garden) screen, or the "+" next to the coin or dew counter at the top.
-- Restore purchases: Settings (gear icon on the home screen). All products are consumables, so restore re-syncs progress via iCloud; the starter pack is delivered again if it was bought.
+- Restore purchases: Settings (gear icon on the home screen). All products are consumables, so there is nothing to re-deliver: what was bought is part of the saved progress, which iCloud restores on a new device.
 
 Ads: optional rewarded video ads only, shown when the player taps a "watch ad" button for a bonus. No banner or interstitial ads. The app does not track users and does not show the App Tracking Transparency prompt. In the EEA/UK, the Google UMP consent form is shown; Privacy options are in Settings.
 Game Center is optional (two leaderboards: total stars and best clean streak); the game is fully playable without signing in.
-Local notifications (daily puzzle reminder) are requested only after the player wins the first daily puzzle.
+Local notifications are optional. The permission is asked once, a few seconds after the player wins level 10 or the first daily puzzle. If allowed, the game schedules at most five local reminders: the daily puzzle (9:00), a daily streak about to break (20:00), a flower race ending soon, and two come-back notes (2 and 5 days after the last visit). No remote push notifications are used.
 There is no user-generated content, chat or social feature between players. Daily results can be shared as a spoiler-free text via the system share sheet."""
 
 def cmd_review_prep():

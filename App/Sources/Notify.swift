@@ -68,7 +68,14 @@ enum Notify {
                     }
                 }
                 if let r = p.d.race, r.active, r.place == nil {
-                    let left = r.endsAt - Date().timeIntervalSince1970 - 3600
+                    // An hour before the end, but never at night: a race started at 2:00 would ring at 1:00.
+                    var when = Date(timeIntervalSince1970: r.endsAt - 3600)
+                    let hour = cal.component(.hour, from: when)
+                    if hour >= 22 || hour < 9 {
+                        let day = hour < 9 ? cal.date(byAdding: .day, value: -1, to: when)! : when
+                        when = cal.date(bySettingHour: 21, minute: 0, second: 0, of: day) ?? when
+                    }
+                    let left = when.timeIntervalSinceNow
                     if left > 60 {
                         let body = UNMutableNotificationContent()
                         body.title = "Bloomplot"; body.body = L10n.t(.notifRace); body.sound = .default

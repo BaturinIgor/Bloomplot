@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import BloomCore
 
 /// StoreKit 2. Product ids are created in App Store Connect from tools/ci/store_catalog.json.
 @MainActor

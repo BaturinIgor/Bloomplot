@@ -324,3 +324,116 @@ final class GoldenLevelsTests: XCTestCase {
         XCTAssertNotEqual(a.fingerprint, Progression.puzzle(level: 44).puzzle.fingerprint)
     }
 }
+
+/// The save file and the merge of two devices (asked for three review rounds in a row).
+final class SaveTests: XCTestCase {
+    /// A save written by version 1.0.1 (every field of that version).
+    static let save101 = """
+    {"level":57,"stars":{"1":3,"2":3,"56":2},"coins":1840,"dew":22,"gardenStars":14,
+     "boosters":{"hint":2,"automark":1,"magic":0},"decor":{"path":3,"bench":2},"cards":{"rose":2,"tulip":1},
+     "seeds":1,"streak":4,"bestStreak":11,"dailyDone":["2026-12-19","2026-12-20"],
+     "race":{"startedAt":1797800000,"endsAt":1797886400,"player":3,"claimed":false,
+             "bots":[{"name":"fox","guest":"guest_fox","pace":15.2,"steps":2},{"name":"owl","guest":"guest_owl","pace":21,"steps":1},
+                     {"name":"frog","guest":"guest_frog","pace":30.5,"steps":1},{"name":"bunny","guest":"guest_bunny","pace":41,"steps":0}]},
+     "raceWins":2,"sound":true,"music":false,"noAds":false,"starterBought":true,"tutorialDone":true,"seenIntro":true,
+     "savedAt":1797801234.5,"paidTx":{"2000000111":"starter"},"maxWon":56,
+     "tallies":{"coins":{"earned":{"AAAA1111":3040},"spent":{"AAAA1111":1500}},"dew":{"earned":{"AAAA1111":17},"spent":{"AAAA1111":10}},
+                "gardenStars":{"earned":{"AAAA1111":96},"spent":{"AAAA1111":82}},"seeds":{"earned":{"AAAA1111":14},"spent":{"AAAA1111":13}},
+                "b_hint":{"earned":{"AAAA1111":6},"spent":{"AAAA1111":7}},"b_automark":{"earned":{},"spent":{"AAAA1111":1}},
+                "b_magic":{"earned":{},"spent":{"AAAA1111":1}}},
+     "flags":["starter_offer_shown","race_claimed_1797700000"],"dailyShare":{"2026-12-20":"Bloomplot #20"}}
+    """
+    /// A save from the first prototype builds: only the oldest fields.
+    static let saveOld = """
+    {"level":9,"stars":{"1":3},"coins":415,"dew":15,"gardenStars":5,"boosters":{"hint":1},"decor":{"path":1},"sound":false}
+    """
+
+    func decode(_ s: String) throws -> PlayerData { try JSONDecoder().decode(PlayerData.self, from: Data(s.utf8)) }
+
+    func testReadsSaveOf101() throws {
+        let p = try decode(Self.save101)
+        XCTAssertEqual(p.level, 57); XCTAssertEqual(p.stars[56], 2); XCTAssertEqual(p.coins, 1840); XCTAssertEqual(p.dew, 22)
+        XCTAssertEqual(p.boosters["magic"], 0); XCTAssertEqual(p.decor["path"], 3); XCTAssertEqual(p.cards["rose"], 2)
+        XCTAssertEqual(p.race?.player, 3); XCTAssertEqual(p.race?.bots.count, 4); XCTAssertFalse(p.music)
+        XCTAssertTrue(p.starterBought); XCTAssertEqual(p.paidTx["2000000111"], "starter"); XCTAssertEqual(p.maxWon, 56)
+        XCTAssertEqual(p.tallies["coins"]?.net, 1540); XCTAssertTrue(p.flags.contains("starter_offer_shown"))
+        XCTAssertEqual(p.dailyDone.count, 2)
+        // Written and read again, nothing changes.
+        let again = try JSONDecoder().decode(PlayerData.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(again, p)
+    }
+
+    func testOldSaveGetsDefaults() throws {
+        let p = try decode(Self.saveOld)
+        XCTAssertEqual(p.level, 9); XCTAssertEqual(p.coins, 415); XCTAssertFalse(p.sound); XCTAssertTrue(p.music)
+        XCTAssertEqual(p.maxWon, 8, "levels below the current one count as won")
+        XCTAssertTrue(p.tallies.isEmpty); XCTAssertTrue(p.flags.isEmpty); XCTAssertNil(p.race)
+        XCTAssertEqual(p.boosters["hint"], 1)
+    }
+
+    func testBrokenFieldDoesNotLoseTheSave() throws {
+        // One field of the wrong type must not throw away the level and the coins.
+        let p = try decode(#"{"level":31,"coins":900,"stars":"oops","race":7}"#)
+        XCTAssertEqual(p.level, 31); XCTAssertEqual(p.coins, 900); XCTAssertTrue(p.stars.isEmpty); XCTAssertNil(p.race)
+    }
+
+    /// Two phones start from one save, play apart, and meet in iCloud.
+    func testTwoDevicesMerge() throws {
+        let start = try decode(Self.save101)
+        var a = start, b = start
+        func change(_ p: inout PlayerData, device: String, _ body: (inout PlayerData) -> Void) {
+            let old = SaveMerge.balances(p); body(&p)
+            Ledger.record(&p.tallies, old: old, new: SaveMerge.balances(p), device: device)
+        }
+        change(&a, device: "AAAA1111") { $0.coins += 200; $0.level = 60; $0.maxWon = 59; $0.stars[57] = 3; $0.streak = 7; $0.decor["bench"] = 3 }
+        a.savedAt = start.savedAt + 100
+        change(&b, device: "BBBB2222") { $0.coins -= 450; $0.boosters["hint", default: 0] += 3; $0.dew += 3; $0.level = 58; $0.maxWon = 57
+                                         $0.stars[57] = 2; $0.streak = 0; $0.cards["lily"] = 1; $0.dailyDone.append("2026-12-21") }
+        b.flags.insert("album_done_spring"); b.savedAt = start.savedAt + 200
+
+        let m = SaveMerge.merge(a, b), m2 = SaveMerge.merge(b, a)
+        XCTAssertTrue(SaveMerge.same(m, m2), "the order of the two saves must not matter")
+        XCTAssertEqual(m.level, 60); XCTAssertEqual(m.maxWon, 59); XCTAssertEqual(m.stars[57], 3)
+        XCTAssertEqual(m.coins, 1840 + 200 - 450, "earned on one phone and spent on the other both count")
+        XCTAssertEqual(m.dew, 25); XCTAssertEqual(m.boosters["hint"], 5); XCTAssertEqual(m.boosters["magic"], 0)
+        XCTAssertEqual(m.gardenStars, 14); XCTAssertEqual(m.seeds, 1)
+        XCTAssertEqual(m.decor["bench"], 3); XCTAssertEqual(m.cards["lily"], 1); XCTAssertEqual(m.cards["rose"], 2)
+        XCTAssertEqual(m.streak, 7, "the streak follows the phone that went further")
+        XCTAssertEqual(m.dailyDone.last, "2026-12-21"); XCTAssertTrue(m.flags.contains("album_done_spring"))
+        XCTAssertEqual(m.paidTx.count, 1); XCTAssertTrue(m.starterBought)
+        // Meeting again changes nothing (no ping-pong between two open phones).
+        XCTAssertTrue(SaveMerge.same(SaveMerge.merge(m, a), m)); XCTAssertTrue(SaveMerge.same(SaveMerge.merge(m, b), m))
+    }
+
+    func testClaimedRaceIsGoneEverywhere() throws {
+        var a = try decode(Self.save101), b = a
+        b.flags.insert("race_claimed_\(Int(b.race!.startedAt))"); b.race = nil; b.savedAt += 50
+        a.race?.player = 9; a.savedAt += 100          // the other phone still shows the race, further along
+        XCTAssertNil(SaveMerge.merge(a, b).race, "a prize taken on one phone can't be taken again on the other")
+        XCTAssertNil(SaveMerge.merge(b, a).race)
+    }
+
+    func testOldSideKeepsItsPurchase() throws {
+        // A save from before the tallies meets a new one: the purchase only the old side knows is added once.
+        var old = try decode(Self.saveOld); old.paidTx = ["77": "coins_s"]; old.savedAt = 10
+        var new = PlayerData(); new.level = 12; new.savedAt = 20
+        let m = SaveMerge.merge(new, old) { pack, p in if pack == "coins_s" { p.coins += 600 } }
+        XCTAssertEqual(m.coins, 300 + 600); XCTAssertEqual(m.level, 12); XCTAssertEqual(m.paidTx["77"], "coins_s")
+        let again = SaveMerge.merge(m, old) { pack, p in if pack == "coins_s" { p.coins += 600 } }
+        XCTAssertEqual(again.coins, 900, "the same purchase is never added twice")
+    }
+
+    func testRaceClockAndPlace() {
+        let t0 = Date(timeIntervalSince1970: 1_797_800_000)
+        var r = RaceState.start(now: t0)
+        XCTAssertEqual(r.bots.count, 4); XCTAssertEqual(RaceState.start(now: t0), r, "the same start time gives the same rivals")
+        r.tick(now: t0.addingTimeInterval(12 * 3600))
+        XCTAssertTrue(r.bots.allSatisfy { $0.steps < RaceState.goal }, "nobody finishes in the first 12 hours")
+        for _ in 0..<RaceState.goal { r.addPlayerWin(now: t0.addingTimeInterval(12 * 3600)) }
+        XCTAssertEqual(r.place, 1)
+        var slow = RaceState.start(now: t0)
+        slow.tick(now: t0.addingTimeInterval(30 * 3600))     // the clock stops at the 24th hour
+        XCTAssertEqual(slow.finalPlace, 1 + slow.bots.filter { $0.steps > 0 }.count)
+        XCTAssertTrue(slow.bots.contains { $0.steps < RaceState.goal }, "the slowest rival never finishes in a day")
+    }
+}

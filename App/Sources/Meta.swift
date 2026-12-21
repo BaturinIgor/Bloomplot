@@ -155,46 +155,8 @@ enum Streak {
     static func multiplier(_ s: Int) -> Double { [1.0, 1.0, 1.25, 1.5, 2.0][tier(s)] }
 }
 
-/// «Flower Race»: 24-hour race up 10 steps (matches the painted track) against four bot gardeners. Each new level won = one step.
-struct RaceState: Codable, Equatable {
-    var startedAt: Double
-    var endsAt: Double
-    var player = 0
-    var bots: [Bot]
-    var claimed = false
-    var place: Int? = nil       // finishing place, 1-based, once the player reaches the top
-
-    struct Bot: Codable, Equatable { var name: String; var guest: String; var pace: Double; var steps = 0 }
-    static let goal = 10
-
-    var active: Bool { !claimed && Date().timeIntervalSince1970 < endsAt && place == nil }
-
-    static func start(now: Date) -> RaceState {
-        var rng = SplitMix64(seed: UInt64(now.timeIntervalSince1970))
-        let guests = ["bunny", "fox", "squirrel", "frog", "owl", "duckling", "kitten", "robin"]
-        var g = guests; rng.shuffle(&g)
-        // Paced for a casual player: the fastest bot needs ~14 h, the slowest never finishes in a day.
-        let paces = [14.0, 20.0, 28.0, 40.0].map { $0 + Double(rng.next() % 40) / 10 }
-        let bots = zip(g.prefix(4), paces).map { Bot(name: $0.0, guest: "guest_\($0.0)", pace: $0.1) }
-        let t = now.timeIntervalSince1970
-        return RaceState(startedAt: t, endsAt: t + 24 * 3600, bots: bots)
-    }
-
-    /// Bot progress follows the clock (deterministic, so it is the same after a relaunch).
-    mutating func tick(now: Date = Date()) {
-        let hours = (min(now.timeIntervalSince1970, endsAt) - startedAt) / 3600
-        for i in bots.indices { bots[i].steps = min(RaceState.goal, Int(Double(RaceState.goal) * hours / bots[i].pace)) }
-    }
-
-    mutating func addPlayerWin() {
-        tick()
-        player = min(RaceState.goal, player + 1)
-        if player >= RaceState.goal && place == nil { place = 1 + bots.filter { $0.steps >= RaceState.goal }.count }
-    }
-
-    /// Place when time runs out: everyone ranked by steps (ties go to the player).
-    var finalPlace: Int { place ?? (1 + bots.filter { $0.steps > player }.count) }
-
+/// Race prizes (the race itself is `RaceState` in BloomCore).
+extension RaceState {
     static var firstPrize: (coins: Int, dew: Int, seeds: Int) { prize(place: 1) }
     /// Coins and dew by place come from Remote Config (shipped: 500/300/180/80 and 10/5/3/0); a seed for the top two.
     static func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
@@ -203,6 +165,4 @@ struct RaceState: Codable, Equatable {
     }
     /// A race the player never ran pays nothing (it used to pay the 4th-place coins for zero levels).
     func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) { player == 0 ? (0, 0, 0) : RaceState.prize(place: place) }
-
-    mutating func debugFill() { player = 7; bots[0].steps = 9; bots[1].steps = 6; bots[2].steps = 4; bots[3].steps = 2 }
 }

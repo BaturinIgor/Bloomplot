@@ -6,7 +6,7 @@ here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.pat
 sys.path.insert(0, here); sys.dont_write_bytecode = True
 import players as P
 read = lambda rel: open(os.path.join(root, rel), encoding="utf-8").read()
-rc, meta, player, prog = read("App/Sources/RC.swift"), read("App/Sources/Meta.swift"), read("App/Sources/Player.swift"), read("Sources/BloomCore/Progression.swift")
+rc, meta, player, prog = read("App/Sources/RC.swift"), read("App/Sources/Meta.swift"), read("Sources/BloomCore/PlayerData.swift"), read("Sources/BloomCore/Progression.swift")
 bad = []
 def same(what, sim, game):
     if sim != game: bad.append(f"{what}: sim {sim} != game {game}")
@@ -25,7 +25,7 @@ m = re.search(r"case \.normal: (\d+); case \.hard: (\d+); case \.boss: (\d+)", p
 same("level coins", [P.COINS["normal"], P.COINS["hard"], P.COINS["boss"]], [int(x) for x in m.groups()] if m else None)
 same("start coins", P.START["coins"], int(re.search(r"var coins = (\d+)", player).group(1)))
 same("start dew", P.START["dew"], int(re.search(r"var dew = (\d+)", player).group(1)))
-m = re.search(r'var boosters: \[String: Int\] = \["hint": (\d+), "automark": (\d+), "magic": (\d+)\]', player)
+m = re.search(r'public var boosters: \[String: Int\] = \["hint": (\d+), "automark": (\d+), "magic": (\d+)\]', player)
 same("start boosters", [P.START["hint"], P.START["automark"], P.START["magic"]], [int(x) for x in m.groups()] if m else None)
 # Gardens: every `static let <name>: [Decor] = [ ... ]` block, in file order, with its star costs.
 gardens = [[ints(c.replace(" ", "")) for c in re.findall(r"costs: \[([\d, ]+)\]", block)]

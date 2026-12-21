@@ -63,19 +63,30 @@ struct GameScreen: View {
                 }
                 .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 Spacer(minLength: 4).frame(maxHeight: 14)
-                GardenerView(mood: model.mood)
-                    .frame(height: min(h * 0.17, 150))
-                    .opacity(model.showWin ? 0 : 1)   // the win screen has its own cheering hedgehog
-                    .overlay(alignment: .bottom) {
+                // When the hedgehog talks, it steps aside to the right and the bubble sits on its left,
+                // so the speech never covers the speaker (round 5: only the hat showed).
+                let talking = !model.showWin && (tut.first != nil || model.hintWhy != nil)
+                let gh = min(h * 0.17, 150)
+                let bubbleW = min(w - 32, 360) - (talking ? gh * 0.62 : 0)
+                ZStack(alignment: .bottom) {
+                    GardenerView(mood: model.mood)
+                        .frame(height: gh)
+                        .scaleEffect(talking ? 0.7 : 1, anchor: .bottom)
+                        .offset(x: talking ? min(w - 32, 360) / 2 - gh * 0.3 : 0)
+                        .opacity(model.showWin ? 0 : 1)   // the win screen has its own cheering hedgehog
+                    Group {
                         if let k = tut.first, !model.showWin {
-                            TutorialBubble(text: L10n.t(k), width: min(w - 32, 360), showButton: k != .tapPlant) { nextTip() }
-                                .padding(.bottom, min(h * 0.17, 150) * 0.15)
+                            TutorialBubble(text: L10n.t(k), width: bubbleW, showButton: k != .tapPlant) { nextTip() }
                         } else if let why = model.hintWhy, !model.showWin {
-                            TutorialBubble(text: L10n.t(why), width: min(w - 32, 360), showButton: false) {}
-                                .padding(.bottom, min(h * 0.17, 150) * 0.15)
+                            TutorialBubble(text: L10n.t(why), width: bubbleW, showButton: false) {}
                                 .allowsHitTesting(false)
                         }
                     }
+                    .offset(x: talking ? -gh * 0.31 : 0)
+                    .padding(.bottom, gh * 0.12)
+                }
+                .frame(height: gh)
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: talking)
                 Spacer(minLength: 6)
                 boosters.padding(.horizontal, 16).padding(.bottom, 8)
             }

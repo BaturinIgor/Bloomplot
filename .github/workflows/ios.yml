@@ -243,6 +243,15 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/upload.log" | xcbeautify --renderer github-actions
           echo "### Uploaded build $MARKETING_VERSION ($BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload dSYMs to Crashlytics
+        if: inputs.mode == 'testflight'
+        continue-on-error: true
+        run: |
+          # Round 5: crashes would have arrived without symbols.
+          US=$(find ~/Library/Developer/Xcode/DerivedData -path '*firebase-ios-sdk/Crashlytics/upload-symbols' -type f 2>/dev/null | head -1)
+          GSP=$(find "$RUNNER_TEMP/Bloomplot.xcarchive/Products/Applications" -name GoogleService-Info.plist | head -1)
+          echo "upload-symbols: $US  plist: $GSP"
+          [ -n "$US" ] && [ -n "$GSP" ] && "$US" -gsp "$GSP" -p ios "$RUNNER_TEMP/Bloomplot.xcarchive/dSYMs" && echo "dSYMs uploaded" >> "$GITHUB_STEP_SUMMARY"
       - name: Revoke this run's throw-away signing cert
         if: always() && inputs.mode == 'testflight'
         continue-on-error: true

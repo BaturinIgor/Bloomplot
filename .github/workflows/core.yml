@@ -13,7 +13,7 @@ on:
       bots_to:
         description: "Bots play levels 1..N (+ 90 dailies); 0 = skip"
         required: false
-        default: "0"
+        default: "300"
       players_to:
         description: "Player-type data for levels 1..N (+ 30 dailies); 0 = skip"
         required: false
@@ -33,9 +33,26 @@ jobs:
       - name: Level generator bench
         if: always()
         run: swift run -c release bloomgen bench 1 ${{ inputs.bench_to || '120' }}
+      - name: Golden boards (fingerprints)
+        if: always()
+        run: swift run -c release bloomgen golden
+      # On every push too (27 s): solvable, unique, hint bots finish, and the difficulty curve holds.
       - name: Bots play every level
-        if: always() && inputs.bots_to != '' && inputs.bots_to != '0'
-        run: swift run -c release bloomgen bots 1 ${{ inputs.bots_to }} 90
+        if: always() && inputs.bots_to != '0'
+        run: swift run -c release bloomgen bots 1 ${{ inputs.bots_to || '300' }} 90
       - name: Player-type data (economy sim input)
         if: always() && inputs.players_to != '' && inputs.players_to != '0'
         run: swift run -c release bloomgen players 1 ${{ inputs.players_to }} 30
+
+  # Texts: every language has every key with the same placeholders, and the built file is committed.
+  l10n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build strings and check nothing changed
+        run: |
+          python3 tools/l10n/build.py
+          git diff --exit-code -- App/Resources/l10n.json
+      - name: Every key used in code exists
+        run: python3 tools/ci/check_keys.py

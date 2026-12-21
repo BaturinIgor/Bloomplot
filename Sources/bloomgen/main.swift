@@ -29,6 +29,10 @@ case "show":
     let g = Progression.puzzle(level: lv)
     print(board(g.puzzle))
     print(g.grade)
+case "golden":
+    // Fingerprints of fixed levels and dailies, in the form the golden test table uses.
+    for lv in Golden.levels { print("GOLDEN L\(lv) \(Progression.puzzle(level: lv).puzzle.fingerprint)") }
+    for d in Golden.days { print("GOLDEN D\(d.0)-\(d.1)-\(d.2) \(Daily.puzzle(year: d.0, month: d.1, day: d.2).puzzle.fingerprint)") }
 case "bots":
     let from = Int(args[2]) ?? 1, to = Int(args[3]) ?? 300, days = args.count > 4 ? Int(args[4]) ?? 90 : 90
     var fails: [String] = []

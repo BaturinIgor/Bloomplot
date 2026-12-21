@@ -144,3 +144,9 @@ public enum Daily {
         return "\(title) #\(number) 🌼 \(time) \(starLine)\n\(garden)"
     }
 }
+
+/// The boards the golden test pins: one of every kind and size band, and three dailies.
+public enum Golden {
+    public static let levels = [1, 7, 20, 43, 100, 120, 200, 241, 280, 300, 320]
+    public static let days = [(2026, 12, 25), (2027, 1, 3), (2027, 3, 14)]
+}

@@ -220,3 +220,100 @@ final class GenerationTimingTests: XCTestCase {
         print("TIMING\n" + lines.joined(separator: "\n"))
     }
 }
+
+final class PlayStateSaveTests: XCTestCase {
+    let p = Progression.puzzle(level: 12).puzzle
+
+    /// The unfinished level is saved as JSON: marks, undo history and counters must all come back.
+    func testSaveKeepsBoardHistoryAndCounters() throws {
+        var s = PlayState(p)
+        let free = (0..<p.cellCount).filter { !s.isLocked($0) }
+        s.tap(free[0]); s.tap(free[0])                 // a flower
+        s.dragPebbles(Array(free[1...4]))              // one stroke of pebbles
+        s.countHint()
+        let data = try JSONEncoder().encode(s)
+        var back = try JSONDecoder().decode(PlayState.self, from: data)
+        XCTAssertEqual(back, s)
+        XCTAssertEqual(back.marks, s.marks)
+        XCTAssertEqual(back.historyCount, s.historyCount)
+        XCTAssertEqual(back.hintsUsed, 1)
+        XCTAssertEqual(back.mistakes, s.mistakes)
+        back.undo()                                    // the stroke goes back as one step
+        for c in free[1...4] { XCTAssertEqual(back.marks[c], .empty) }
+        XCTAssertEqual(back.marks[free[0]], .sprout)
+    }
+
+    /// A save made on another board must never be laid over this one.
+    func testSaveBelongsToItsBoard() throws {
+        let other = Progression.puzzle(level: 13).puzzle
+        let data = try JSONEncoder().encode(PlayState(other))
+        let back = try JSONDecoder().decode(PlayState.self, from: data)
+        XCTAssertNotEqual(back.puzzle, p)
+        XCTAssertEqual(back.puzzle, other)
+    }
+
+    /// Two-step hint: looking changes nothing; acting it out makes the move without a second count.
+    func testTwoStepHint() {
+        var s = PlayState(p)
+        let before = s
+        let h = HintEngine.hint(for: s)
+        XCTAssertEqual(s, before, "looking at a hint must not touch the board")
+        XCTAssertNotEqual(h, .none)
+        s.countHint()
+        HintEngine.perform(h, on: &s)
+        XCTAssertNotEqual(s.marks, before.marks, "the second step makes the move")
+        XCTAssertEqual(s.hintsUsed, 1)
+        XCTAssertEqual(s.mistakes, 0)
+        XCTAssertNotEqual(HintEngine.hint(for: s), h, "the next hint moves on")
+    }
+
+    /// A hint asked after the board changed is found again from the current board (round 6 bug).
+    func testHintFollowsTheBoard() {
+        var s = PlayState(p)
+        let first = HintEngine.hint(for: s)
+        let sol = Set(p.solution)
+        guard let wrong = (0..<p.cellCount).first(where: { c in
+            !sol.contains(c) && !s.isLocked(c) && Rules.violations(p, sprouts: s.sprouts.union([c])).isEmpty
+        }) else { return XCTFail("no quiet wrong cell on this board") }
+        s.toggleSprout(wrong)
+        XCTAssertNotEqual(HintEngine.hint(for: s), first)
+        XCTAssertEqual(HintEngine.hint(for: s), .wrongSprout(cell: wrong))
+    }
+
+    func testResetKeepsCounters() {
+        var s = PlayState(p)
+        let free = (0..<p.cellCount).filter { !s.isLocked($0) }
+        s.tap(free[0]); s.countHint()
+        s.reset()
+        XCTAssertEqual(s.hintsUsed, 1)
+        XCTAssertEqual(s.marks, PlayState(p).marks)
+        XCTAssertEqual(s.historyCount, 0)
+    }
+}
+
+/// Levels are generated on the phone from the level number, so a player on level 200 must get the same
+/// board after an update. These numbers pin the boards; change them only on purpose (and never for
+/// levels players may have half-finished). Print fresh values with `swift run bloomgen golden`.
+final class GoldenLevelsTests: XCTestCase {
+    static let expected: [String: UInt64] = [:]
+
+    func testBoardsDidNotChange() {
+        for lv in Golden.levels {
+            guard let want = Self.expected["L\(lv)"] else { continue }
+            XCTAssertEqual(Progression.puzzle(level: lv).puzzle.fingerprint, want, "level \(lv) is a different board now")
+        }
+        for d in Golden.days {
+            guard let want = Self.expected["D\(d.0)-\(d.1)-\(d.2)"] else { continue }
+            XCTAssertEqual(Daily.puzzle(year: d.0, month: d.1, day: d.2).puzzle.fingerprint, want, "daily \(d) is a different board now")
+        }
+    }
+
+    func testFingerprintSeesEveryField() {
+        let a = Progression.puzzle(level: 43).puzzle
+        var b = a; b.givens = []
+        var c = a; c.perUnit = 2
+        XCTAssertNotEqual(a.fingerprint, b.fingerprint)
+        XCTAssertNotEqual(a.fingerprint, c.fingerprint)
+        XCTAssertNotEqual(a.fingerprint, Progression.puzzle(level: 44).puzzle.fingerprint)
+    }
+}

@@ -60,7 +60,7 @@ enum RatingAsk {
         guard count == 0 || level % 5 == 0 else { return false }
         let last = ud.double(forKey: "rate_last")
         guard count < 3, Date().timeIntervalSince1970 - last > 90 * 86400 else { return false }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.5) {   // after the coins have counted up
             guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
             SKStoreReviewController.requestReview(in: scene)
             ud.set(count + 1, forKey: "rate_count")

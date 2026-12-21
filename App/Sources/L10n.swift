@@ -31,7 +31,7 @@ enum L10n {
         "it": ["Livello %d","Grande giardino","Aiuola difficile","Il giardino fiorisce!","Giardino successivo","Home","Logica del giardino","Gioca","Annulla","Sassolini","Indizio","Indietro"],
         "pt": ["Nível %d","Grande jardim","Canteiro difícil","O jardim floresceu!","Próximo jardim","Início","Lógica do jardim","Jogar","Desfazer","Pedrinhas","Dica","Voltar"],
         "nl": ["Level %d","Grote tuin","Lastig bed","De tuin bloeit!","Volgende tuin","Home","Tuinlogica","Spelen","Ongedaan","Kiezels","Hint","Terug"],
-        "pl": ["Poziom %d","Duży ogród","Trudna grządka","Ogród rozkwitł!","Następny ogród","Ekran główny","Ogrodowa logika","Graj","Cofnij","Kamyki","Pomoc","Wstecz"],
+        "pl": ["Poziom %d","Duży ogród","Trudna grządka","Ogród rozkwitł!","Następny ogród","Ekran główny","Ogrodowa logika","Graj","Cofnij","Kamyki","Podpowiedź","Wstecz"],
         "tr": ["Seviye %d","Büyük bahçe","Zorlu tarh","Bahçe çiçek açtı!","Sonraki bahçe","Ana sayfa","Bahçe Mantığı","Oyna","Geri al","Çakıllar","İpucu","Geri"],
         "uk": ["Рівень %d","Великий сад","Хитра грядка","Сад розквітнув!","Наступний сад","Додому","Садова логіка","Грати","Скасувати","Камінці","Підказка","Назад"],
         "sv": ["Nivå %d","Stor trädgård","Klurig rabatt","Trädgården blommar!","Nästa trädgård","Hem","Trädgårdslogik","Spela","Ångra","Småsten","Tips","Tillbaka"],

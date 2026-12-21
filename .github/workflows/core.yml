@@ -60,3 +60,9 @@ jobs:
         run: python3 tools/sim/check_constants.py
       - name: Lint for mistakes that came back twice
         run: python3 tools/ci/lint.py
+      - name: No crimson rim on UI sprites (left by the magenta key)
+        run: |
+          python3 -m pip install --quiet numpy scipy pillow
+          cd App/Resources/Sprites
+          python3 ../../../tools/decrimson.py --check $(ls | sed 's/.png$//' | grep -E "^(panel_|toggle_|btn_|ic_|ui_|hud_|bar_|label_|node_|count_badge|reward_chip|b_|star_|tile_gold|dq_|tut_|t_stone|booster_disc)") | sort -k2 -n -r | head -5
+          python3 ../../../tools/decrimson.py --check $(ls | sed 's/.png$//' | grep -E "^(panel_|toggle_|btn_|ic_|ui_|hud_|bar_|label_|node_|count_badge|reward_chip|b_|star_|tile_gold|dq_|tut_|t_stone|booster_disc)") > /dev/null

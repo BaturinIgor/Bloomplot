@@ -90,8 +90,9 @@ public struct PlayState: Codable, Hashable, Sendable {
     @discardableResult
     public mutating func autoMark() -> [Int] {
         let g = Geometry(puzzle)
-        // Only flowers that are right count: a wrong flower must not spread pebbles over real answers.
-        let s = puzzle.solution.isEmpty ? sprouts : sprouts.intersection(puzzle.solution)
+        // By the rules only, from every flower that breaks none: reading the solution here made the booster
+        // a free guess checker (round 6: plant a guess, press Pebbles, see whether anything gets marked).
+        let s = sprouts.subtracting(conflicts)
         var out = Set<Int>()
         for c in s { for nb in g.neighbors[c] where marks[nb] == .empty { out.insert(nb) } }
         for u in g.units where u.filter({ s.contains($0) }).count >= puzzle.perUnit {

@@ -381,13 +381,14 @@ final class GameModel: ObservableObject {
         let sprouts = state.sprouts
         let bad = conflicts
         var done = Set<Int>()
-        for ui in geometry.unitsOfCell[c] {
+        // Only the bed lights up. With one flower per line, every flower "fills" its row and column, so a cross
+        // of light and a success buzz praised any flower at all, a wrong guess included (round 6).
+        if let ui = geometry.unitsOfCell[c].last {
             let u = geometry.units[ui]
             let s = u.filter { sprouts.contains($0) }
             if s.count == puzzle.perUnit && !s.contains(where: { bad.contains($0) }) { done.formUnion(u) }
         }
         if done.isEmpty { setMood(.happy, for: 0.7); return }
-        Haptics.success()
         // Each bed or line finished in a row rings a little higher (reset by a mistake).
         chain += 1
         if Juice.on, !state.solved { Sound.note(.sparkle, chain - 1, volume: 0.7) }
@@ -436,7 +437,9 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 400_000_000)
             if Task.isCancelled { return }
             Sound.duckMusic(for: 2.5)
-            Sound.play((self?.stars ?? 0) == 3 || self?.kind == .boss ? .fanfare : .win)
+            // The fanfare is for the big moments (a boss garden, a new streak step); every other win gets the jingle.
+            let big = self?.kind == .boss || [3, 6, 10].contains(self?.reward.streak ?? 0) && (self?.reward.firstTime ?? false)
+            Sound.play(big ? .fanfare : .win)
             try? await Task.sleep(nanoseconds: 900_000_000)
             if Task.isCancelled { return }
             withAnimation(.easeInOut(duration: 0.35)) { self?.showWin = true }

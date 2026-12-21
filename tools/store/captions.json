@@ -30,9 +30,9 @@
   "7_daily": "Jeden Tag ein neues Rätsel"
  },
  "fr": {
-  "1_game": "Le casse-tête des reines dans un jardin secret",
+  "1_game": "Le casse-tête Queens dans un jardin secret",
   "2_japan": "Ranimez cinq jardins secrets",
-  "3_hint": "Un blocage ? Le hérisson montre pourquoi",
+  "3_hint": "Tu bloques ? Le hérisson t’explique pourquoi",
   "3_win": "Sans vies, sans pubs forcées, sans hasard",
   "4_tropic": "De l'oasis au lagon tropical",
   "5_album": "Collectionnez 54 cartes fleurs",
@@ -52,7 +52,7 @@
  "it": {
   "1_game": "Il rompicapo delle regine in un giardino segreto",
   "2_japan": "Fai rinascere cinque giardini segreti",
-  "3_hint": "Nessuna idea? Il riccio ti mostra perché",
+  "3_hint": "Sei in difficoltà? Il riccio ti mostra perché",
   "3_win": "Niente vite, pubblicità forzate o tentativi a caso",
   "4_tropic": "Dall'oasi alla laguna tropicale",
   "5_album": "Colleziona 54 carte fiore",
@@ -80,7 +80,7 @@
   "7_daily": "Elke dag een nieuwe puzzel"
  },
  "pl": {
-  "1_game": "Logika królowych w tajemniczym ogrodzie",
+  "1_game": "Łamigłówka Queens w tajemniczym ogrodzie",
   "2_japan": "Odnów pięć sekretnych ogrodów",
   "3_hint": "Trudny ruch? Jeż pokaże, gdzie patrzeć",
   "3_win": "Bez żyć, wymuszonych reklam i zgadywania",
@@ -90,7 +90,7 @@
   "7_daily": "Nowa łamigłówka codziennie"
  },
  "tr": {
-  "1_game": "Gizli bahçede kraliçe bulmacası",
+  "1_game": "Gizli bahçede Queens mantık bulmacası",
   "2_japan": "Beş gizli bahçeyi canlandır",
   "3_hint": "Takıldın mı? Kirpi nedenini gösterir",
   "3_win": "Can yok. Zorunlu reklam yok. Tahmin yok.",
@@ -173,7 +173,7 @@
   "1_game": "ปริศนาตรรกะราชินี ในสวนลับ",
   "2_japan": "ฟื้นฟูสวนลับทั้งห้า",
   "3_hint": "คิดไม่ออกใช่ไหม เม่นน้อยบอกเหตุผลให้",
-  "3_win": "ไม่มีหัวใจ ไม่บังคับดูโฆษณา ไม่ต้องเดา",
+  "3_win": "ไม่จำกัดพลังชีวิต ไม่บังคับดูโฆษณา ไม่ต้องเดา",
   "4_tropic": "จากโอเอซิสสู่ลากูนเขตร้อน",
   "5_album": "สะสมการ์ดดอกไม้\nห้าสิบสี่ใบ",
   "6_moon": "ทำให้ทุกสวนเป็นสีทอง",
@@ -183,7 +183,7 @@
   "1_game": "Câu đố xếp hậu trong khu vườn bí mật",
   "2_japan": "Hồi sinh năm khu vườn bí mật",
   "3_hint": "Bí nước? Chú nhím chỉ cho bạn lý do",
-  "3_win": "Không mạng chơi, không quảng cáo ép buộc, không đoán mò",
+  "3_win": "Không giới hạn lượt chơi, không quảng cáo ép buộc, không đoán mò",
   "4_tropic": "Từ ốc đảo đến đầm phá nhiệt đới",
   "5_album": "Sưu tầm 54 thẻ hoa",
   "6_moon": "Làm mọi khu vườn ánh vàng",

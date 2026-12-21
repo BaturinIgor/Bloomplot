@@ -121,6 +121,8 @@ struct BoardView: View {
         if let color {
             RoundedRectangle(cornerRadius: cell * 0.18)
                 .fill(RadialGradient(colors: [color.opacity(0.85), color.opacity(0.35)], center: .center, startRadius: 0, endRadius: cell * 0.7))
+                // The pale wash alone vanished on the yellow, cream and peach beds: a warm rim keeps it readable.
+                .overlay(RoundedRectangle(cornerRadius: cell * 0.18).strokeBorder(Color(red: 0.62, green: 0.36, blue: 0.08).opacity(0.6), lineWidth: max(1.5, cell * 0.045)))
                 .frame(width: cell * 0.92, height: cell * 0.92)
                 .offset(x: cell * 0.04, y: cell * 0.04)
                 .transition(.opacity)

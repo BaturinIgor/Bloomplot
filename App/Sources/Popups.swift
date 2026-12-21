@@ -180,13 +180,18 @@ struct SettingsPopup: View {
     }
     private func mini(_ t: String, _ icon: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         Button { Sound.play(.click); act() } label: {
-            HStack(spacing: 6) {
-                Art.image(icon).resizable().scaledToFit().frame(width: 34, height: 34)
-                Art.image(on ? "toggle_on" : "toggle_off").resizable().scaledToFit().frame(width: 74, height: 36)
+            VStack(spacing: 1) {
+                HStack(spacing: 6) {
+                    Art.image(icon).resizable().scaledToFit().frame(width: 34, height: 34)
+                    Art.image(on ? "toggle_on" : "toggle_off").resizable().scaledToFit().frame(width: 74, height: 36)
+                }
+                InkText(text: t, size: 13, lines: 1).frame(width: 118)
             }
+            .frame(minHeight: 44)
         }
         .buttonStyle(Squish())
-        .accessibilityLabel(t).accessibilityValue(on ? "1" : "0").accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(t).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
     private func toggle(_ t: String, _ icon: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         HStack {

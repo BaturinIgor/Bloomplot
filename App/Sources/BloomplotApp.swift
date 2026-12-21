@@ -15,21 +15,22 @@ struct BloomplotApp: App {
                 .environmentObject(progress)
                 .preferredColorScheme(.light)
                 .environment(\.layoutDirection, L10n.direction)
-                .onChange(of: phase) { p in if p != .active { progress.saveNow(); Notify.reschedule() } else { Sound.yieldOrResume() } }
+                .onChange(of: phase) { p in if p != .active { progress.saveNow(sync: true); Notify.reschedule() } else { Sound.yieldOrResume() } }
         }
     }
 }
 
 /// Launch arguments used by CI screenshots: -level N, -screen home|game|win, -fill 0..1.
 enum Launch {
+    /// Read once: `ProcessInfo.arguments` builds a new array on every call, and views ask on every pass.
+    private static let a = ProcessInfo.processInfo.arguments
     static func value(_ key: String) -> String? {
-        let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: key), i + 1 < a.count else { return nil }
         return a[i + 1]
     }
     static func int(_ key: String) -> Int? { value(key).flatMap(Int.init) }
     static func double(_ key: String) -> Double? { value(key).flatMap(Double.init) }
-    static var isScreenshot: Bool { value("-screen") != nil }
+    static let isScreenshot: Bool = value("-screen") != nil
 }
 
 struct RootView: View {

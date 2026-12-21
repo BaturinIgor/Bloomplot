@@ -53,7 +53,11 @@ enum DailyPuzzle {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: d)
         return "\(c.year!)-\(c.month!)-\(c.day!)"
     }
-    static var nextMidnight: Date { Calendar(identifier: .gregorian).startOfDay(for: Date()).addingTimeInterval(86400) }
+    static var nextMidnight: Date {
+        let cal = Calendar(identifier: .gregorian), start = cal.startOfDay(for: Date())
+        // By the calendar: on a daylight-saving day the next midnight is 23 or 25 hours away.
+        return cal.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(24 * 3600)
+    }
 }
 
 struct DailyPopup: View {
@@ -128,6 +132,8 @@ struct SettingsPopup: View {
     @ObservedObject var ads = Ads.shared
     let onClose: () -> Void
     @State private var credits = false
+    @State private var remindersOff = Notify.off
+    @State private var hapticsOff = Haptics.userOff
     var body: some View {
         Popup(title: L10n.t(.settings), onClose: onClose) {
             if credits {
@@ -138,8 +144,21 @@ struct SettingsPopup: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 PillButton(bg: "btn_blue", text: L10n.back, height: 50, width: 180) { credits = false }
             } else {
-                toggle(L10n.t(.sound), "ic_sound", progress.d.sound) { progress.d.sound.toggle() }
-                toggle(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
+                if Art.ui("ic_bell") != nil, Art.ui("ic_vibration") != nil {
+                    // Four switches in the height of two rows (the popup is full on a 4.7" phone); each icon
+                    // carries its name for VoiceOver.
+                    HStack(spacing: 16) {
+                        mini(L10n.t(.sound), "ic_sound", progress.d.sound) { progress.d.sound.toggle() }
+                        mini(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
+                    }
+                    HStack(spacing: 16) {
+                        mini(L10n.t(.reminders), "ic_bell", !remindersOff) { Notify.off.toggle(); remindersOff = Notify.off }
+                        mini(L10n.t(.vibration), "ic_vibration", !hapticsOff) { Haptics.userOff.toggle(); hapticsOff = Haptics.userOff; Haptics.tap() }
+                    }
+                } else {
+                    toggle(L10n.t(.sound), "ic_sound", progress.d.sound) { progress.d.sound.toggle() }
+                    toggle(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
+                }
                 PillButton(bg: "btn_blue", text: L10n.t(.restorePurchases), height: 50, width: 250, size: 17, disabled: store.busy) { Task { await store.restore() } }
                 PillButton(bg: "btn_purple", text: "Game Center", height: 50, width: 250, size: 17) { GameCenter.openBoards() }
                 if store.busy { ProgressView().tint(Color(red: 0.36, green: 0.22, blue: 0.12)) }
@@ -158,6 +177,16 @@ struct SettingsPopup: View {
                 }
             }
         }
+    }
+    private func mini(_ t: String, _ icon: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button { Sound.play(.click); act() } label: {
+            HStack(spacing: 6) {
+                Art.image(icon).resizable().scaledToFit().frame(width: 34, height: 34)
+                Art.image(on ? "toggle_on" : "toggle_off").resizable().scaledToFit().frame(width: 74, height: 36)
+            }
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(t).accessibilityValue(on ? "1" : "0").accessibilityAddTraits(.isButton)
     }
     private func toggle(_ t: String, _ icon: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         HStack {

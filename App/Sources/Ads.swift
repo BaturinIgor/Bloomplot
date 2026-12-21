@@ -31,6 +31,7 @@ final class Ads: NSObject, ObservableObject {
     func start() {
         guard !started, !Launch.isScreenshot else { return }
         started = true
+        Ads.dropOldCounters()
         Task { await consentThenLoad() }
     }
 
@@ -105,8 +106,17 @@ final class Ads: NSObject, ObservableObject {
     }
 
     private func dayKey(_ place: String) -> String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        return "ads_\(place)_\(c.year!)_\(c.month!)_\(c.day!)"
+        "ads_\(place)_\(Self.dayStamp)"
+    }
+    /// Gregorian on purpose (the phone's own calendar may be Buddhist or Persian), like every date in the game.
+    private static var dayStamp: String {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: Date())
+        return "\(c.year ?? 0)_\(c.month ?? 0)_\(c.day ?? 0)"
+    }
+    /// Yesterday's counters are of no use: without this a new key stayed in the settings file for every day played.
+    static func dropOldCounters() {
+        let ud = UserDefaults.standard, today = "_" + dayStamp
+        for k in ud.dictionaryRepresentation().keys where k.hasPrefix("ads_") && !k.hasSuffix(today) { ud.removeObject(forKey: k) }
     }
     /// Still has views left today (button shown; greyed while no ad is loaded).
     func hasCap(_ place: String) -> Bool { UserDefaults.standard.integer(forKey: dayKey(place)) < Ads.cap(place) }

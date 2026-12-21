@@ -40,6 +40,8 @@ struct IconButton: View {
     var label: String? = nil
     /// Feature not open yet: grey icon with a lock and the unlock level instead of the label.
     var lockedUntil: Int? = nil
+    /// A short still tag on the icon's top-left corner ("×2" while the daily pays double).
+    var tag: String? = nil
     let action: () -> Void
     var body: some View {
         Button { if lockedUntil != nil { Sound.play(.thud); return }; Sound.play(.click); action() } label: {
@@ -50,6 +52,14 @@ struct IconButton: View {
                         if lockedUntil != nil { Art.image("ui_lock").resizable().scaledToFit().frame(width: 24, height: 24).offset(x: 4, y: 2) }
                     }
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                    .overlay(alignment: .topLeading) {
+                        if let tag, lockedUntil == nil {
+                            OutlinedText(text: tag, size: 13, color: Color(red: 1, green: 0.85, blue: 0.3))
+                                .padding(.horizontal, 7).padding(.vertical, 1)
+                                .background(Art.slice("reward_chip", height: 24, capFrac: 0.5))
+                                .offset(x: -10, y: -6)
+                        }
+                    }
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             ZStack {

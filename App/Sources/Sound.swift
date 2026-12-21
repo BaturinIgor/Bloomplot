@@ -86,7 +86,7 @@ enum Sound {
 
     /// track: "main" (garden), "merge" (puzzle), "golden" (boss / daily)
     @MainActor static func music(_ track: String) {
-        guard !Launch.isScreenshot else { return }
+        guard !Launch.isScreenshot || PerfProbe.enabled && Launch.value("-nosound") == nil else { return }
         queue.async { configure() }
         wanted = track
         guard Progress.shared.d.music else { music?.pause(); return }

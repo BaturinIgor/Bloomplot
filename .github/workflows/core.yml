@@ -58,3 +58,5 @@ jobs:
         run: python3 tools/ci/check_keys.py
       - name: Economy sim uses the game's numbers
         run: python3 tools/sim/check_constants.py
+      - name: Lint for mistakes that came back twice
+        run: python3 tools/ci/lint.py

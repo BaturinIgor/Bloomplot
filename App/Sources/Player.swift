@@ -92,12 +92,21 @@ final class Progress: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: w)
     }
 
-    func saveNow() {
-        guard !Launch.isScreenshot else { return }
+    /// Encoding and the two stores run on one serial queue, in order, off the main thread (the save used
+    /// to land on a frame of the win celebration). `sync: true` is for the moment the app leaves the screen.
+    private static let saveQueue = DispatchQueue(label: "bloomplot.save", qos: .utility)
+    func saveNow(sync: Bool = false) {
+        guard !Launch.isScreenshot || PerfProbe.enabled else { return }
+        saveWork?.cancel()
         var copy = d; copy.savedAt = Date().timeIntervalSince1970; lastSavedAt = copy.savedAt
-        guard let data = try? JSONEncoder().encode(copy) else { return }
-        UserDefaults.standard.set(data, forKey: key)
-        NSUbiquitousKeyValueStore.default.set(data, forKey: key)
+        // The perf run pays the real cost of a save but writes beside the real one, so its runs stay independent.
+        let key = PerfProbe.enabled ? "player_perf" : self.key
+        let write = {
+            guard let data = try? JSONEncoder().encode(copy) else { return }
+            UserDefaults.standard.set(data, forKey: key)
+            NSUbiquitousKeyValueStore.default.set(data, forKey: key)
+        }
+        if sync { Self.saveQueue.sync(execute: write) } else { Self.saveQueue.async(execute: write) }
     }
 
     // MARK: convenience
@@ -110,34 +119,38 @@ final class Progress: ObservableObject {
     /// A finished main-path level. Returns what was granted, for the win screen.
     @discardableResult
     func finish(level: Int, kind: Progression.Kind, stars: Int, mistakes: Int, hints: Int) -> WinReward {
-        let firstTime = level > d.maxWon && level >= d.level
-        let prev = d.stars[level] ?? 0
-        d.stars[level] = max(prev, stars)
+        // One write to `d` for the whole win: each assignment used to run the ledger, publish to every
+        // screen and re-arm the save on its own (eight times on the frame the win celebration starts).
+        var m = d
+        let firstTime = level > m.maxWon && level >= m.level
+        let prev = m.stars[level] ?? 0
+        m.stars[level] = max(prev, stars)
         let newStars = max(0, stars - prev)
         let garden = kind == .boss ? newStars * 2 : newStars
-        d.gardenStars += garden
+        m.gardenStars += garden
         // Clean first-time solve (no mistakes, no hints) grows the streak; replays never change it.
         var lost = 0
         if firstTime {
-            if mistakes == 0 && hints == 0 { d.streak += 1 } else { if d.streak >= 3 { lost = d.streak }; d.streak = 0 }
-            d.maxWon = max(d.maxWon, level)
+            if mistakes == 0 && hints == 0 { m.streak += 1 } else { if m.streak >= 3 { lost = m.streak }; m.streak = 0 }
+            m.maxWon = max(m.maxWon, level)
         }
-        d.bestStreak = max(d.bestStreak, d.streak)
-        let mult = Streak.multiplier(d.streak)
+        m.bestStreak = max(m.bestStreak, m.streak)
+        let mult = Streak.multiplier(m.streak)
         let base = Scoring.coins(kind: kind, stars: stars)
         let coins = firstTime ? Int((Double(base) * mult).rounded()) : base / 4
-        d.coins += coins
+        m.coins += coins
         var seed = false
-        if firstTime { d.level = level + 1; if Meta.seedLevel(level) { d.seeds += 1; seed = true } }
+        if firstTime { m.level = level + 1; if Meta.seedLevel(level) { m.seeds += 1; seed = true } }
         var racePts = 0
-        if firstTime, var r = d.race, r.active { racePts = 1; r.addPlayerWin(); d.race = r }
+        if firstTime, var r = m.race, r.active { racePts = 1; r.addPlayerWin(); m.race = r }
         // Funnel event only for first wins; replays are counted apart.
-        var info: [String: Any] = ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak]
+        d = m
+        var info: [String: Any] = ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": m.streak]
         // Every 5th level also says what the player holds, so the economy sim can be checked against real players.
-        if firstTime && level % 5 == 0 { info["coins"] = d.coins; info["dew"] = d.dew; info["garden_stars"] = d.gardenStars }
+        if firstTime && level % 5 == 0 { info["coins"] = m.coins; info["dew"] = m.dew; info["garden_stars"] = m.gardenStars }
         Analytics.log(firstTime ? "level_win" : "level_replay_win", info)
         if firstTime && [10, 25, 50, 100].contains(level) { Analytics.log("level_\(level)_reached") }
-        return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime, lostStreak: lost)
+        return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: m.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime, lostStreak: lost)
     }
 
     static func screenshotFill(_ p: inout PlayerData) {

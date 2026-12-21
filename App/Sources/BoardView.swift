@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import UIKit
 import BloomCore
 
 /// The garden board: beds, wooden edging between beds, sprouts, pebbles, flowers and glows.
@@ -27,6 +28,8 @@ struct BoardView: View {
                 .equatable()
             // Glows under content
             ForEach(0..<(n * n), id: \.self) { c in glow(c).offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell) }
+            FlashGlows(flash: model.flash, n: n, cell: cell,
+                       skip: model.hintCells.union(model.conflicts.filter { model.state.marks[$0] == .sprout }))
             // Cell content
             ForEach(0..<(n * n), id: \.self) { c in
                 CellContent(c: c, cell: cell, mark: model.state.marks[c],
@@ -50,10 +53,7 @@ struct BoardView: View {
             // A finished bed or line: a shine runs across it with a few glints.
             // One band of light under one mask for the whole line (round 6: a sweep per cell cost up to
             // 3n clipped gradients and broke into steps at cell borders).
-            if Juice.on, !model.completedUnits.isEmpty {
-                UnitSweep(cells: model.completedUnits.sorted(), n: n, cell: cell)
-                    .id(model.completedUnits)
-            }
+            SweepLayer(flash: model.flash, n: n, cell: cell)
         }
         .frame(width: side, height: side, alignment: .topLeading)
         .onReceive(model.$bloomed) { now in
@@ -115,7 +115,6 @@ struct BoardView: View {
         let color: Color? = {
             if model.hintCells.contains(c) { return Color(red: 1.0, green: 0.82, blue: 0.3) }
             if model.conflicts.contains(c) && model.state.marks[c] == .sprout { return Color(red: 0.95, green: 0.35, blue: 0.3) }
-            if model.completedUnits.contains(c) { return Color(red: 0.55, green: 0.9, blue: 0.45) }
             if model.hintUnits.contains(c) { return Color(red: 1.0, green: 0.92, blue: 0.6) }
             return nil
         }()
@@ -218,7 +217,8 @@ private struct CellContent: View, Equatable {
                                             removal: .opacity))
             }
         }
-        .modifier(Shake(amount: shaking ? 1 : 0))
+        // Reduce Motion: the red glow alone says "wrong", nothing jerks.
+        .modifier(Shake(amount: shaking && !UIAccessibility.isReduceMotionEnabled ? 1 : 0))
         .animation(.linear(duration: 0.4), value: shaking)
         .animation(.spring(response: 0.3, dampingFraction: 0.55), value: mark)
         .animation(.easeInOut(duration: 0.25), value: bad)
@@ -356,6 +356,41 @@ private struct SoilPuff: View {
 }
 
 /// A soft band of light that runs once across a finished bed or line, with three glints.
+/// Green glow on the cells of a finished bed or line. Watches only the flash, so its two changes per
+/// correct flower redraw this layer and nothing else.
+private struct FlashGlows: View {
+    @ObservedObject var flash: FlashBox
+    let n: Int
+    let cell: CGFloat
+    let skip: Set<Int>
+    var body: some View {
+        let color = Color(red: 0.55, green: 0.9, blue: 0.45)
+        ZStack(alignment: .topLeading) {
+            ForEach(flash.cells.subtracting(skip).sorted(), id: \.self) { c in
+                RoundedRectangle(cornerRadius: cell * 0.18)
+                    .fill(RadialGradient(colors: [color.opacity(0.85), color.opacity(0.35)], center: .center, startRadius: 0, endRadius: cell * 0.7))
+                    .frame(width: cell * 0.92, height: cell * 0.92)
+                    .offset(x: CGFloat(c % n) * cell + cell * 0.04, y: CGFloat(c / n) * cell + cell * 0.04)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: CGFloat(n) * cell, height: CGFloat(n) * cell, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The shine that runs across a finished bed or line (not with Reduce Motion: the green glow stays).
+private struct SweepLayer: View {
+    @ObservedObject var flash: FlashBox
+    let n: Int
+    let cell: CGFloat
+    var body: some View {
+        if Juice.on, !flash.cells.isEmpty, !UIAccessibility.isReduceMotionEnabled {
+            UnitSweep(cells: flash.cells.sorted(), n: n, cell: cell).id(flash.cells)
+        }
+    }
+}
+
 private struct UnitSweep: View {
     let cells: [Int]
     let n: Int

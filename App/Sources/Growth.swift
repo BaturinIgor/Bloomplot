@@ -8,11 +8,14 @@ enum GameCenter {
     static let starsBoard = "com.dawnwell.bloomplot.lb.stars"
     static let streakBoard = "com.dawnwell.bloomplot.lb.streak"
     private static var ready = false
+    /// The system's own sign-in sheet, when it offered one. We never show it unasked, only from the Settings button.
+    private static var signIn: UIViewController?
 
     static func start() {
         guard !Launch.isScreenshot else { return }
         GKLocalPlayer.local.authenticateHandler = { vc, _ in
             // We never force the sign-in sheet: players who skip it just play without boards.
+            signIn = vc
             ready = vc == nil && GKLocalPlayer.local.isAuthenticated
             if ready { submit() }
         }
@@ -20,8 +23,15 @@ enum GameCenter {
 
     /// Settings entry (round 5: the store page promised Game Center, the game had no way in).
     static func openBoards() {
-        if GKLocalPlayer.local.isAuthenticated { GKAccessPoint.shared.trigger(state: .leaderboards) {} }
-        else if let u = URL(string: "gamecenter:") { UIApplication.shared.open(u) }
+        if GKLocalPlayer.local.isAuthenticated { GKAccessPoint.shared.trigger(state: .leaderboards) {}; return }
+        // Not signed in: the system sheet if iOS offered one, else one line saying where to sign in
+        // (there is no Game Center app to open any more, the old `gamecenter:` link did nothing).
+        let root = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }?.keyWindow?.rootViewController
+        var top = root
+        while let p = top?.presentedViewController { top = p }
+        if let vc = signIn, let top, vc.presentingViewController == nil { top.present(vc, animated: true) }
+        else { Store.shared.message = L10n.t(.gcSignIn) }
     }
 
     static func submit() {
@@ -41,13 +51,15 @@ enum RatingAsk {
     /// Ask after a clean 3-star win: the first time on any level from 6 on (round 6: exact levels 9/24/50
     /// with zero mistakes reached too few players, the store page still said "not enough ratings"),
     /// later only on a tricky bed or a big garden; at most once per 90 days and 3 times ever.
-    static func maybeAsk(level: Int, stars: Int, mistakes: Int) {
-        guard !Launch.isScreenshot, stars == 3, mistakes == 0, level >= 6 else { return }
+    /// True when the rating sheet was requested for this win (so no other system prompt joins it).
+    @discardableResult
+    static func maybeAsk(level: Int, stars: Int, mistakes: Int) -> Bool {
+        guard !Launch.isScreenshot, stars == 3, mistakes == 0, level >= 6 else { return false }
         let ud = UserDefaults.standard
         let count = ud.integer(forKey: "rate_count")
-        guard count == 0 || level % 5 == 0 else { return }
+        guard count == 0 || level % 5 == 0 else { return false }
         let last = ud.double(forKey: "rate_last")
-        guard count < 3, Date().timeIntervalSince1970 - last > 90 * 86400 else { return }
+        guard count < 3, Date().timeIntervalSince1970 - last > 90 * 86400 else { return false }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
             guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
             SKStoreReviewController.requestReview(in: scene)
@@ -55,6 +67,7 @@ enum RatingAsk {
             ud.set(Date().timeIntervalSince1970, forKey: "rate_last")
             Analytics.log("rate_ask", ["level": level])
         }
+        return true
     }
 }
 

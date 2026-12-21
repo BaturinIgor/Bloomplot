@@ -76,10 +76,19 @@ case "bots":
         _ = steps
         return Row(lv: 0, size: p.size, score: g.grade.score, hardest: g.grade.hardest.rawValue, casual: casual, hints: hints, time: time)
     }
+    // Levels whose board misses its difficulty band today. The generator is fixed by its salt, so the list
+    // is exact: a NEW miss (after any change to the generator, the grader or the bands) fails the run, and a
+    // level that starts to match is reported so the list can shrink. They go away with the next planned
+    // change of boards (round 6 meeting: one change, one re-pin of the golden fingerprints).
+    let knownBandMisses: Set<Int> = [105, 110, 225, 265, 285]
+    var healed: [Int] = []
     for lv in from...to {
         let t = Date(); let g = Progression.puzzle(level: lv); let dt = Date().timeIntervalSince(t)
+        if !g.matchedBand, !knownBandMisses.contains(lv) { fails.append("band: level \(lv) misses its difficulty band (score \(g.grade.score), \(g.attempts) tries)") }
+        if g.matchedBand, knownBandMisses.contains(lv) { healed.append(lv) }
         if var r = check("level \(lv)", g, time: dt) { r.lv = lv; rows.append(r) }
     }
+    if !healed.isEmpty { print("BAND now matched, take off the known list: \(healed)") }
     var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
     let start = cal.date(from: DateComponents(year: 2026, month: 12, day: 19))!
     var dailyWorst = 0.0, dailyScores: [Int] = []

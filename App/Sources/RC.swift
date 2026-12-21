@@ -1,4 +1,5 @@
 import Foundation
+import BloomCore
 #if canImport(FirebaseCore)
 import FirebaseCore
 #endif
@@ -25,12 +26,16 @@ enum RC {
         "gold_per_star": "40,40,40,40,40",
         // Booster prices (coins each; packs are ×3) and the level of the one starter-pack offer.
         "price_hint": "150", "price_automark": "120", "price_magic": "250",
-        "offer_level": "7",
+        // 12, not 7: by the sim few installs reach 15, and at 7 the offer met players who had not run out of anything.
+        "offer_level": "12",
+        // The level that opens the daily puzzle (kept at 10 until the daily has an easy tier).
+        "unlock_daily": "10",
     ]
 
     private static var live = false
-    /// A key keeps the value of its first read until the app closes: prices never flip in mid-session
-    /// when a late `activate` lands (round 6).
+    /// The first read of ANY key takes a snapshot of ALL keys, kept until the app closes: prices never flip
+    /// in mid-session when a late `activate` lands, and one session never mixes two sets (a price from the
+    /// new set with a prize from the old one).
     private static var memo: [String: String] = [:]
     private static let memoLock = NSLock()
 
@@ -51,16 +56,16 @@ enum RC {
 
     static func string(_ key: String) -> String {
         memoLock.lock(); defer { memoLock.unlock() }
-        if let m = memo[key] { return m }
-        var out = defaults[key] ?? ""
         #if canImport(FirebaseRemoteConfig)
-        if live {
-            let v: String? = RemoteConfig.remoteConfig().configValue(forKey: key).stringValue
-            if let v, !v.isEmpty { out = v }
-            memo[key] = out
+        if live, memo.isEmpty {
+            let rc = RemoteConfig.remoteConfig()
+            for (k, shipped) in defaults {
+                let v: String? = rc.configValue(forKey: k).stringValue
+                if let v, !v.isEmpty { memo[k] = v } else { memo[k] = shipped }
+            }
         }
         #endif
-        return out
+        return memo[key] ?? defaults[key] ?? ""
     }
 
     /// Bounds for the lists: a typing slip in the console must not become a coin wall or a coin flood.
@@ -70,30 +75,19 @@ enum RC {
 
     /// A whole number within sane bounds; anything unreadable falls back to the shipped value.
     static func int(_ key: String, min lo: Int = 0, max hi: Int = 1_000_000) -> Int {
-        let shipped = Int(defaults[key] ?? "") ?? 0
-        guard let v = Int(string(key).trimmingCharacters(in: .whitespaces)) else { return shipped }
-        return Swift.min(hi, Swift.max(lo, v))
+        Config.int(string(key), shipped: Int(defaults[key] ?? "") ?? 0, lo: lo, hi: hi)
     }
 
     /// A comma list of whole numbers with exactly `count` items, else the shipped list.
     static func ints(_ key: String, count: Int) -> [Int] {
-        let parse: (String) -> [Int] = { $0.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) } }
-        let v = parse(string(key))
-        let ok = listBounds[key] ?? 0...1_000_000
-        if v.count == count, v.allSatisfy({ ok.contains($0) }) { return v }
-        return parse(defaults[key] ?? "")
+        let shipped = (defaults[key] ?? "").split(separator: ",").compactMap { Int($0) }
+        return Config.ints(string(key), shipped: shipped, count: count, bounds: listBounds[key] ?? 0...1_000_000)
     }
 
     /// True while today (local date) is inside the event window from `event_from` to `event_to`.
     static var eventOn: Bool {
-        func md(_ s: String) -> Int? {
-            let p = s.split(separator: "-").compactMap { Int($0) }
-            return p.count == 2 && (1...12).contains(p[0]) && (1...31).contains(p[1]) ? p[0] * 100 + p[1] : nil
-        }
-        guard let a = md(string("event_from")), let b = md(string("event_to")) else { return false }
         // Gregorian on purpose: a phone set to the Buddhist, Persian or Hebrew calendar has other months.
         let c = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: Date())
-        let t = (c.month ?? 0) * 100 + (c.day ?? 0)
-        return a <= b ? (a...b).contains(t) : (t >= a || t <= b)
+        return Config.inWindow(from: string("event_from"), to: string("event_to"), month: c.month ?? 0, day: c.day ?? 0)
     }
 }

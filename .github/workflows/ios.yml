@@ -170,6 +170,9 @@ jobs:
             # The simulator has no Taptic Engine: if these two are clean, the stalls are its haptic calls.
             run play_l120_nohaptics 30 -screen game -level 120 -nohaptics 1
             run play_l200_nohaptics 34 -screen game -level 200 -nohaptics 1
+            # Heat is what a phone does while nobody touches it: a level left open, and the win screen left open.
+            run idle_level 40 -screen game -level 120 -idle 1
+            run idle_win 45 -screen game -level 25
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           cat ../screens/perf.txt
@@ -289,3 +292,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens run ${{ github.run_number }} (${{ github.sha }})"
           BR=screens; [ "${{ inputs.mode }}" = "store" ] && BR=store-raw; [ "${{ inputs.mode }}" = "perf" ] && BR=perf
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:$BR
+      # After the results are pushed, so a red gate never hides the numbers.
+      - name: Performance gate (solved, win screen shown; smoothness as warnings)
+        if: inputs.mode == 'perf'
+        run: python3 tools/ci/check_perf.py screens/perf.txt

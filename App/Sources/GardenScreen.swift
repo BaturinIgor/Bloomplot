@@ -3,7 +3,11 @@ import BloomCore
 
 /// Which popup / sheet is open over the garden.
 /// Features open as the player learns the game (not all on day one).
-enum Unlocks { static let race = 8; static let daily = 10 }
+enum Unlocks {
+    static let race = 8
+    /// Tunable (Remote Config). A player who has already played a daily keeps it, whatever the value becomes.
+    static var daily: Int { Progress.shared.d.dailyDone.isEmpty ? RC.int("unlock_daily", min: 3, max: 30) : 1 }
+}
 
 enum HomeSheet: Identifiable, Equatable {
     case shop, album, race, settings, seeds, daily, map, restore(String), noStars
@@ -69,7 +73,8 @@ struct GardenScreen: View {
                         VStack(spacing: 10) {
                             IconButton(icon: "ic_shop", size: 50, label: L10n.t(.shop)) { open(.shop) }
                             IconButton(icon: "ic_daily", size: 50, badge: DailyPuzzle.doneToday || progress.level < Unlocks.daily ? 0 : 1, label: L10n.t(.daily),
-                                       lockedUntil: progress.level >= Unlocks.daily ? nil : Unlocks.daily) { open(.daily) }
+                                       lockedUntil: progress.level >= Unlocks.daily ? nil : Unlocks.daily,
+                                       tag: DailyPuzzle.holiday && !DailyPuzzle.doneToday ? "×\(RC.int("event_mult", min: 1, max: 5))" : nil) { open(.daily) }
                             IconButton(icon: "ic_settings", size: 46, label: nil) { open(.settings) }
                         }
                     }
@@ -100,6 +105,12 @@ struct GardenScreen: View {
                         TutorialBubble(text: L10n.raw("intro_\(z.rawValue)"), width: min(w - 32, 360), button: .letsGo) {
                             progress.d.flags.insert("intro_\(z.rawValue)")
                             withAnimation(.easeOut(duration: 0.25)) { intro = nil }
+                            // The very first "Let's go!" goes straight into the first puzzle: the garden with
+                            // its buttons used to be one more screen between a new player and the game.
+                            if z == .cottage, progress.level == 1, progress.d.maxWon == 0 {
+                                Analytics.log("intro_play")
+                                onPlay(1)
+                            }
                         }
                     }
                     .frame(width: w, height: max(0, h * 0.62 - gh * 0.5 + 12), alignment: .bottom)
@@ -111,7 +122,7 @@ struct GardenScreen: View {
         .task {
             // A gust: a few soft swings, then stillness. Paused under any popup and in calm mode.
             while !Task.isCancelled {
-                let quiet = sheet != nil || showDone || chestPrize || intro != nil || Calm.on || Launch.isScreenshot
+                let quiet = sheet != nil || showDone || chestPrize || intro != nil || Calm.on || Launch.isScreenshot && !PerfProbe.enabled
                 if !quiet {
                     for k in [1.0, -1.0, 0.8, -0.6, 0] {
                         withAnimation(.easeInOut(duration: 1.3)) { breeze = k }
@@ -190,11 +201,7 @@ struct GardenScreen: View {
             if stage > 0 || isNext {
                 Art.image("decor_\(o.id)_\(max(1, stage))").resizable().scaledToFit()
                     .frame(width: o.w * w)
-                    // Not built yet: a faded grey silhouette shows where it will stand.
-                    .saturation(stage == 0 ? 0 : 1)
-                    // Moonlit garden: objects take the cool night light of the backdrop.
-                    .colorMultiply(garden.zone == .moon ? Color(red: 0.80, green: 0.86, blue: 1.0) : .white)
-                    .opacity(stage == 0 ? 0.55 : 1)
+                    .modifier(DecorLook(ghost: stage == 0, moon: garden.zone == .moon))
                     .scaleEffect(justBuilt == o.id ? 1.08 : 1)
                     // Living things sway a little in the breeze (built objects only, one shared clock).
                     .rotationEffect(.degrees(stage > 0 ? Self.sway(o.id) * breeze : 0), anchor: .bottom)
@@ -245,10 +252,10 @@ struct GardenScreen: View {
             .offset(y: breeze > 0.5 && can ? -3 : 0)
         } else {
             // Garden finished: extra stars keep paying out (seed + coins per 25) until the next garden opens.
-            let ready = progress.d.gardenStars >= 25
+            let ready = progress.d.gardenStars >= Economy.starChestStars
             Button {
                 guard ready else { return }
-                progress.d.gardenStars -= 25; progress.d.seeds += 1; progress.d.coins += 100
+                progress.d.gardenStars -= Economy.starChestStars; progress.d.seeds += 1; progress.d.coins += Economy.starChestCoins
                 Sound.play(.reveal); Haptics.success()
                 withAnimation(.easeInOut(duration: 0.25)) { chestPrize = true }
                 Analytics.log("star_chest")
@@ -262,7 +269,7 @@ struct GardenScreen: View {
                     .frame(width: 160, alignment: .leading)
                     HStack(spacing: 2) {
                         Art.image("cur_star").resizable().scaledToFit().frame(width: 26)
-                        OutlinedText(text: "\(min(progress.d.gardenStars, 25))/25", size: 16)
+                        OutlinedText(text: "\(min(progress.d.gardenStars, Economy.starChestStars))/\(Economy.starChestStars)", size: 16)
                     }
                     .padding(.horizontal, 8).frame(height: 40)
                     .background(Art.chip(ready ? "btn_gold" : "btn_grey", height: 40))
@@ -377,7 +384,7 @@ extension GardenScreen {
             Art.image("star_chest").resizable().scaledToFit().frame(width: 110, height: 110)
             HStack(spacing: 18) {
                 HStack(spacing: 4) { Art.image("mystery_seed_closed").resizable().scaledToFit().frame(width: 40, height: 40); OutlinedText(text: "+1", size: 20) }
-                HStack(spacing: 4) { Art.image("cur_coin").resizable().scaledToFit().frame(width: 34, height: 34); OutlinedText(text: "+100", size: 20) }
+                HStack(spacing: 4) { Art.image("cur_coin").resizable().scaledToFit().frame(width: 34, height: 34); OutlinedText(text: "+\(Economy.starChestCoins)", size: 20) }
             }
             PillButton(bg: "btn_green", text: L10n.t(.claim), height: 58, width: 220) { withAnimation(.easeInOut(duration: 0.2)) { chestPrize = false } }
         }
@@ -405,7 +412,7 @@ struct RestorePopup: View {
     let onPlay: () -> Void
     var onShop: (() -> Void)? = nil
     var body: some View {
-        let o = Decor.byId(id)!
+        let o = Decor.byId(id) ?? Decor.all[0]   // an id this version does not know never crashes the popup
         let stage = progress.d.decor[id] ?? 0
         let cost = o.costs[min(2, stage)]
         // The golden stage 3 also takes coins: the main coin sink besides boosters.
@@ -460,5 +467,19 @@ struct RestorePopup: View {
                 InkText(text: Format.short(coins), size: 17) }
                 .opacity(progress.d.coins >= coins ? 1 : 0.6)
         }
+    }
+}
+
+/// Colour filters only where they change something: a built object in a daylight garden gets none, so a
+/// gust of wind does not push every swaying sprite through two filters on every frame.
+private struct DecorLook: ViewModifier {
+    let ghost: Bool   // not built yet: a faded grey silhouette shows where it will stand
+    let moon: Bool    // moonlit garden: objects take the cool night light of the backdrop
+    func body(content: Content) -> some View {
+        let night = Color(red: 0.80, green: 0.86, blue: 1.0)
+        if ghost && moon { content.saturation(0).colorMultiply(night).opacity(0.55) }
+        else if ghost { content.saturation(0).opacity(0.55) }
+        else if moon { content.colorMultiply(night) }
+        else { content }
     }
 }

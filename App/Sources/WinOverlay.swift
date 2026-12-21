@@ -98,8 +98,14 @@ struct WinOverlay: View {
                 .frame(width: 300, height: 292)
                 // rewards row
                 HStack(spacing: 10) {
-                    rewardChip("cur_coin", "+\(coinShown)", reserve: "+\(r.coins * (doubled ? 2 : 1))")
-                        .scaleEffect(coinHop ? 1.18 : 1)
+                    if r.coins > 0 || !model.isDaily {
+                        rewardChip("cur_coin", "+\(coinShown)", reserve: "+\(r.coins * (doubled ? 2 : 1))")
+                            .scaleEffect(coinHop ? 1.18 : 1)
+                    } else {
+                        // A daily that pays nothing (already solved today, or the clock was moved back): words, not "+0".
+                        InkText(text: L10n.t(.dailyDone), size: 15).lineLimit(2).minimumScaleFactor(0.7)
+                            .multilineTextAlignment(.center).frame(width: 250)
+                    }
                     if r.gardenStars > 0 { rewardChip("cur_star", "+\(r.gardenStars)") }
                     if r.dew > 0 { rewardChip("cur_dew", "+\(r.dew)") }
                     if r.seed { rewardChip("mystery_seed_closed", "+1") }

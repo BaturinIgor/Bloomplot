@@ -7,6 +7,7 @@ sys.path.insert(0, here); sys.dont_write_bytecode = True
 import players as P
 read = lambda rel: open(os.path.join(root, rel), encoding="utf-8").read()
 rc, meta, player, prog = read("App/Sources/RC.swift"), read("App/Sources/Meta.swift"), read("Sources/BloomCore/PlayerData.swift"), read("Sources/BloomCore/Progression.swift")
+config = read("Sources/BloomCore/Config.swift")
 bad = []
 def same(what, sim, game):
     if sim != game: bad.append(f"{what}: sim {sim} != game {game}")
@@ -33,6 +34,8 @@ gardens = [[ints(c.replace(" ", "")) for c in re.findall(r"costs: \[([\d, ]+)\]"
 same("garden star costs", P.GARDENS, gardens)
 m = re.search(r"\[1\.0, 1\.0, ([\d.]+), ([\d.]+), ([\d.]+)\]", meta)
 same("streak multipliers", P.X["streak"], [float(x) for x in m.groups()] if m else None)
+m = re.search(r"starChestCoins = (\d+)", config)
+same("star chest coins", P.X["chest_coins"], int(m.group(1)) if m else None)
 if bad:
     print("\n".join(bad)); sys.exit(1)
 print("ok: sim constants match the game (%d gardens, %d objects)" % (len(gardens), sum(map(len, gardens))))

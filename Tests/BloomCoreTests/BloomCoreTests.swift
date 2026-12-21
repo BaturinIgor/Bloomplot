@@ -437,3 +437,75 @@ final class SaveTests: XCTestCase {
         XCTAssertTrue(slow.bots.contains { $0.steps < RaceState.goal }, "the slowest rival never finishes in a day")
     }
 }
+
+final class StrokeTests: XCTestCase {
+    /// A drag that lays pebbles cell by cell is folded into one undo step that restores the board
+    /// exactly, including a cell the stroke touched twice.
+    func testSquashedStrokeUndoesInOneStep() {
+        let p = Progression.puzzle(level: 30).puzzle
+        var rng = SplitMix64(seed: 77)
+        for _ in 0..<40 {
+            var s = PlayState(p)
+            var free = (0..<p.cellCount).filter { !s.isLocked($0) }
+            for i in stride(from: free.count - 1, to: 0, by: -1) { free.swapAt(i, rng.int(below: i + 1)) }
+            s.tap(free[0])                                   // an earlier move that must survive
+            let before = s.marks, start = s.historyCount
+            let n = rng.int(below: 6) + 2
+            for c in free[1...n] { s.dragPebbles([c]) }      // the stroke, one cell at a time
+            s.tap(free[1])                                   // the same cell again inside the stroke
+            s.squashHistory(from: start)
+            XCTAssertEqual(s.historyCount, start + 1)
+            s.undo()
+            XCTAssertEqual(s.marks, before)
+            XCTAssertEqual(s.historyCount, start)
+        }
+        // Nothing to fold: a stroke of one move, or a start past the end, changes nothing.
+        var s = PlayState(p)
+        let c = (0..<p.cellCount).first { !s.isLocked($0) }!
+        s.tap(c); s.squashHistory(from: 0); XCTAssertEqual(s.historyCount, 1)
+        s.squashHistory(from: 5); XCTAssertEqual(s.historyCount, 1)
+    }
+}
+
+final class ConfigTests: XCTestCase {
+    func testIntFallsBackAndClamps() {
+        XCTAssertEqual(Config.int("12", shipped: 7, lo: 3, hi: 500), 12)
+        XCTAssertEqual(Config.int(" 12 ", shipped: 7), 12)
+        XCTAssertEqual(Config.int("", shipped: 7), 7)
+        XCTAssertEqual(Config.int(nil, shipped: 7), 7)
+        XCTAssertEqual(Config.int("12.5", shipped: 7), 7)
+        XCTAssertEqual(Config.int("abc", shipped: 7), 7)
+        XCTAssertEqual(Config.int("1", shipped: 7, lo: 3, hi: 500), 3)
+        XCTAssertEqual(Config.int("99999", shipped: 7, lo: 3, hi: 500), 500)
+        XCTAssertEqual(Config.int("-4", shipped: 7), 0)
+    }
+
+    /// A list is taken whole or not at all.
+    func testListIsAllOrNothing() {
+        let shipped = [40, 40, 40, 40, 40]
+        XCTAssertEqual(Config.ints("40,45,50,55,60", shipped: shipped, count: 5, bounds: 10...200), [40, 45, 50, 55, 60])
+        XCTAssertEqual(Config.ints(" 40, 45 ,50,55,60 ", shipped: shipped, count: 5, bounds: 10...200), [40, 45, 50, 55, 60])
+        XCTAssertEqual(Config.ints("40,45,50,55", shipped: shipped, count: 5, bounds: 10...200), shipped, "too short")
+        XCTAssertEqual(Config.ints("40,45,50,55,60,70", shipped: shipped, count: 5, bounds: 10...200), shipped, "too long")
+        XCTAssertEqual(Config.ints("40,45,x,55,60,70", shipped: shipped, count: 5, bounds: 10...200), shipped,
+                       "a broken item must not be dropped so that the rest shifts into place")
+        XCTAssertEqual(Config.ints("40,45,,55,60", shipped: shipped, count: 5, bounds: 10...200), shipped, "an empty item")
+        XCTAssertEqual(Config.ints("40,45,50,55,6000", shipped: shipped, count: 5, bounds: 10...200), shipped, "a typing slip")
+        XCTAssertEqual(Config.ints("", shipped: shipped, count: 5), shipped)
+        XCTAssertEqual(Config.ints(nil, shipped: shipped, count: 5), shipped)
+    }
+
+    func testEventWindow() {
+        // The shipped winter window wraps the year, both ends included.
+        for (m, d, on) in [(12, 19, false), (12, 20, true), (12, 31, true), (1, 1, true), (1, 18, true), (1, 19, false), (7, 1, false)] {
+            XCTAssertEqual(Config.inWindow(from: "12-20", to: "01-18", month: m, day: d), on, "\(m)-\(d)")
+        }
+        XCTAssertTrue(Config.inWindow(from: "03-01", to: "03-07", month: 3, day: 7))
+        XCTAssertFalse(Config.inWindow(from: "03-01", to: "03-07", month: 3, day: 8))
+        XCTAssertTrue(Config.inWindow(from: "05-05", to: "05-05", month: 5, day: 5))
+        for bad in ["", "13-01", "00-10", "12-32", "12", "a-b", "12-20-01"] {
+            XCTAssertFalse(Config.inWindow(from: bad, to: "01-18", month: 1, day: 1), bad)
+            XCTAssertFalse(Config.inWindow(from: "12-20", to: bad, month: 1, day: 1), bad)
+        }
+    }
+}

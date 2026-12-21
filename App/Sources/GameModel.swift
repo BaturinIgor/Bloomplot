@@ -39,7 +39,11 @@ final class GameModel: ObservableObject {
     let planted = PassthroughSubject<Int, Never>()
     @Published var shakeCell: Int? = nil
     private var chain = 0                           // finished beds/lines in a row, for the rising chime
-    @Published var completedUnits: Set<Int> = []    // cells of rows/cols/beds that are correctly finished (green flash)
+    /// Cells of rows/cols/beds that are correctly finished (green flash). In its own object: the flash is
+    /// set and cleared 0.7 s later, and as `@Published` here each of the two redrew the whole level screen
+    /// (top bar, boosters, hedgehog) on every correct flower.
+    let flash = FlashBox()
+    var completedUnits: Set<Int> { get { flash.cells } set { flash.cells = newValue } }
     @Published var reward = WinReward()
     /// Paid boosters used this level (they break the clean-solve streak like hints do).
     private(set) var boostersUsed = 0
@@ -135,7 +139,8 @@ final class GameModel: ObservableObject {
     }
 
     func saveUnfinished() {
-        guard !Launch.isScreenshot else { return }
+        // The perf run saves like a real session (restore stays off there, so runs do not leak into each other).
+        guard !Launch.isScreenshot || PerfProbe.enabled else { return }
         saveTask?.cancel()
         let ud = UserDefaults.standard
         if state.solved { ud.removeObject(forKey: savedKey); return }
@@ -467,8 +472,9 @@ final class GameModel: ObservableObject {
         } else {
             reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
                                             mistakes: state.mistakes, hints: state.hintsUsed)
-            RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
-            if reward.firstTime, level == 10 { Notify.askOnce() }
+            let asked = RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
+            // One system prompt per win: when the rating sheet shows, the reminders question waits for the next win.
+            if reward.firstTime, level >= 10, level <= 20, !asked { Notify.askOnce() }
         }
         GameCenter.submit()
     }
@@ -486,6 +492,8 @@ final class GameModel: ObservableObject {
     /// CI perf run: play the level like a player (pebbles, a wrong flower, then the solution) so every
     /// effect (puff, pebble drop, shine, chime, bloom wave, win count-up) is measured.
     private func autoplay() {
+        // -idle: the level is left alone, to see what an untouched board costs (heat is mostly idle time).
+        if Launch.value("-idle") != nil { PerfProbe.shared.note = "idle"; return }
         let sol = puzzle.solution
         let others = (0..<(puzzle.size * puzzle.size)).filter { !sol.contains($0) && !state.isLocked($0) }
         Task { [weak self] in
@@ -522,6 +530,9 @@ final class GameModel: ObservableObject {
 @MainActor
 final class MoodBox: ObservableObject { @Published var mood: GardenerMood = .idle }
 
+@MainActor
+final class FlashBox: ObservableObject { @Published var cells: Set<Int> = [] }
+
 /// One prepared generator per kind (a new one per tap was late and cost the Taptic Engine a warm-up each time).
 @MainActor
 enum Haptics {
@@ -529,7 +540,12 @@ enum Haptics {
     private static let softGen = UIImpactFeedbackGenerator(style: .soft)
     private static let note = UINotificationFeedbackGenerator()
     /// CI perf variant -nohaptics: the simulator has no Taptic Engine, so its calls may be what stalls there.
-    nonisolated static let off = Launch.value("-nohaptics") != nil
+    nonisolated static let muted = Launch.value("-nohaptics") != nil
+    /// Settings switch "Vibration", kept per device (a phone and an iPad may want different things).
+    static var userOff = UserDefaults.standard.bool(forKey: "haptics_off") {
+        didSet { UserDefaults.standard.set(userOff, forKey: "haptics_off") }
+    }
+    static var off: Bool { muted || userOff }
     /// Wakes the Taptic Engine before the first tap of a level (the first buzz used to cost a long frame).
     static func warmUp() { guard !off else { return }; light.prepare(); softGen.prepare(); note.prepare() }
     static func tap() { guard !off else { return }; light.impactOccurred(); light.prepare() }

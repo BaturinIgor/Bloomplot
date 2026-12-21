@@ -141,6 +141,9 @@ extension Ads: FullScreenContentDelegate {
         Task { @MainActor in
             if self.earned { self.onReward?(); Sound.play(.coin) }
             self.onReward = nil; self.ad = nil; self.ready = false
+            // The next ad is fetched a little later: loading starts a web view on the main thread, and right
+            // now the reward is flying to its counter (often in the middle of a level).
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
             self.load()
         }
     }

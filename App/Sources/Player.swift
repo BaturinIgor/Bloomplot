@@ -229,7 +229,10 @@ final class Progress: ObservableObject {
         var racePts = 0
         if firstTime, var r = d.race, r.active { racePts = 1; r.addPlayerWin(); d.race = r }
         // Funnel event only for first wins; replays are counted apart.
-        Analytics.log(firstTime ? "level_win" : "level_replay_win", ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak])
+        var info: [String: Any] = ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": d.streak]
+        // Every 5th level also says what the player holds, so the economy sim can be checked against real players.
+        if firstTime && level % 5 == 0 { info["coins"] = d.coins; info["dew"] = d.dew; info["garden_stars"] = d.gardenStars }
+        Analytics.log(firstTime ? "level_win" : "level_replay_win", info)
         if firstTime && [10, 25, 50, 100].contains(level) { Analytics.log("level_\(level)_reached") }
         return WinReward(coins: coins, gardenStars: garden, seed: seed, streak: d.streak, multiplier: mult, racePoints: racePts, firstTime: firstTime, lostStreak: lost)
     }

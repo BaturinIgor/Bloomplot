@@ -9,6 +9,7 @@ enum Sound {
     private static var configured = false                         // queue only
     private static var music: AVAudioPlayer?                       // main only
     private static var currentTrack: String?                       // main only
+    private static var wanted: String?                             // main only: the track the screen asked for
     private static var musicVolume: Float = 0.35
     private static var observer: NSObjectProtocol?
 
@@ -26,7 +27,11 @@ enum Sound {
                 guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                       AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
                 queue.async { try? AVAudioSession.sharedInstance().setActive(true) }
-                MainActor.assumeIsolated { if Progress.shared.d.music, let m = music, !m.isPlaying { m.play() } }
+                MainActor.assumeIsolated { yieldOrResume() }
+            }
+            // The player's own music or podcast starts or stops while the game is open.
+            NotificationCenter.default.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { yieldOrResume() }
             }
         }
     }
@@ -83,7 +88,10 @@ enum Sound {
     @MainActor static func music(_ track: String) {
         guard !Launch.isScreenshot else { return }
         queue.async { configure() }
+        wanted = track
         guard Progress.shared.d.music else { music?.pause(); return }
+        // A cozy puzzle is often played under a podcast: the game's music never plays over the player's own audio.
+        guard !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint else { music?.pause(); return }
         if currentTrack == track, let m = music { if !m.isPlaying { m.play() }; return }
         let file = track == "main" ? "music_main" : track == "golden" ? "music_golden" : "music_event_merge"
         guard let url = Bundle.main.url(forResource: file, withExtension: "m4a", subdirectory: "Audio"),
@@ -97,7 +105,15 @@ enum Sound {
         music = p; currentTrack = track
     }
 
+    /// Called when other audio starts or stops, after a call, and when the app comes back to the front.
+    @MainActor static func yieldOrResume() {
+        guard !Launch.isScreenshot else { return }
+        if AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint { music?.pause(); return }
+        guard Progress.shared.d.music, let t = wanted ?? currentTrack else { return }
+        music(t)
+    }
+
     @MainActor static func musicToggled() {
-        if Progress.shared.d.music { let t = currentTrack ?? "main"; currentTrack = nil; music(t) } else { music?.pause() }
+        if Progress.shared.d.music { let t = wanted ?? currentTrack ?? "main"; currentTrack = nil; music(t) } else { music?.pause() }
     }
 }

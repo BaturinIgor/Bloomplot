@@ -5,8 +5,12 @@ from data_b import L as B
 from data_c import L as C
 ORDER=["en-US","en-GB","ru","de-DE","fr-FR","es-ES","es-MX","it","pt-BR","nl-NL","pl","tr","uk","sv","ja","ko","zh-Hans","zh-Hant","ar-SA","th","vi","id","hi","ms"]
 ALL={**A,**B,**C}
+# Round 6: fields rebuilt from real search hints per country lie over the first texts.
+OVER=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"keywords_r6.json"),encoding="utf-8"))
+for k,v in OVER.items():
+    if not k.startswith("_"): ALL[k]={**ALL[k],**v}
 assert set(ALL)==set(ORDER), set(ORDER)^set(ALL)
-LIM={"name":30,"subtitle":30,"promotional_text":170,"description":4000,"keywords_utf8_bytes":100}
+LIM={"name":30,"subtitle":30,"promotional_text":170,"description":4000,"keywords_chars":100}
 facts={
  "genre":"Queens / Star Battle style logic puzzle in a cozy garden",
  "rules":"one flower per row, column and colored bed; flowers never touch, even diagonally; tap = pebble, tap again = sprout",
@@ -30,11 +34,11 @@ for k in ORDER:
     d=ALL[k]; e={f:d[f] for f in ["language","name","subtitle","promotional_text","description","keywords"]}
     out["locales"][k]=e
     n,s,p,desc,kw=e["name"],e["subtitle"],e["promotional_text"],e["description"],e["keywords"]
-    kb=len(kw.encode()); 
+    kb=len(kw)   # App Store Connect counts characters, not bytes (its own error text says so)
     if not n.startswith("Bloomplot"): errs.append((k,"name prefix"))
     for f,v,l in [("name",n,30),("subtitle",s,30),("promo",p,170),("desc",desc,4000)]:
         if len(v)>l: errs.append((k,f,len(v)))
-    if kb>100: errs.append((k,"kw bytes",kb))
+    if kb>100: errs.append((k,"kw chars",kb))
     if ", " in kw or " ," in kw: errs.append((k,"kw space"))
     kws=kw.split(",")
     if len(set(kws))!=len(kws): errs.append((k,"dup kw"))
@@ -48,9 +52,10 @@ for k in ORDER:
         if b in blob: errs.append((k,"banned",b))
     if "\n\n" not in desc: errs.append((k,"desc structure"))
     rows.append((k,len(n),len(s),kb,len(p),len(desc)))
-print(f"{'locale':8} {'name':>4} {'sub':>4} {'kwB':>4} {'promo':>5} {'desc':>5}")
+print(f"{'locale':8} {'name':>4} {'sub':>4} {'kwC':>4} {'promo':>5} {'desc':>5}")
 for r in rows: print(f"{r[0]:8} {r[1]:4} {r[2]:4} {r[3]:4} {r[4]:5} {r[5]:5}")
 print("ERRORS:" , errs if errs else "none")
+if "--check" in sys.argv: sys.exit(1 if errs else 0)
 if not errs or "--force" in sys.argv:
     json.dump(out,open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'l10n', 'appstore_metadata.json'),"w"),ensure_ascii=False,indent=2)
     print("written")

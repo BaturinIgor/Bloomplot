@@ -12,6 +12,7 @@ struct WinOverlay: View {
     @State private var bob = false
     @State private var doubled = false
     @State private var kept = false
+    @State private var dewArmed = false       // first tap on the dew button arms it, the second one spends
     @State private var coinShown = 0          // counts up to the coins won, with ticks
     @State private var coinHop = false
 
@@ -115,11 +116,12 @@ struct WinOverlay: View {
                 .padding(.horizontal, 14).padding(.vertical, 4)
                 .background(Art.slice("reward_chip", height: 38, capFrac: 0.5))
                 .opacity(shown >= 3 ? 1 : 0)
-                if r.streak > 0 {
+                if r.streak > 0 || kept {
                     HStack(spacing: 6) {
-                        StreakBadge(streak: r.streak)
+                        // A kept streak shows its flame again, so the player sees what the ad or the dew bought.
+                        StreakBadge(streak: kept ? r.lostStreak : r.streak)
                         OutlinedText(text: L10n.t(.cleanStreak), size: 15)
-                        if r.multiplier > 1 { OutlinedText(text: "×\(Format.mult(r.multiplier))", size: 17, color: Color(red: 1, green: 0.85, blue: 0.3)) }
+                        if !kept && r.multiplier > 1 { OutlinedText(text: "×\(Format.mult(r.multiplier))", size: 17, color: Color(red: 1, green: 0.85, blue: 0.3)) }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 3)
                     .background(Art.slice("reward_chip", height: 38, capFrac: 0.5))
@@ -140,13 +142,23 @@ struct WinOverlay: View {
                         }
                         Button {
                             guard progress.d.dew >= 10 else { onShop?(); return }   // not enough dew: the shop, not a dead button
+                            // Dew is the rare currency: one stray tap must not spend it. The first tap arms the
+                            // button (it turns gold with a check mark), the second one within 3 s pays.
+                            guard dewArmed else {
+                                Sound.play(.click)
+                                withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { dewArmed = true }
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { withAnimation { dewArmed = false } }
+                                return
+                            }
                             progress.d.dew -= 10; keep(r.lostStreak, via: "dew")
                         } label: {
                             HStack(spacing: 3) {
                                 Art.image("cur_dew").resizable().scaledToFit().frame(height: 22)
                                 OutlinedText(text: "10", size: 16).fixedSize()
+                                if dewArmed { Art.image("ui_check").resizable().scaledToFit().frame(height: 20) }
                             }
-                            .frame(width: 80, height: 50).background(Art.image("btn_blue").resizable())
+                            .frame(width: dewArmed ? 104 : 80, height: 50).background(Art.image(dewArmed ? "btn_gold" : "btn_blue").resizable())
+                            .scaleEffect(dewArmed ? 1.08 : 1)
                             .saturation(progress.d.dew >= 10 ? 1 : 0)
                         }
                         .buttonStyle(Squish())

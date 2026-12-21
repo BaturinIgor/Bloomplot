@@ -8,6 +8,7 @@ struct BoardView: View {
     let side: CGFloat
     @State private var dragCells: [Int] = []
     @State private var dragStart: Int? = nil
+    @GestureState private var touching = false   // falls back to false also when the system cancels the gesture
     @State private var ripples: [Ripple] = []
     @State private var bursts: [Burst] = []
     @State private var seenBloom: Set<Int> = []
@@ -66,6 +67,16 @@ struct BoardView: View {
         }
         .contentShape(Rectangle())
         .gesture(dragGesture)
+        // A banner or the app switcher can cancel a stroke without `onEnded`: close it here, or the next
+        // tap is swallowed and the next stroke glues every move since into one undo step.
+        .onChange(of: touching) { on in
+            guard !on else { return }
+            DispatchQueue.main.async {
+                guard !touching, dragStart != nil || !dragCells.isEmpty else { return }
+                if !dragCells.isEmpty { model.endStroke() }
+                dragCells = []; dragStart = nil
+            }
+        }
     }
 
     private func index(at p: CGPoint) -> Int? {
@@ -78,6 +89,7 @@ struct BoardView: View {
     /// Tap = cycle pebble → sprout → empty. Drag from an empty cell = paint pebbles.
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($touching) { _, on, _ in on = true }
             .onChanged { v in
                 guard let c = index(at: v.location) else { return }
                 if dragStart == nil { dragStart = index(at: v.startLocation) }

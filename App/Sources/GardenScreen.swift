@@ -430,7 +430,7 @@ struct RestorePopup: View {
                     guard (progress.d.decor[id] ?? 0) == stage, stage < 3 else { onClose(); return }
                     progress.d.gardenStars -= cost; progress.d.coins -= coins
                     progress.d.decor[id] = stage + 1
-                    Analytics.log("decor_build", ["id": id, "stage": stage + 1])
+                    Analytics.log("decor_build", ["id": id, "stage": stage + 1, "coins": coins])
                     onBuilt(id)
                 }
             } else {
@@ -443,6 +443,7 @@ struct RestorePopup: View {
                         Art.image("cur_coin").resizable().scaledToFit().frame(width: 22, height: 22)
                         InkText(text: Format.short(coins - progress.d.coins), size: 15)
                     }
+                    .onAppear { Analytics.log("coin_short", ["id": id, "short": coins - progress.d.coins, "price": coins]) }
                     PillButton(bg: "btn_gold", text: L10n.t(.getCoins), icon: "cur_coin", height: 54, width: 230, size: 19, action: onShop)
                     if !progress.d.starterBought { StarterOfferRow(place: "golden_stage") }
                 }

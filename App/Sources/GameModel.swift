@@ -48,6 +48,7 @@ final class GameModel: ObservableObject {
 
     /// Called when the level screen closes: nothing keeps popping or buzzing on the next screen.
     func stopEffects() {
+        saveUnfinished()
         waveTask?.cancel(); hintTask?.cancel(); shakeTask?.cancel(); moodTask?.cancel()
     }
 
@@ -62,12 +63,13 @@ final class GameModel: ObservableObject {
         bedOfRegion = Array(order.prefix(g.puzzle.size))
         state = PlayState(g.puzzle)
         if let f = Launch.double("-fill") { prefill(f) }
+        restoreUnfinished()
         conflicts = state.conflicts
         if PerfProbe.enabled { autoplay() }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             let now = Date()
-            Task { @MainActor in if self?.pausedAt == nil { self?.pausedAt = now } }
+            Task { @MainActor in if self?.pausedAt == nil { self?.pausedAt = now }; self?.saveUnfinished() }
         })
         observers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             let now = Date()
@@ -77,6 +79,35 @@ final class GameModel: ObservableObject {
             }
         })
     }
+
+    // MARK: unfinished level (round 5: leaving a 10×10 lost the whole board)
+
+    private struct Saved: Codable { var key: String; var solution: [Int]; var marks: [Mark]; var mistakes: Int; var hints: Int; var boosters: Int; var seconds: Double }
+    private static let savedKey = "bloom_unfinished"
+    private var saveKey: String { isDaily ? "d" + dailyKey : "l\(level)" }
+    /// Play time from an earlier sitting of this same board.
+    private var priorSeconds: Double = 0
+
+    private func restoreUnfinished() {
+        guard !Launch.isScreenshot, let data = UserDefaults.standard.data(forKey: Self.savedKey),
+              let s = try? JSONDecoder().decode(Saved.self, from: data),
+              s.key == saveKey, s.solution == puzzle.solution else { return }
+        state.restore(marks: s.marks, mistakes: s.mistakes, hints: s.hints)
+        boostersUsed = s.boosters
+        priorSeconds = s.seconds
+    }
+
+    func saveUnfinished() {
+        guard !Launch.isScreenshot else { return }
+        if state.solved { UserDefaults.standard.removeObject(forKey: Self.savedKey); return }
+        let touched = state.marks.indices.contains { !state.isLocked($0) && state.marks[$0] != .empty }
+        guard touched else { return }
+        let s = Saved(key: saveKey, solution: puzzle.solution, marks: state.marks, mistakes: state.mistakes,
+                      hints: state.hintsUsed, boosters: boostersUsed, seconds: playedSeconds)
+        if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Self.savedKey) }
+    }
+
+    private var playedSeconds: Double { priorSeconds + Date().timeIntervalSince(startedAt) - pausedTotal }
 
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }
 
@@ -94,6 +125,7 @@ final class GameModel: ObservableObject {
     func tap(_ c: Int) {
         guard !state.solved, !state.isLocked(c) else { return }
         if let o = onlyCell, o != c { Haptics.soft(); return }
+        clearWhy()
         let before = state.mistakes
         let m = state.tap(c)
         Haptics.tap()
@@ -106,13 +138,30 @@ final class GameModel: ObservableObject {
         afterMove()
     }
 
+    private var strokeStart: Int? = nil
+
     func pebble(_ cells: [Int]) {
         guard !state.solved, onlyCell == nil else { return }
+        if strokeStart == nil { strokeStart = state.historyCount; clearWhy() }
         if state.dragPebbles(cells) > 0 { Haptics.soft(); if Juice.on { Sound.play(.tick, volume: 0.22) } }
     }
 
+    /// End of a pebble drag: the whole stroke undoes in one step.
+    func endStroke() {
+        if let s = strokeStart { state.squashHistory(from: s) }
+        strokeStart = nil
+        saveUnfinished()
+    }
+
+    /// The hedgehog's "why" stays until the player's next move (it vanished after 4 s).
+    private func clearWhy() {
+        if hintWhy != nil { withAnimation(.easeOut(duration: 0.25)) { hintWhy = nil } }
+    }
+
     func undo() {
+        clearWhy()
         state.undo()
+        saveUnfinished()
         Haptics.soft()
         setMood(.thinking, for: 0.8)
     }
@@ -213,9 +262,6 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(nanoseconds: 1_800_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.4)) { self?.hintCells = []; self?.hintUnits = [] }
-            try? await Task.sleep(nanoseconds: 2_200_000_000)   // the words stay a bit longer than the glow
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.3)) { self?.hintWhy = nil }
         }
         afterMove()
     }
@@ -272,6 +318,7 @@ final class GameModel: ObservableObject {
 
     private func afterMove() {
         if state.solved { win() }
+        saveUnfinished()
     }
 
     var shareText: String { DailyShare.text(number: dailyNumber, seconds: seconds, stars: stars, hints: state.hintsUsed, mistakes: state.mistakes) }
@@ -280,7 +327,7 @@ final class GameModel: ObservableObject {
     let dailyNumber = DailyPuzzle.number
 
     private func win() {
-        seconds = Launch.isScreenshot ? 134 : max(1, Int(Date().timeIntervalSince(startedAt) - pausedTotal))
+        seconds = Launch.isScreenshot ? 134 : max(1, Int(playedSeconds))
         setMood(.cheer, for: 100)
         Haptics.success()
         // Bloom wave: row by row, bud first, then open.

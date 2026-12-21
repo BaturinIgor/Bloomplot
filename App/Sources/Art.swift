@@ -3,14 +3,17 @@ import UIKit
 
 /// Sprites live as loose PNGs in the "Sprites" folder of the bundle. Cached after first load.
 enum Art {
-    private static var cache: [String: UIImage] = [:]
+    /// NSCache: bounded and emptied by iOS under memory pressure (a plain dictionary only ever grew,
+    /// so iOS dropped the app from the background sooner).
+    private static let cache: NSCache<NSString, UIImage> = { let c = NSCache<NSString, UIImage>(); c.totalCostLimit = 160 * 1_048_576; return c }()
 
     static func ui(_ name: String) -> UIImage? {
-        if let i = cache[name] { return i }
+        if let i = cache.object(forKey: name as NSString) { return i }
         guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Sprites")
                 ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Sprites"),
               let img = UIImage(contentsOfFile: url.path) else { return nil }
-        cache[name] = img
+        let cost = img.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        cache.setObject(img, forKey: name as NSString, cost: cost)
         return img
     }
 
@@ -88,6 +91,14 @@ extension Art {
     }
 
     /// New leafy wide buttons replace the old flat ones.
+    /// Small price chips on the new wide-button art (round 5: old btn_* pills looked off next to them).
+    /// Grey = the gold chip desaturated, so disabled reads clearly without a second picture.
+    @ViewBuilder static func chip(_ bg: String, height: CGFloat) -> some View {
+        if bg == "btn_grey" { slice("btn_wide_gold", height: height).saturation(0).opacity(0.9) }
+        else if let w = wideButton(bg) { slice(w, height: height) }
+        else { image(bg).resizable() }
+    }
+
     static func wideButton(_ bg: String) -> String? {
         ["btn_green": "btn_wide_green", "btn_gold": "btn_wide_gold", "btn_blue": "btn_wide_blue", "btn_purple": "btn_wide_purple"][bg]
     }

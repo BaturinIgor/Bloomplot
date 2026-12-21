@@ -185,7 +185,7 @@ struct GardenScreen: View {
                         OutlinedText(text: "\(cost)", size: 18)
                     }
                     .padding(.horizontal, 10).frame(height: 40)
-                    .background(Art.image(can ? "btn_gold" : "btn_grey").resizable())
+                    .background(Art.chip(can ? "btn_gold" : "btn_grey", height: 40))
                     .attention(can, hop: false, shine: true)
                     .overlay(alignment: .bottom) {
                         if coins > 0 {
@@ -225,7 +225,7 @@ struct GardenScreen: View {
                         OutlinedText(text: "\(min(progress.d.gardenStars, 25))/25", size: 16)
                     }
                     .padding(.horizontal, 8).frame(height: 40)
-                    .background(Art.image(ready ? "btn_gold" : "btn_grey").resizable())
+                    .background(Art.chip(ready ? "btn_gold" : "btn_grey", height: 40))
                     .attention(ready, hop: false, shine: true)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 14)

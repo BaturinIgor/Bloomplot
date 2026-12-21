@@ -137,7 +137,7 @@ struct ShopScreen: View {
                             .overlay(alignment: .bottomTrailing) { OutlinedText(text: "×3", size: 14) }
                         Button { buyBooster(b.0, b.1) } label: {
                             HStack(spacing: 2) { Art.image("cur_coin").resizable().frame(width: 18, height: 18); OutlinedText(text: "\(b.1 * 3)", size: 14) }
-                                .frame(width: 90, height: 34).background(Art.image(progress.d.coins >= b.1 * 3 ? "btn_green" : "btn_grey").resizable())
+                                .frame(width: 90, height: 34).background(Art.chip(progress.d.coins >= b.1 * 3 ? "btn_green" : "btn_grey", height: 34))
                         }.buttonStyle(Squish())
                     }
                 }
@@ -190,7 +190,7 @@ struct ShopScreen: View {
                     InkText(text: Format.short(max(p.coins, p.dew)), size: 15)
                 }
                 OutlinedText(text: store.price(p.id), size: 14)
-                    .frame(width: 88, height: 30).background(Art.image("btn_gold").resizable())
+                    .frame(width: 88, height: 30).background(Art.chip("btn_gold", height: 30))
             }
             .frame(width: 100, height: 120)
             .background(Art.image("btn_cream").resizable(capInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)))

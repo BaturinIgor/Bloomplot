@@ -91,6 +91,7 @@ struct BoardView: View {
                     let r = Ripple(c: c); ripples.append(r)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ripples.removeAll { $0.id == r.id } }
                 }
+                if !dragCells.isEmpty { model.endStroke() }
                 dragCells = []
                 dragStart = nil
             }

@@ -61,6 +61,17 @@ public struct PlayState: Codable, Hashable, Sendable {
         solved = Rules.isSolution(puzzle, sprouts: sprouts)
     }
 
+    public var historyCount: Int { history.count }
+
+    /// One drag stroke = one undo step: fold every move since `i` into a single move.
+    public mutating func squashHistory(from i: Int) {
+        guard i >= 0, history.count - i > 1 else { return }
+        var cells: [Int] = [], before: [Mark] = []
+        for m in history[i...] { for (c, b) in zip(m.cells, m.before) where !cells.contains(c) { cells.append(c); before.append(b) } }
+        history.removeSubrange(i...)
+        history.append(Move(cells: cells, before: before))
+    }
+
     public mutating func undo() {
         guard !solved, let m = history.popLast() else { return }
         for (c, b) in zip(m.cells, m.before) { marks[c] = b }
@@ -89,6 +100,14 @@ public struct PlayState: Codable, Hashable, Sendable {
         let cells = out.sorted()
         set(cells, to: .pebble)
         return cells
+    }
+
+    /// Put back a board the player left unfinished (saved on every move). Locked cells keep their mark.
+    public mutating func restore(marks m: [Mark], mistakes mi: Int, hints h: Int) {
+        guard m.count == marks.count else { return }
+        for i in m.indices where !isLocked(i) { marks[i] = m[i] }
+        mistakes = mi; hintsUsed = h
+        solved = Rules.isSolution(puzzle, sprouts: sprouts)
     }
 
     /// Public so the magic watering can counts as a hint (stars, daily share) like the hint booster.

@@ -14,7 +14,12 @@ enum DailyPuzzle {
     static var doneToday: Bool { Progress.shared.d.dailyDone.contains(key) }
     static var number: Int { let t = today; return max(1, Daily.number(year: t.y, month: t.m, day: t.d)) }
     static func puzzle() -> GeneratedPuzzle { let t = today; return Daily.puzzle(year: t.y, month: t.m, day: t.d) }
-    static let prize = (coins: 150, dew: 3)
+    /// Holiday weeks (Dec 20 – Jan 10, local date) pay double: the season's new players see it on day one.
+    static var holiday: Bool {
+        let c = Calendar.current.dateComponents([.month, .day], from: Date())
+        return (c.month == 12 && (c.day ?? 0) >= 20) || (c.month == 1 && (c.day ?? 99) <= 10)
+    }
+    static var prize: (coins: Int, dew: Int) { holiday ? (300, 6) : (150, 3) }
 
     /// Days in a row with the daily solved, counting back from today (or yesterday if today is still open).
     static var streak: Int {
@@ -45,6 +50,11 @@ struct DailyPopup: View {
             HStack(spacing: 14) {
                 HStack(spacing: 4) { Art.image("cur_coin").resizable().frame(width: 28, height: 28); InkText(text: "\(DailyPuzzle.prize.coins)", size: 18) }
                 HStack(spacing: 4) { Art.image("cur_dew").resizable().scaledToFit().frame(width: 24, height: 28); InkText(text: "\(DailyPuzzle.prize.dew)", size: 18) }
+                if DailyPuzzle.holiday {
+                    OutlinedText(text: "×2", size: 18, color: Color(red: 1, green: 0.85, blue: 0.3))
+                        .padding(.horizontal, 10).padding(.vertical, 2)
+                        .background(Art.slice("reward_chip", height: 34, capFrac: 0.5))
+                }
             }
             if DailyPuzzle.streak > 0 {
                 HStack(spacing: 4) {
@@ -98,6 +108,7 @@ struct SettingsPopup: View {
                 toggle(L10n.t(.sound), "ic_sound", progress.d.sound) { progress.d.sound.toggle() }
                 toggle(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
                 PillButton(bg: "btn_blue", text: L10n.t(.restorePurchases), height: 50, width: 250, size: 17, disabled: store.busy) { Task { await store.restore() } }
+                PillButton(bg: "btn_purple", text: "Game Center", height: 50, width: 250, size: 17) { GameCenter.openBoards() }
                 if store.busy { ProgressView().tint(Color(red: 0.36, green: 0.22, blue: 0.12)) }
                 else if let m = store.message { InkText(text: m, size: 14).frame(width: 260).onTapGesture { store.message = nil } }
                 PillButton(bg: "btn_gold", text: L10n.t(.support), icon: "ic_mail", height: 50, width: 250, size: 17) {

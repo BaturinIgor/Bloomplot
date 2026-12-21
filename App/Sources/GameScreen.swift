@@ -150,7 +150,19 @@ struct GameScreen: View {
             }
             .frame(maxWidth: .infinity)
             .layoutPriority(1)
-            StreakBadge(streak: progress.d.streak).fixedSize()
+            VStack(spacing: 2) {
+                // Stars this board can still give (round 5: stars were invisible until the win screen).
+                HStack(spacing: 1) {
+                    ForEach(0..<3, id: \.self) { i in
+                        Art.image("cur_star").resizable().scaledToFit().frame(width: 17, height: 17)
+                            .saturation(i < model.stars ? 1 : 0).opacity(i < model.stars ? 1 : 0.45)
+                            .scaleEffect(i < model.stars ? 1 : 0.85)
+                            .animation(.spring(response: 0.3, dampingFraction: 0.5), value: model.stars)
+                    }
+                }
+                if progress.d.streak > 0 { StreakBadge(streak: progress.d.streak).scaleEffect(0.8) }
+            }
+            .fixedSize()
         }
         .frame(height: 50)
     }

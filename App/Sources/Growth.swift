@@ -18,6 +18,12 @@ enum GameCenter {
         }
     }
 
+    /// Settings entry (round 5: the store page promised Game Center, the game had no way in).
+    static func openBoards() {
+        if GKLocalPlayer.local.isAuthenticated { GKAccessPoint.shared.trigger(state: .leaderboards) {} }
+        else if let u = URL(string: "gamecenter:") { UIApplication.shared.open(u) }
+    }
+
     static func submit() {
         guard ready else { return }
         let d = Progress.shared.d

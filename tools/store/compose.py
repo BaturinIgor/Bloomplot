@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 SPR = os.path.join(ROOT, "App", "Resources", "Sprites")
 CAP = json.load(open(os.path.join(HERE, "captions.json"), encoding="utf-8"))
 W, H = 1320, 2868
-BG = {"1_game": "japan_puzzle", "2_japan": "japan_garden", "3_win": "cottage_garden", "4_tropic": "tropic_garden",
+BG = {"1_game": "japan_puzzle", "2_japan": "japan_garden", "3_hint": "cottage_puzzle", "3_win": "cottage_garden", "4_tropic": "tropic_garden",
       "5_album": "desert_garden", "6_moon": "moon_garden", "7_daily": "cottage_puzzle"}
 LOCS = {"en": ["en-US", "en-GB"], "es": ["es-ES", "es-MX"], "de": ["de-DE"], "fr": ["fr-FR"], "pt": ["pt-BR"], "nl": ["nl-NL"], "ar": ["ar-SA"]}
 
@@ -60,11 +60,30 @@ def caption(img, lang, text):
         tw = d.textlength(ln, font=f)
         d.text(((W - tw) / 2, y0 + i * lh), ln, font=f, fill=(255, 255, 255), stroke_width=10, stroke_fill=(92, 52, 24))
 
+def before_after(a, b):
+    """One frame from two shots of the same screen: `a` (before) on the upper left, `b` (after) on the
+    lower right, cut along a slanted cream line. The bars at the top and bottom are the same in both."""
+    w, h = b.size
+    a = a.resize((w, h))
+    x1, x2 = int(w * 0.72), int(w * 0.28)          # the cut runs from (x1, 0) down to (x2, h)
+    S = 2                                            # mask drawn at double size for a smooth edge
+    m = Image.new("L", (w * S, h * S), 0)
+    ImageDraw.Draw(m).polygon([(x1 * S, 0), (w * S, 0), (w * S, h * S), (x2 * S, h * S)], fill=255)
+    out = Image.composite(b, a, m.resize((w, h), Image.LANCZOS))
+    line = Image.new("L", (w * S, h * S), 0)
+    ImageDraw.Draw(line).line([(x1 * S, -20), (x2 * S, h * S + 20)], fill=255, width=14 * S)
+    line = line.resize((w, h), Image.LANCZOS)
+    out.paste((60, 40, 20), (0, 6), line.filter(ImageFilter.GaussianBlur(8)).point(lambda v: v // 2))
+    out.paste((255, 247, 228), (0, 0), line)
+    return out
+
 def compose(raw, lang, name):
     bg = Image.open(os.path.join(SPR, f"bg_{BG[name]}.jpg")).convert("RGB").resize((W, H))
     bg = bg.filter(ImageFilter.GaussianBlur(28))
     bg = Image.blend(bg, Image.new("RGB", (W, H), (40, 60, 30)), 0.25)
     shot = Image.open(raw).convert("RGB")
+    before = raw[:-4] + "_before.png"
+    if os.path.exists(before): shot = before_after(Image.open(before).convert("RGB"), shot)
     sw = int(W * 0.80); sh = int(shot.height * sw / shot.width)
     shot = shot.resize((sw, sh), Image.LANCZOS)
     mask = Image.new("L", (sw, sh), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, sw, sh), 70, fill=255)
@@ -84,6 +103,7 @@ if __name__ == "__main__":
     for lang in sorted(os.listdir(raw_dir)):
         for p in sorted(glob.glob(os.path.join(raw_dir, lang, "*.png"))):
             name = os.path.basename(p)[:-4]
+            if name.endswith("_before"): continue      # the other half of a before/after frame
             img = compose(p, lang, name)
             for loc in LOCS.get(lang, [lang]):
                 o = os.path.join(out, loc, "APP_IPHONE_67"); os.makedirs(o, exist_ok=True)

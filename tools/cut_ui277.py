@@ -3,7 +3,7 @@ Usage: python3 tools/cut_ui277.py RAW_DIR  (files 01.png..13.png in Igor's uploa
 import sys, os
 import numpy as np
 from PIL import Image
-RAW = sys.argv[1]
+RAW = sys.argv[1] if len(sys.argv) > 1 else "."
 OUT = os.path.join(os.path.dirname(__file__), "..", "App", "Resources", "Sprites")
 # upload order -> sprite name, target height in px (None = keep, capped at 512)
 MAP = {1: ("hud_plaque", 120), 2: ("hud_plus", 128), 3: ("booster_disc", 256), 5: ("reward_chip", 120),
@@ -36,9 +36,10 @@ def cut(path):
     im = Image.fromarray(out, "RGBA")
     return im.crop(im.getchannel("A").point(lambda v: 255 if v > 12 else 0).getbbox())
 
-for i, (name, h) in MAP.items():
-    im = cut(os.path.join(RAW, "%02d.png" % i))
-    r = h / im.height
-    im = im.resize((round(im.width * r), h), Image.LANCZOS)
-    im.save(os.path.join(OUT, name + ".png"), optimize=True)
-    print(name, im.size)
+if __name__ == "__main__":
+    for i, (name, h) in MAP.items():
+        im = cut(os.path.join(RAW, "%02d.png" % i))
+        r = h / im.height
+        im = im.resize((round(im.width * r), h), Image.LANCZOS)
+        im.save(os.path.join(OUT, name + ".png"), optimize=True)
+        print(name, im.size)

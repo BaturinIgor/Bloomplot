@@ -522,7 +522,8 @@ final class GameModel: ObservableObject {
     private func prefill(_ share: Double) {
         let n = Int(Double(puzzle.solution.count) * share)
         for c in puzzle.solution.prefix(n) where !state.isLocked(c) { state.toggleSprout(c) }
-        state.autoMark()
+        // `-clean 1` (store frame 1): flowers only, no pebble on every ruled-out cell.
+        if Launch.value("-clean") == nil { state.autoMark() }
         if state.solved { win() }
     }
 }

@@ -191,9 +191,14 @@ jobs:
                    xcrun simctl io "$UDID" screenshot "../screens/$LG/$NAME.png"; }
           for LG in en ru de fr es it pt nl pl tr uk sv ja ko zh-Hans zh-Hant ar th vi id hi ms; do
             mkdir -p ../screens/$LG
-            NAME=1_game;   shot -screen game -level 25 -fill 0.5 -lang $LG
-            NAME=2_japan;  shot -screen home -level 200 -decor 15 -gstars 30 -lang $LG
-            NAME=3_win;    shot -screen win -level 7 -fill 1 -streak 4 -lang $LG
+            # 1: flowers, not pebbles. 2: the same garden bare and golden (compose.py joins the two halves).
+            # 3: step one of the hint. Win: today's "double for an ad" views are spent, so the frame shows no ad button
+            #    (a launch argument is a UserDefaults value; the key is Ads.dayKey).
+            NAME=1_game;         shot -screen game -level 25 -fill 0.85 -clean 1 -lang $LG
+            NAME=2_japan_before; shot -screen home -level 200 -decor 12 -bare 1 -gstars 30 -lang $LG
+            NAME=2_japan;        shot -screen home -level 200 -decor 17 -gstars 30 -lang $LG
+            NAME=3_hint;         shot -screen game -level 25 -fill 0.5 -sheet hint -lang $LG
+            NAME=3_win;          shot -screen win -level 7 -fill 1 -streak 4 "-ads_win_double_$(date +%Y_%-m_%-d)" 9 -lang $LG
             NAME=4_tropic; shot -screen home -level 240 -decor 26 -gstars 30 -lang $LG
             NAME=5_album;  shot -screen home -level 30 -sheet album -cards 40 -lang $LG
             NAME=6_moon;   shot -screen home -level 260 -decor 33 -gstars 30 -lang $LG

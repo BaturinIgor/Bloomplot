@@ -31,7 +31,7 @@ enum GameCenter {
         var top = root
         while let p = top?.presentedViewController { top = p }
         if let vc = signIn, let top, vc.presentingViewController == nil { top.present(vc, animated: true) }
-        else { Store.shared.message = L10n.t(.gcSignIn) }
+        else { Task { @MainActor in Store.shared.message = L10n.t(.gcSignIn) } }
     }
 
     static func submit() {

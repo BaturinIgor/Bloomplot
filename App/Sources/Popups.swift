@@ -339,8 +339,8 @@ struct RacePopup: View {
         if place == 1 { progress.d.raceWins += 1 }
         progress.d.flags.insert("race_claimed_\(Int(r.startedAt))")   // another device can't pay it again
         progress.d.race = nil
-        Sound.play(.coin)
-        Analytics.log("race_claim", ["place": place])
+        if pz.coins + pz.dew + pz.seeds > 0 { Sound.play(.coin) }
+        Analytics.log("race_claim", ["place": place, "steps": r.player])
     }
 
     /// The painted 12-step track; runners are guest portraits + the hedgehog.

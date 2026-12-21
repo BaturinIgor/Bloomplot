@@ -56,3 +56,5 @@ jobs:
           git diff --exit-code -- App/Resources/l10n.json
       - name: Every key used in code exists
         run: python3 tools/ci/check_keys.py
+      - name: Economy sim uses the game's numbers
+        run: python3 tools/sim/check_constants.py

@@ -201,7 +201,8 @@ struct RaceState: Codable, Equatable {
         let i = min(max(place, 1), 4) - 1
         return (RC.ints("race_coins", count: 4)[i], RC.ints("race_dew", count: 4)[i], place <= 2 ? 1 : 0)
     }
-    func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) { RaceState.prize(place: place) }
+    /// A race the player never ran pays nothing (it used to pay the 4th-place coins for zero levels).
+    func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) { player == 0 ? (0, 0, 0) : RaceState.prize(place: place) }
 
     mutating func debugFill() { player = 7; bots[0].steps = 9; bots[1].steps = 6; bots[2].steps = 4; bots[3].steps = 2 }
 }

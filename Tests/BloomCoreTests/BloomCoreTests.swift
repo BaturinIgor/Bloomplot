@@ -295,9 +295,16 @@ final class PlayStateSaveTests: XCTestCase {
 /// board after an update. These numbers pin the boards; change them only on purpose (and never for
 /// levels players may have half-finished). Print fresh values with `swift run bloomgen golden`.
 final class GoldenLevelsTests: XCTestCase {
-    static let expected: [String: UInt64] = [:]
+    static let expected: [String: UInt64] = [
+        "L1": 15210077338937436399, "L7": 381870119225131968, "L20": 5971761899561461542, "L43": 9869904984102104980,
+        "L100": 12075098577583798828, "L120": 4489957809940510295, "L200": 9905094629087888814,
+        "L241": 8457311355090307800, "L280": 4019314545992464727, "L300": 10680923566935591719,
+        "L320": 13650420985810373282,
+        "D2026-12-25": 8051145991406425404, "D2027-1-3": 2931812359724883297, "D2027-3-14": 2408527765006942441,
+    ]
 
     func testBoardsDidNotChange() {
+        XCTAssertEqual(Self.expected.count, Golden.levels.count + Golden.days.count, "every golden board needs its number")
         for lv in Golden.levels {
             guard let want = Self.expected["L\(lv)"] else { continue }
             XCTAssertEqual(Progression.puzzle(level: lv).puzzle.fingerprint, want, "level \(lv) is a different board now")
@@ -310,7 +317,7 @@ final class GoldenLevelsTests: XCTestCase {
 
     func testFingerprintSeesEveryField() {
         let a = Progression.puzzle(level: 43).puzzle
-        var b = a; b.givens = []
+        var b = a; b.solution = Array(a.solution.dropLast())
         var c = a; c.perUnit = 2
         XCTAssertNotEqual(a.fingerprint, b.fingerprint)
         XCTAssertNotEqual(a.fingerprint, c.fingerprint)

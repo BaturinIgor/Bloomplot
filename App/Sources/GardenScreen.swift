@@ -25,6 +25,8 @@ struct GardenScreen: View {
     @State private var chestPrize = false
     /// The hedgehog's one line on first entering a garden (round 5: nothing said whose garden this is or why).
     @State private var intro: Zone? = nil
+    /// False once the garden screen is gone: delayed pieces (offer, intro line) check it first.
+    @State private var onScreen = true
 
     /// Stage by stage: first every object gets stage 1, then stage 2, then the golden stage 3,
     /// so the garden fills up early and coins are only asked for in the last pass.
@@ -109,7 +111,7 @@ struct GardenScreen: View {
         .task {
             // A gust: a few soft swings, then stillness. Paused under any popup and in calm mode.
             while !Task.isCancelled {
-                let quiet = sheet != nil || showDone || chestPrize || Calm.on || Launch.isScreenshot
+                let quiet = sheet != nil || showDone || chestPrize || intro != nil || Calm.on || Launch.isScreenshot
                 if !quiet {
                     for k in [1.0, -1.0, 0.8, -0.6, 0] {
                         withAnimation(.easeInOut(duration: 1.3)) { breeze = k }
@@ -120,10 +122,13 @@ struct GardenScreen: View {
                 try? await Task.sleep(nanoseconds: 4_500_000_000)
             }
         }
+        .onDisappear { onScreen = false }
         .onAppear {
             Sound.music("main")
             progress.d.race?.tick()
+            onScreen = true
             LevelCache.prefetch(progress.level)
+            Art.warm(Art.levelSprites + ["bg_\(Zone.playing(level: progress.level).rawValue)_puzzle"])
             if progress.level >= Unlocks.daily && !DailyPuzzle.doneToday { LevelCache.prefetch(DailyPuzzle.levelCode) }
             if let s = Launch.value("-sheet") {
                 sheet = Self.sheet(named: s)
@@ -133,9 +138,13 @@ struct GardenScreen: View {
             // One gentle starter-pack offer after the player has a feel for the game (level 7+), once.
             else if !Launch.isScreenshot, progress.level >= RC.int("offer_level", min: 3, max: 500), !progress.d.starterBought,
                     !progress.d.flags.contains("starter_offer_shown") {
-                progress.d.flags.insert("starter_offer_shown")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { sheet = .shop }
-                Analytics.log("offer_show", ["id": "starter"])
+                // Shown only if the player is still on a quiet garden screen; otherwise it waits for the next visit.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    guard onScreen, sheet == nil, intro == nil, !showDone else { return }
+                    progress.d.flags.insert("starter_offer_shown")
+                    withAnimation { sheet = .shop }
+                    Analytics.log("offer_show", ["id": "starter"])
+                }
             }
             else { maybeIntro() }
         }
@@ -347,7 +356,7 @@ extension GardenScreen {
         withAnimation(.easeInOut(duration: 0.25)) { showDone = false }
         withAnimation(.easeInOut(duration: 1.2).delay(0.2)) { finished = nil }
         // The new garden has faded in: the hedgehog says where we are.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { maybeIntro() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if onScreen { maybeIntro() } }
     }
 
     /// Shows the garden's opening line once. Players who are already at work in a garden (updated

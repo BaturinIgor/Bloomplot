@@ -224,14 +224,27 @@ struct StarterOfferRow: View {
                     }
                 }
                 Spacer(minLength: 0)
-                OutlinedText(text: store.price(p.id), size: 16).frame(width: 72, height: 40).background(Art.image("btn_green").resizable())
+                ZStack {
+                    if store.busy { ProgressView().tint(.white) }
+                    else { OutlinedText(text: store.price(p.id), size: 16) }
+                }
+                .frame(width: 72, height: 40).background(Art.image("btn_green").resizable())
+                .saturation(store.products[p.id] == nil && !Launch.isScreenshot ? 0 : 1)
             }
             .padding(8).frame(maxWidth: 316)
             .background(Art.image("tile_gold").resizable(capInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)))
             .overlay(alignment: .topLeading) { Art.image("ui_ribbon_sale").resizable().frame(width: 46, height: 46).offset(x: -10, y: -12) }
         }
         .buttonStyle(Squish())
-        .onAppear { if place != "shop" { Analytics.log("offer_show", ["id": p.id, "place": place]) } }
+        .disabled(store.busy)
+        .overlay(alignment: .bottom) {
+            // Outside the shop nothing else shows "pending" or "store unavailable".
+            if place != "shop", let m = store.message {
+                OutlinedText(text: m, size: 12).padding(.horizontal, 12).frame(height: 24)
+                    .background(Art.slice("reward_chip", height: 24, capFrac: 0.5)).offset(y: 14)
+            }
+        }
+        .onAppear { if place != "shop" { store.message = nil; store.start(); Analytics.log("offer_show", ["id": p.id, "place": place]) } }
     }
     private func mini(_ icon: String, _ n: Int) -> some View {
         VStack(spacing: 0) { Art.image(icon).resizable().scaledToFit().frame(width: 22, height: 22); Text(Format.short(n)).font(.nunito(12)).foregroundColor(.white).lineLimit(1).fixedSize() }

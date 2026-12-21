@@ -13,7 +13,8 @@ enum Notify {
         let ud = UserDefaults.standard   // per device: each phone asks once
         guard !Launch.isScreenshot, !ud.bool(forKey: "notif_asked") else { return }
         ud.set(true, forKey: "notif_asked")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+        // After the win card has settled (2.5 s landed on the reward reveal and cost opt-ins).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
                 Analytics.log("notif_permission", ["granted": ok ? 1 : 0])
                 if ok { DispatchQueue.main.async { reschedule() } }
@@ -38,7 +39,8 @@ enum Notify {
                     if next <= Date() || DailyPuzzle.doneToday { next = cal.date(byAdding: .day, value: 1, to: next)! }
                     let body = UNMutableNotificationContent()
                     body.title = "Bloomplot"; body.body = L10n.t(.notifDaily); body.sound = .default
-                    let at = cal.dateComponents([.year, .month, .day, .hour, .minute], from: next)
+                    var at = cal.dateComponents([.year, .month, .day, .hour, .minute], from: next)
+                    at.calendar = cal   // else the year is read in the phone's own calendar (Buddhist in Thailand)
                     c.add(UNNotificationRequest(identifier: "daily", content: body,
                                                 trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
                 }
@@ -46,7 +48,9 @@ enum Notify {
                     guard date > Date().addingTimeInterval(60) else { return }
                     let body = UNMutableNotificationContent()
                     body.title = "Bloomplot"; body.body = text; body.sound = .default
-                    let at = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                    let g = Calendar(identifier: .gregorian)
+                    var at = g.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                    at.calendar = g
                     c.add(UNNotificationRequest(identifier: id, content: body,
                                                 trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
                 }

@@ -167,6 +167,9 @@ jobs:
             run play_l120_nojuice 30 -screen game -level 120 -nojuice 1
             run play_l120_nosound 30 -screen game -level 120 -nosound 1
             run play_l200_nojuice 34 -screen game -level 200 -nojuice 1
+            # The simulator has no Taptic Engine: if these two are clean, the stalls are its haptic calls.
+            run play_l120_nohaptics 30 -screen game -level 120 -nohaptics 1
+            run play_l200_nohaptics 34 -screen game -level 200 -nohaptics 1
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           cat ../screens/perf.txt

@@ -6,6 +6,7 @@ struct BloomplotApp: App {
     init() {
         Analytics.start()
         Analytics.setUser("lang", L10n.code)
+        RC.start()   // before the first screen reads a price or a prize
     }
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
@@ -51,7 +52,7 @@ struct RootView: View {
         .background(Color(red: 0.36, green: 0.47, blue: 0.26).ignoresSafeArea())
         .onAppear {
             if let s = Launch.value("-screen"), s != "home" { playing = Launch.int("-level") ?? progress.level }
-            if !Launch.isScreenshot { RC.start(); Store.shared.start(); Ads.shared.start(); GameCenter.start() }
+            if !Launch.isScreenshot { Store.shared.start(); Ads.shared.start(); GameCenter.start() }
             PerfProbe.shared.start()
             Sound.warmUp()
         }

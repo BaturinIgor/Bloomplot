@@ -58,6 +58,12 @@ struct GameScreen: View {
                 topBar.padding(.horizontal, 16).padding(.top, 6)
                 Spacer(minLength: 8)
                 ZStack {
+                    // The board's shadow comes from a still shape under it: a shadow on the live board
+                    // was drawn again on every move (round 6 perf).
+                    RoundedRectangle(cornerRadius: frameBorder * 1.2)
+                        .fill(Color(red: 0.36, green: 0.24, blue: 0.13))
+                        .frame(width: boardSide + frameBorder * 2 - 6, height: boardSide + frameBorder * 2 - 6)
+                        .shadow(color: .black.opacity(0.22), radius: 10, y: 6)
                     BoardView(model: model, side: boardSide).environment(\.layoutDirection, .leftToRight)
                         .background(Color(red: 0.52, green: 0.36, blue: 0.21))
                     Art.frame(border: frameBorder + tuck)
@@ -70,7 +76,6 @@ struct GameScreen: View {
                             .frame(width: boardSide, height: boardSide)
                     }
                 }
-                .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 Spacer(minLength: 4).frame(maxHeight: 14)
                 // When the hedgehog talks, it steps aside to the right and the bubble sits on its left,
                 // so the speech never covers the speaker (round 5: only the hat showed).
@@ -78,7 +83,7 @@ struct GameScreen: View {
                 let gh = min(h * 0.17, 150)
                 let bubbleW = min(w - 32, 360) - (talking ? gh * 0.62 : 0)
                 ZStack(alignment: .bottom) {
-                    GardenerView(mood: model.mood)
+                    LiveGardener(box: model.gardener)
                         .frame(height: gh)
                         .scaleEffect(talking ? 0.7 : 1, anchor: .bottom)
                         .offset(x: talking ? min(w - 32, 360) / 2 - gh * 0.3 : 0)
@@ -123,6 +128,7 @@ struct GameScreen: View {
                     progress.d.flags.insert(nr.0)
                     withAnimation { newRule = NewRulePopup.pending(model: model) }
                 }
+                .id(nr.0)   // a second card on the same board is a new popup, not the closed one again
             }
         }
         .onAppear {
@@ -148,6 +154,7 @@ struct GameScreen: View {
     }
 
     private func nextTip() {
+        guard !tut.isEmpty else { return }   // a second tap on the fading last tip
         withAnimation(.easeInOut(duration: 0.25)) { tut.removeFirst() }
         model.onlyCell = tut.first == .tapPlant ? tutorialCell : nil
         if tut.isEmpty { Tutorial.finish(level: level) }
@@ -262,7 +269,15 @@ struct Squish: ButtonStyle {
     }
 }
 
-/// The hedgehog gardener: swaps mood frames, breathes, blinks now and then.
+/// The level's hedgehog: only this small view follows the mood, not the whole screen.
+struct LiveGardener: View {
+    @ObservedObject var box: MoodBox
+    var body: some View { GardenerView(mood: box.mood) }
+}
+
+/// The hedgehog gardener: swaps mood frames, takes a slow breath and blinks now and then.
+/// Breathing comes in single breaths with rests between (an endless animation kept the screen
+/// redrawing 60 times a second for as long as the player was thinking).
 struct GardenerView: View {
     let mood: GardenerMood
     @State private var breathe = false
@@ -270,21 +285,27 @@ struct GardenerView: View {
 
     var body: some View {
         let frame = (mood == .idle && blinking) ? GardenerMood.blink : mood
-        Art.image("gardener_\(frame.rawValue)").resizable().scaledToFit()
-            .scaleEffect(x: 1, y: breathe ? 1.025 : 0.985, anchor: .bottom)
-            .id(frame)
-            .transition(.opacity)
-            .onAppear {
-                if !Calm.on { withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathe = true } }
-            }
-            .task {
-                while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: UInt64.random(in: 2_500_000_000...4_500_000_000))
-                    blinking = true
-                    try? await Task.sleep(nanoseconds: 140_000_000)
-                    blinking = false
+        ZStack {
+            Art.image("gardener_\(frame.rawValue)").resizable().scaledToFit()
+                .id(frame)
+                .transition(.opacity)
+        }
+        .scaleEffect(x: 1, y: breathe ? 1.03 : 1, anchor: .bottom)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64.random(in: 2_200_000_000...3_800_000_000))
+                if !Calm.on {
+                    withAnimation(.easeInOut(duration: 1.0)) { breathe = true }
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    withAnimation(.easeInOut(duration: 1.1)) { breathe = false }
+                    try? await Task.sleep(nanoseconds: 1_300_000_000)
                 }
+                if Task.isCancelled { break }
+                blinking = true
+                try? await Task.sleep(nanoseconds: 140_000_000)
+                blinking = false
             }
+        }
     }
 }
 

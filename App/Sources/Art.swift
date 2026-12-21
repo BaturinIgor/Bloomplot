@@ -17,6 +17,45 @@ enum Art {
         return img
     }
 
+    private static let warmLock = NSLock()
+    private static var warmed = Set<String>()
+
+    /// Decodes sprites off the main thread ahead of use: the first tap of a level used to decode
+    /// pebbles, buds and petals on its own frame (round 6: 370–750 ms frames at the first taps).
+    static func warm(_ names: [String]) {
+        DispatchQueue.global(qos: .utility).async {
+            for n in names {
+                warmLock.lock(); let fresh = warmed.insert(n).inserted; warmLock.unlock()
+                guard fresh, let img = ui(n), let ready = img.preparingForDisplay() else { continue }
+                let cost = ready.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+                cache.setObject(ready, forKey: n as NSString, cost: cost)
+            }
+        }
+    }
+
+    /// Everything a level draws in its first seconds.
+    static let levelSprites: [String] = {
+        var a: [String] = ["wood_groove", "board_tray", "sprout_wilted", "t_stone", "t_golden_sprout", "booster_disc",
+                           "count_badge", "b_undo", "b_automark", "b_magic_can", "b_hint", "btn_back", "ic_help", "cur_star",
+                           "fx_petal_pink", "fx_petal_yellow", "fx_petal_white", "fx_petal_lilac", "fx_leaf_1"]
+        for b in BedKind.all { a.append(b.bed); a.append("flower_" + b.flower + "_bud"); a.append("flower_" + b.flower + "_bloom") }
+        for i in 0..<8 { a.append("pebble_\(i)") }
+        for m in ["master", "blink", "happy", "cheer", "sad", "thinking", "pointing", "water1", "water2"] { a.append("gardener_" + m) }
+        return a
+    }()
+
+    /// Scaled wrappers (tray, 3-slice buttons) are kept: a new UIImage on every body pass made SwiftUI
+    /// treat the picture as changed and draw it again.
+    private static let scaled: NSCache<NSString, UIImage> = { let c = NSCache<NSString, UIImage>(); c.countLimit = 200; return c }()
+    private static func scaledImage(_ name: String, scale: CGFloat) -> UIImage? {
+        let key = "\(name)@\(Int((scale * 1000).rounded()))" as NSString
+        if let i = scaled.object(forKey: key) { return i }
+        guard let src = ui(name), let cg = src.cgImage else { return nil }
+        let img = UIImage(cgImage: cg, scale: scale, orientation: .up)
+        scaled.setObject(img, forKey: key)
+        return img
+    }
+
     static func image(_ name: String) -> Image {
         if let u = ui(name) { return Image(uiImage: u) }
         return Image(systemName: "questionmark").renderingMode(.template)
@@ -25,9 +64,8 @@ enum Art {
     /// Wooden tray around the board as a 9-slice: its 67 px wood is shown `border` points thick
     /// (caps take 140 px so the rounded inner corners stay whole).
     static func frame(border: CGFloat) -> Image {
-        guard let src = ui("board_tray"), let cg = src.cgImage else { return Image(systemName: "square") }
         let scale = 67.0 / max(1, border)
-        let img = UIImage(cgImage: cg, scale: scale, orientation: .up)
+        guard let img = scaledImage("board_tray", scale: scale) else { return Image(systemName: "square") }
         let cap = 140.0 / scale
         return Image(uiImage: img).resizable(capInsets: EdgeInsets(top: cap, leading: cap, bottom: cap, trailing: cap), resizingMode: .stretch)
     }
@@ -85,7 +123,7 @@ extension Art {
     static func slice(_ name: String, height: CGFloat, capFrac: CGFloat = 0.6) -> Image {
         guard let src = ui(name), let cg = src.cgImage, height > 0 else { return image(name) }
         let scale = CGFloat(cg.height) / height
-        let img = UIImage(cgImage: cg, scale: scale, orientation: .up)
+        guard let img = scaledImage(name, scale: scale) else { return image(name) }
         let cap = height * capFrac
         return Image(uiImage: img).resizable(capInsets: EdgeInsets(top: 0, leading: cap, bottom: 0, trailing: cap), resizingMode: .stretch)
     }

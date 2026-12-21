@@ -14,6 +14,10 @@ final class PerfProbe: NSObject {
     private var startWall = Date()
     private var startCPU: Double = 0
     private var bigAt: [String] = []
+    private var lastEvent = ""
+    private var lastEventAt = Date.distantPast
+    /// Names what the game just did, so a long frame can be tied to its cause (round 6).
+    func event(_ name: String) { guard link != nil else { return }; lastEvent = name; lastEventAt = Date() }
     var note = ""                                 // what the self-play saw at the end              // when the long frames happened (s since start)
 
     nonisolated static var enabled: Bool { Launch.value("-perf") != nil }
@@ -38,7 +42,10 @@ final class PerfProbe: NSObject {
         worst = max(worst, ms)
         if ms > 34 { hitches += 1 }          // dropped two or more frames at 60 Hz
         if ms > 250 { freezes += 1 }
-        if ms > 100, bigAt.count < 12 { bigAt.append(String(format: "%.1fs:%.0fms", Date().timeIntervalSince(startWall), ms)) }
+        if ms > 100, bigAt.count < 60 {
+            let ev = Date().timeIntervalSince(lastEventAt) < 0.35 ? lastEvent : "-"
+            bigAt.append(String(format: "%.1fs:%.0fms:%@", Date().timeIntervalSince(startWall), ms, ev))
+        }
         if frames % 30 == 0 { peakMB = max(peakMB, Self.footprintMB()) }
     }
 

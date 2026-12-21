@@ -11,7 +11,7 @@ struct PillButton: View {
     var disabled = false
     let action: () -> Void
     var body: some View {
-        Button { Sound.play(.click); action() } label: {
+        Button { if disabled { Sound.play(.thud); return }; Sound.play(.click); action() } label: {
             HStack(spacing: 6) {
                 if let icon { Art.image(icon).resizable().scaledToFit().frame(height: height * 0.5) }
                 OutlinedText(text: text, size: size)

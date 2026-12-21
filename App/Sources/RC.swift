@@ -18,7 +18,7 @@ enum RC {
         "shop_ad_coins": "50",
         // Daily puzzle prize and the dates of the doubled-prize event (MM-DD, local date; may wrap the year).
         "daily_coins": "150", "daily_dew": "3",
-        "event_from": "12-20", "event_to": "01-10", "event_mult": "2",
+        "event_from": "12-20", "event_to": "01-18", "event_mult": "2",
         // Race prizes by place (1, 2, 3, the rest).
         "race_coins": "500,300,180,80", "race_dew": "10,5,3,0",
         // Coins per star for the golden stage, by garden.
@@ -29,6 +29,10 @@ enum RC {
     ]
 
     private static var live = false
+    /// A key keeps the value of its first read until the app closes: prices never flip in mid-session
+    /// when a late `activate` lands (round 6).
+    private static var memo: [String: String] = [:]
+    private static let memoLock = NSLock()
 
     static func start() {
         #if canImport(FirebaseRemoteConfig) && canImport(FirebaseCore)
@@ -46,14 +50,23 @@ enum RC {
     }
 
     static func string(_ key: String) -> String {
+        memoLock.lock(); defer { memoLock.unlock() }
+        if let m = memo[key] { return m }
+        var out = defaults[key] ?? ""
         #if canImport(FirebaseRemoteConfig)
         if live {
             let v: String? = RemoteConfig.remoteConfig().configValue(forKey: key).stringValue
-            if let v, !v.isEmpty { return v }
+            if let v, !v.isEmpty { out = v }
+            memo[key] = out
         }
         #endif
-        return defaults[key] ?? ""
+        return out
     }
+
+    /// Bounds for the lists: a typing slip in the console must not become a coin wall or a coin flood.
+    private static let listBounds: [String: ClosedRange<Int>] = [
+        "gold_per_star": 10...200, "race_coins": 0...2000, "race_dew": 0...30,
+    ]
 
     /// A whole number within sane bounds; anything unreadable falls back to the shipped value.
     static func int(_ key: String, min lo: Int = 0, max hi: Int = 1_000_000) -> Int {
@@ -66,7 +79,8 @@ enum RC {
     static func ints(_ key: String, count: Int) -> [Int] {
         let parse: (String) -> [Int] = { $0.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) } }
         let v = parse(string(key))
-        if v.count == count, v.allSatisfy({ $0 >= 0 && $0 <= 1_000_000 }) { return v }
+        let ok = listBounds[key] ?? 0...1_000_000
+        if v.count == count, v.allSatisfy({ ok.contains($0) }) { return v }
         return parse(defaults[key] ?? "")
     }
 
@@ -77,7 +91,8 @@ enum RC {
             return p.count == 2 && (1...12).contains(p[0]) && (1...31).contains(p[1]) ? p[0] * 100 + p[1] : nil
         }
         guard let a = md(string("event_from")), let b = md(string("event_to")) else { return false }
-        let c = Calendar.current.dateComponents([.month, .day], from: Date())
+        // Gregorian on purpose: a phone set to the Buddhist, Persian or Hebrew calendar has other months.
+        let c = Calendar(identifier: .gregorian).dateComponents([.month, .day], from: Date())
         let t = (c.month ?? 0) * 100 + (c.day ?? 0)
         return a <= b ? (a...b).contains(t) : (t >= a || t <= b)
     }

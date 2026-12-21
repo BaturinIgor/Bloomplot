@@ -262,6 +262,8 @@ struct OutOfBoosterPopup: View {
             // The bundle holds three of every booster: the moment it is worth showing (round 5).
             if !progress.d.starterBought { StarterOfferRow(place: "out_of_\(id)") }
         }
+        // The bundle (or anything else) just delivered this booster: nothing left to offer here.
+        .onChange(of: progress.boosters(id)) { n in if n > 0 { onClose() } }
     }
 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import BloomCore
 
 enum GardenerMood: String { case idle = "master", blink, happy, cheer, sad, surprised, thinking, pointing, wave, water1, water2, sleep }
@@ -20,7 +21,10 @@ final class GameModel: ObservableObject {
         didSet { if state.sprouts != oldValue.sprouts { conflicts = state.conflicts } }
     }
     private(set) var conflicts: Set<Int> = []
-    @Published var mood: GardenerMood = .idle
+    /// The hedgehog's mood lives in its own object: three mood changes per move used to re-evaluate
+    /// the whole level screen each time (round 6 perf).
+    let gardener = MoodBox()
+    var mood: GardenerMood { get { gardener.mood } set { gardener.mood = newValue } }
     @Published var hintCells: Set<Int> = []
     @Published var hintUnits: Set<Int> = []
     /// One line from the hedgehog saying WHY the hint is true.
@@ -31,7 +35,8 @@ final class GameModel: ObservableObject {
     @Published var bloomed: Set<Int> = []           // cells whose flower is fully open
     @Published var budded: Set<Int> = []            // cells showing the bud
     @Published var showWin = false
-    @Published var lastPlanted: Int? = nil
+    /// A flower was just planted in this cell (soil puff). A subject, not state: nothing else redraws.
+    let planted = PassthroughSubject<Int, Never>()
     @Published var shakeCell: Int? = nil
     private var chain = 0                           // finished beds/lines in a row, for the rising chime
     @Published var completedUnits: Set<Int> = []    // cells of rows/cols/beds that are correctly finished (green flash)
@@ -50,11 +55,12 @@ final class GameModel: ObservableObject {
     private var shakeTask: Task<Void, Never>?
     /// The bloom wave and its pops: cancelled when the level screen goes away.
     private var waveTask: Task<Void, Never>?
+    private var flashTask: Task<Void, Never>?
 
     /// Called when the level screen closes: nothing keeps popping or buzzing on the next screen.
     func stopEffects() {
         saveUnfinished()
-        waveTask?.cancel(); hintTask?.cancel(); shakeTask?.cancel(); moodTask?.cancel()
+        waveTask?.cancel(); hintTask?.cancel(); shakeTask?.cancel(); moodTask?.cancel(); flashTask?.cancel()
     }
 
     init(level: Int, puzzle g: GeneratedPuzzle) {
@@ -67,10 +73,15 @@ final class GameModel: ObservableObject {
         var rng = SplitMix64(seed: SplitMix64.seed(0xBED5, UInt64(level)))
         rng.shuffle(&order)
         bedOfRegion = Array(order.prefix(g.puzzle.size))
+        slot = level == DailyPuzzle.levelCode ? "d" : (level < Progress.shared.level ? "r" : "l")
         state = PlayState(g.puzzle)
         if let f = Launch.double("-fill") { prefill(f) }
         restoreUnfinished()
         conflicts = state.conflicts
+        Haptics.warmUp()
+        // The next board grows quietly while this one is played (it used to start on the win frame,
+        // fighting the bloom wave for the cores).
+        if level != DailyPuzzle.levelCode, level >= Progress.shared.level, !Launch.isScreenshot || PerfProbe.enabled { LevelCache.prefetch(level + 1) }
         if PerfProbe.enabled { autoplay() }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
@@ -88,29 +99,56 @@ final class GameModel: ObservableObject {
 
     // MARK: unfinished level (round 5: leaving a 10×10 lost the whole board)
 
-    private struct Saved: Codable { var key: String; var solution: [Int]; var marks: [Mark]; var mistakes: Int; var hints: Int; var boosters: Int; var seconds: Double }
-    private static let savedKey = "bloom_unfinished"
+    private struct Saved: Codable { var key: String; var state: PlayState; var boosters: Int; var seconds: Double; var hintPaid: Bool }
+    /// Three slots (round 6): a daily or a replay opened in the middle of a level no longer wipes that level.
+    private let slot: String
+    private var savedKey: String { "bloom_unfinished_" + slot }
     private var saveKey: String { isDaily ? "d" + dailyKey : "l\(level)" }
     /// Play time from an earlier sitting of this same board.
     private var priorSeconds: Double = 0
+    private var saveTask: Task<Void, Never>?
 
     private func restoreUnfinished() {
-        guard !Launch.isScreenshot, let data = UserDefaults.standard.data(forKey: Self.savedKey),
-              let s = try? JSONDecoder().decode(Saved.self, from: data),
-              s.key == saveKey, s.solution == puzzle.solution else { return }
-        state.restore(marks: s.marks, mistakes: s.mistakes, hints: s.hints)
+        guard !Launch.isScreenshot else { return }
+        let ud = UserDefaults.standard
+        ud.removeObject(forKey: "bloom_unfinished")   // the single slot of the first 1.0.2 test builds
+        guard let data = ud.data(forKey: savedKey), let s = try? JSONDecoder().decode(Saved.self, from: data),
+              s.key == saveKey, s.state.puzzle == puzzle, !s.state.solved else { return }
+        state = s.state          // marks, mistakes, hints and the undo history
         boostersUsed = s.boosters
         priorSeconds = s.seconds
+        // A hint that was paid for but not played yet is offered again.
+        if s.hintPaid {
+            let h = HintEngine.hint(for: state)
+            if h != .none { pendingHint = h; show(h, played: false) }
+        }
+    }
+
+    /// Saved a moment after a move (not on the tap's own frame) and at once when the screen or app goes away.
+    private func saveSoon() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
+            self?.saveUnfinished()
+        }
     }
 
     func saveUnfinished() {
         guard !Launch.isScreenshot else { return }
-        if state.solved { UserDefaults.standard.removeObject(forKey: Self.savedKey); return }
+        saveTask?.cancel()
+        let ud = UserDefaults.standard
+        if state.solved { ud.removeObject(forKey: savedKey); return }
         let touched = state.marks.indices.contains { !state.isLocked($0) && state.marks[$0] != .empty }
-        guard touched else { return }
-        let s = Saved(key: saveKey, solution: puzzle.solution, marks: state.marks, mistakes: state.mistakes,
-                      hints: state.hintsUsed, boosters: boostersUsed, seconds: playedSeconds)
-        if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Self.savedKey) }
+        // An emptied board with clean counters is a fresh board; a hint or a mistake is kept even on an empty one.
+        guard touched || state.mistakes > 0 || state.hintsUsed > 0 || boostersUsed > 0 else {
+            if let data = ud.data(forKey: savedKey), let s = try? JSONDecoder().decode(Saved.self, from: data), s.key == saveKey {
+                ud.removeObject(forKey: savedKey)
+            }
+            return
+        }
+        let s = Saved(key: saveKey, state: state, boosters: boostersUsed, seconds: playedSeconds, hintPaid: pendingHint != nil)
+        if let d = try? JSONEncoder().encode(s) { ud.set(d, forKey: savedKey) }
     }
 
     private var playedSeconds: Double { priorSeconds + Date().timeIntervalSince(startedAt) - pausedTotal }
@@ -134,9 +172,10 @@ final class GameModel: ObservableObject {
         clearWhy()
         let before = state.mistakes
         let m = state.tap(c)
+        if PerfProbe.enabled { PerfProbe.shared.event(m == .sprout ? "plant" : m == .pebble ? "pebble" : "clear") }
         Haptics.tap()
         if m == .sprout {
-            lastPlanted = c
+            planted.send(c)
             if state.mistakes > before { mistake(c) } else { if Juice.on { Sound.play(.pop, volume: 0.55) }; checkLines(around: c) }
         } else if m == .pebble {
             if Juice.on { Sound.play(.tick, volume: 0.35) }
@@ -156,7 +195,7 @@ final class GameModel: ObservableObject {
     func endStroke() {
         if let s = strokeStart { state.squashHistory(from: s) }
         strokeStart = nil
-        saveUnfinished()
+        saveSoon()
     }
 
     /// The hedgehog's "why" stays until the player's next move (it vanished after 4 s).
@@ -172,7 +211,7 @@ final class GameModel: ObservableObject {
     func undo() {
         clearWhy()
         state.undo()
-        saveUnfinished()
+        saveSoon()
         Haptics.soft()
         setMood(.thinking, for: 0.8)
     }
@@ -220,8 +259,9 @@ final class GameModel: ObservableObject {
         if !wrong.isEmpty { state.set(wrong, to: .empty) }
         state.set([c], to: .sprout)
         state.countHint()   // round 5: the can was a free «perfect» (stars and the daily share only saw hints)
-        lastPlanted = c
-        hintCells = [c]
+        planted.send(c)
+        hintCells = [c]; hintUnits = []
+        if hintWhy != nil { hintWhy = nil }
         setMood(.water1, for: 0.4) { self.setMood(.water2, for: 0.6) }
         Sound.play(.sparkle)
         checkLines(around: c)
@@ -253,13 +293,16 @@ final class GameModel: ObservableObject {
         show(h, played: false)
         setMood(.pointing, for: 1.6)
         Haptics.soft()
-        saveUnfinished()
+        saveSoon()
     }
 
     /// Step two (a second tap on Hint): the hedgehog makes the move.
     func playHint() {
-        guard let h = pendingHint, !state.solved else { pendingHint = nil; return }
+        guard pendingHint != nil, !state.solved else { pendingHint = nil; return }
         pendingHint = nil
+        // Worked out again: Pebbles or the watering can may have changed the board since step one.
+        let h = HintEngine.hint(for: state)
+        guard h != .none else { return }
         HintEngine.perform(h, on: &state)
         show(h, played: true)
         setMood(.pointing, for: 1.2)
@@ -345,15 +388,16 @@ final class GameModel: ObservableObject {
         if Juice.on, !state.solved { Sound.note(.sparkle, chain - 1, volume: 0.7) }
         withAnimation(.easeOut(duration: 0.2)) { completedUnits = done }
         setMood(.happy, for: 1.0)
-        Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 650_000_000)
+        flashTask?.cancel()
+        flashTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.5)) { self?.completedUnits = [] }
         }
     }
 
     private func afterMove() {
-        if state.solved { win() }
-        saveUnfinished()
+        if state.solved { win(); saveUnfinished() } else { saveSoon() }
     }
 
     var shareText: String { DailyShare.text(number: dailyNumber, seconds: seconds, stars: stars, hints: state.hintsUsed, mistakes: state.mistakes) }
@@ -372,6 +416,7 @@ final class GameModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: i == 0 ? 250_000_000 : 110_000_000)
                 if Task.isCancelled { return }
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { _ = self?.budded.insert(c) }
+                if PerfProbe.enabled { PerfProbe.shared.event("bloom") }
                 Haptics.soft()
                 // The bloom wave climbs a little scale of soft pops.
                 if Juice.on { Sound.note(.pop, i * 8 / max(1, cells.count), volume: 0.35) }
@@ -398,8 +443,12 @@ final class GameModel: ObservableObject {
         }
         if isDaily {
             let p = Progress.shared
-            let fresh = !p.d.dailyDone.contains(dailyKey) && !DailyPuzzle.clockMovedBack
+            let isNew = !p.d.dailyDone.contains(dailyKey)
+            let fresh = isNew && !DailyPuzzle.clockMovedBack
             var week = false
+            // A day reached by moving the clock back is marked solved without a prize, so it does not
+            // stay "open" with a silent +0 on every win.
+            if isNew && !fresh { p.d.dailyDone = Array((p.d.dailyDone + [dailyKey]).suffix(60)) }
             if fresh {
                 p.d.dailyDone = Array((p.d.dailyDone + [dailyKey]).suffix(60))
                 p.d.dailyShare = [dailyKey: shareText]
@@ -416,9 +465,8 @@ final class GameModel: ObservableObject {
                                dew: fresh ? DailyPuzzle.prize.dew + (week ? DailyPuzzle.weekPrize.dew : 0) : 0, firstTime: fresh)
             Analytics.log("daily_win", ["seconds": seconds, "stars": stars])
         } else {
-            LevelCache.prefetch(level + 1)
             reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
-                                            mistakes: state.mistakes, hints: state.hintsUsed + boostersUsed)
+                                            mistakes: state.mistakes, hints: state.hintsUsed)
             RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
             if reward.firstTime, level == 10 { Notify.askOnce() }
         }
@@ -471,14 +519,21 @@ final class GameModel: ObservableObject {
     }
 }
 
+@MainActor
+final class MoodBox: ObservableObject { @Published var mood: GardenerMood = .idle }
+
 /// One prepared generator per kind (a new one per tap was late and cost the Taptic Engine a warm-up each time).
 @MainActor
 enum Haptics {
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let softGen = UIImpactFeedbackGenerator(style: .soft)
     private static let note = UINotificationFeedbackGenerator()
-    static func tap() { light.impactOccurred(); light.prepare() }
-    static func soft() { softGen.impactOccurred(intensity: 0.6); softGen.prepare() }
-    static func success() { note.notificationOccurred(.success); note.prepare() }
-    static func error() { note.notificationOccurred(.error); note.prepare() }
+    /// CI perf variant -nohaptics: the simulator has no Taptic Engine, so its calls may be what stalls there.
+    nonisolated static let off = Launch.value("-nohaptics") != nil
+    /// Wakes the Taptic Engine before the first tap of a level (the first buzz used to cost a long frame).
+    static func warmUp() { guard !off else { return }; light.prepare(); softGen.prepare(); note.prepare() }
+    static func tap() { guard !off else { return }; light.impactOccurred(); light.prepare() }
+    static func soft() { guard !off else { return }; softGen.impactOccurred(intensity: 0.6); softGen.prepare() }
+    static func success() { guard !off else { return }; note.notificationOccurred(.success); note.prepare() }
+    static func error() { guard !off else { return }; note.notificationOccurred(.error); note.prepare() }
 }

@@ -32,12 +32,19 @@ enum DailyPuzzle {
         return n
     }
     /// Place in the week of days in a row: 1…7 (0 = no run). The seventh day pays a seed and dew on top.
-    static var weekDay: Int { let s = streak; return s == 0 ? 0 : (s - 1) % 7 + 1 }
+    /// Before today's puzzle is solved a finished week shows as a new, empty one (it used to show 7 of 7
+    /// and then drop to 1 after the solve).
+    static var weekDay: Int {
+        let s = streak
+        if s == 0 { return 0 }
+        return doneToday ? (s - 1) % 7 + 1 : s % 7
+    }
     static let weekPrize = (seeds: 1, dew: 10)
     /// The device clock was moved back past a day already played: no prize for "old" days (round 5).
     static var clockMovedBack: Bool {
         let ud = UserDefaults.standard
-        let today = Int(Calendar(identifier: .gregorian).startOfDay(for: Date()).timeIntervalSince1970 / 86400)
+        let t = Self.today
+        let today = t.y * 372 + t.m * 31 + t.d   // grows with the local date in any time zone
         let seen = ud.integer(forKey: "daily_last_day")
         if today >= seen { ud.set(today, forKey: "daily_last_day"); return false }
         return true

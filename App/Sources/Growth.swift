@@ -27,21 +27,25 @@ enum GameCenter {
     static func submit() {
         guard ready else { return }
         let d = Progress.shared.d
-        let stars = d.stars.values.reduce(0, +)
+        // Never more than the levels won could give (a damaged or edited save must not top the board).
+        let stars = min(d.stars.values.reduce(0, +), max(0, d.maxWon) * 3)
+        let streak = min(d.bestStreak, max(0, d.maxWon))
         Task {
             try? await GKLeaderboard.submitScore(stars, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [starsBoard])
-            try? await GKLeaderboard.submitScore(d.bestStreak, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [streakBoard])
+            try? await GKLeaderboard.submitScore(streak, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [streakBoard])
         }
     }
 }
 
 enum RatingAsk {
-    /// Ask only after a clean 3-star win on chosen levels, at most once per 90 days and 3 times ever.
-    static let levels: Set<Int> = [9, 24, 50, 90, 150]
+    /// Ask after a clean 3-star win: the first time on any level from 6 on (round 6: exact levels 9/24/50
+    /// with zero mistakes reached too few players, the store page still said "not enough ratings"),
+    /// later only on a tricky bed or a big garden; at most once per 90 days and 3 times ever.
     static func maybeAsk(level: Int, stars: Int, mistakes: Int) {
-        guard !Launch.isScreenshot, stars == 3, mistakes == 0, levels.contains(level) else { return }
+        guard !Launch.isScreenshot, stars == 3, mistakes == 0, level >= 6 else { return }
         let ud = UserDefaults.standard
         let count = ud.integer(forKey: "rate_count")
+        guard count == 0 || level % 5 == 0 else { return }
         let last = ud.double(forKey: "rate_last")
         guard count < 3, Date().timeIntervalSince1970 - last > 90 * 86400 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
@@ -68,7 +72,7 @@ enum LevelCache {
     private static var store: [Int: GeneratedPuzzle] = [:]
     private static var pending: Set<Int> = []
     private static let lock = NSLock()
-    private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .userInitiated)
+    private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .utility)
 
     /// Cache key: levels as they are, today's daily as a negative date code (never stale after midnight).
     private static func key(_ level: Int) -> Int {

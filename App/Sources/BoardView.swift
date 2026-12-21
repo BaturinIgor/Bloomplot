@@ -47,9 +47,11 @@ struct BoardView: View {
             // Little puff of soil where a flower is planted.
             PuffLayer(model: model, n: n, cell: cell)
             // A finished bed or line: a shine runs across it with a few glints.
-            ForEach(Juice.on ? Array(model.completedUnits) : [], id: \.self) { c in
-                ShineSweep(size: cell, delay: Double(c % n + c / n) * 0.035)
-                    .offset(x: CGFloat(c % n) * cell, y: CGFloat(c / n) * cell)
+            // One band of light under one mask for the whole line (round 6: a sweep per cell cost up to
+            // 3n clipped gradients and broke into steps at cell borders).
+            if Juice.on, !model.completedUnits.isEmpty {
+                UnitSweep(cells: model.completedUnits.sorted(), n: n, cell: cell)
+                    .id(model.completedUnits)
             }
         }
         .frame(width: side, height: side, alignment: .topLeading)
@@ -281,10 +283,15 @@ private struct PebbleCluster: View {
             ForEach(Array(layout.enumerated()), id: \.offset) { i, p in
                 let k = (h >> (4 + i * 5)) & 31
                 // 8 different painted pebbles (prompt 298); light comes from the top, so only small turns
-                Art.image("pebble_\((h / 7 + i * 3) % 8)").resizable().scaledToFit()
+                let name = "pebble_\((h / 7 + i * 3) % 8)"
+                // The shadow is a dark copy set a little lower: no blur pass per pebble.
+                ZStack {
+                    Art.image(name).renderingMode(.template).resizable().scaledToFit()
+                        .foregroundColor(.black.opacity(0.28)).offset(y: cell * 0.02)
+                    Art.image(name).resizable().scaledToFit()
+                }
                     .frame(width: cell * p.2, height: cell * p.2)
                     .rotationEffect(.degrees(Double(k) * 1.6 - 25))
-                    .shadow(color: .black.opacity(0.3), radius: cell * 0.013, x: 0, y: cell * 0.017)
                     .offset(x: p.0 * cell, y: p.1 * cell)
             }
         }
@@ -307,8 +314,8 @@ private struct PuffLayer: View {
         }
         .frame(width: cell * CGFloat(n), height: cell * CGFloat(n), alignment: .topLeading)
         .allowsHitTesting(false)
-        .onReceive(model.$lastPlanted.dropFirst()) { c in
-            guard Juice.on, let c, model.state.marks[c] == .sprout, !model.state.solved else { return }
+        .onReceive(model.planted) { c in
+            guard Juice.on, model.state.marks[c] == .sprout, !model.state.solved else { return }
             let p = BoardView.Burst(c: c); puffs.append(p)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { puffs.removeAll { $0.id == p.id } }
         }
@@ -336,27 +343,45 @@ private struct SoilPuff: View {
     }
 }
 
-/// A soft light band that runs across a cell of a finished bed or line, plus a glint.
-private struct ShineSweep: View {
-    let size: CGFloat
-    let delay: Double
+/// A soft band of light that runs once across a finished bed or line, with three glints.
+private struct UnitSweep: View {
+    let cells: [Int]
+    let n: Int
+    let cell: CGFloat
     @State private var go = false
     var body: some View {
-        ZStack {
+        let xs = cells.map { $0 % n }, ys = cells.map { $0 / n }
+        let x0 = CGFloat(xs.min() ?? 0) * cell, y0 = CGFloat(ys.min() ?? 0) * cell
+        let w = CGFloat((xs.max() ?? 0) + 1) * cell - x0, h = CGFloat((ys.max() ?? 0) + 1) * cell - y0
+        let glints = cells.isEmpty ? [] : [cells[0], cells[cells.count / 2], cells[cells.count - 1]]
+        ZStack(alignment: .topLeading) {
             LinearGradient(colors: [.clear, .white.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: size * 0.5, height: size * 1.6)
+                .frame(width: cell * 0.8, height: h * 1.3 + cell)
                 .rotationEffect(.degrees(20))
-                .offset(x: go ? size : -size)
-            Circle().fill(.white)
-                .frame(width: size * 0.1, height: size * 0.1)
-                .scaleEffect(go ? 1.4 : 0.1)
-                .opacity(go ? 0 : 1)
-                .offset(x: size * 0.22, y: -size * 0.2)
+                .position(x: go ? w + cell : -cell, y: h / 2)
+                .frame(width: w, height: h)
+                .mask(alignment: .topLeading) {
+                    Path { p in
+                        for c in cells {
+                            p.addRoundedRect(in: CGRect(x: CGFloat(c % n) * cell - x0 + cell * 0.05, y: CGFloat(c / n) * cell - y0 + cell * 0.05,
+                                                        width: cell * 0.9, height: cell * 0.9),
+                                             cornerSize: CGSize(width: cell * 0.16, height: cell * 0.16))
+                        }
+                    }
+                    .frame(width: w, height: h)
+                }
+            ForEach(Array(Set(glints)), id: \.self) { c in
+                Circle().fill(.white)
+                    .frame(width: cell * 0.1, height: cell * 0.1)
+                    .scaleEffect(go ? 1.4 : 0.1)
+                    .opacity(go ? 0 : 1)
+                    .position(x: (CGFloat(c % n) + 0.72) * cell - x0, y: (CGFloat(c / n) + 0.3) * cell - y0)
+            }
         }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.16))
+        .frame(width: w, height: h, alignment: .topLeading)
+        .offset(x: x0, y: y0)
         .allowsHitTesting(false)
-        .onAppear { withAnimation(.easeOut(duration: 0.5).delay(delay)) { go = true } }
+        .onAppear { withAnimation(.easeOut(duration: 0.6)) { go = true } }
     }
 }
 

@@ -14,6 +14,10 @@ on:
         description: "Bots play levels 1..N (+ 90 dailies); 0 = skip"
         required: false
         default: "0"
+      players_to:
+        description: "Player-type data for levels 1..N (+ 30 dailies); 0 = skip"
+        required: false
+        default: "0"
 
 jobs:
   test:
@@ -32,3 +36,6 @@ jobs:
       - name: Bots play every level
         if: always() && inputs.bots_to != '' && inputs.bots_to != '0'
         run: swift run -c release bloomgen bots 1 ${{ inputs.bots_to }} 90
+      - name: Player-type data (economy sim input)
+        if: always() && inputs.players_to != '' && inputs.players_to != '0'
+        run: swift run -c release bloomgen players 1 ${{ inputs.players_to }} 30

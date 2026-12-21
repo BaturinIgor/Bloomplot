@@ -118,6 +118,36 @@ case "bots":
     print("FAILURES \(fails.count)")
     for f in fails.prefix(80) { print("FAIL " + f) }
     if !fails.isEmpty { exit(1) }
+case "players":
+    // Player-type data for the economy simulation (tools/sim/players.py). For every level: how many
+    // hints a player needs who knows the tricks only up to a cap (1 last spot, 2 one-line confinement,
+    // 3 group confinement, 4 what-if), always doing what they can before asking for help.
+    let from = Int(args[2]) ?? 1, to = Int(args[3]) ?? 300, days = args.count > 4 ? Int(args[4]) ?? 30 : 30
+    func need(_ e: LogicEngine, cap: Technique) -> (hints: Int, steps: Int) {
+        var g = e.initialGrid(); var h = 0, n = 0
+        while !e.isComplete(g) && n < 5000 {
+            if let s = e.nextStep(g, maxTechnique: cap) { e.apply(s, to: &g) }
+            else if let s = e.nextStep(g) { e.apply(s, to: &g); h += 1 }
+            else { break }
+            n += 1
+        }
+        return (h, n)
+    }
+    func row(_ tag: String, _ id: Int, _ kind: String, _ g: GeneratedPuzzle) {
+        let e = LogicEngine(g.puzzle)
+        let caps: [Technique] = [.lastSpot, .confinement, .groupConfinement, .contradiction]
+        let r = caps.map { need(e, cap: $0) }
+        print("\(tag),\(id),\(kind),\(g.puzzle.size),\(g.puzzle.solution.count),\(g.grade.score),\(g.grade.hardest.rawValue),"
+              + r.map { String($0.hints) }.joined(separator: ",") + ",\(r[3].steps)")
+    }
+    print("PH,id,kind,size,flowers,score,hardest,h1,h2,h3,h4,steps")
+    for lv in from...to { row("PL", lv, Progression.kind(lv).rawValue, Progression.puzzle(level: lv)) }
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+    let start = cal.date(from: DateComponents(year: 2026, month: 12, day: 22))!
+    for d in 0..<days {
+        let c = cal.dateComponents([.year, .month, .day], from: cal.date(byAdding: .day, value: d, to: start)!)
+        row("PD", d + 1, "daily", Daily.puzzle(year: c.year!, month: c.month!, day: c.day!))
+    }
 case "export":
     let from = Int(args[2]) ?? 1, to = Int(args[3]) ?? 100
     var all: [Puzzle] = []

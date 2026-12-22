@@ -16,6 +16,10 @@ on:
         description: "Version shown in the store"
         required: false
         default: "1.0.0"
+      quick:
+        description: "perf mode: 'real' runs only the player's-path runs"
+        required: false
+        default: ""
   push:
     paths: ["App/**", "Sources/**", "Package.swift", ".github/workflows/ios.yml"]
 
@@ -160,6 +164,13 @@ jobs:
                     echo "$DEV $NAME $(cat "$DATA/Documents/perf.txt" 2>/dev/null || echo 'no result') level_open_ms=$(cat "$DATA/Documents/level_open.txt" 2>/dev/null || echo -)" | tr -d '\n' | tee -a ../screens/perf.txt; echo >> ../screens/perf.txt
                     xcrun simctl io "$UDID" screenshot "../screens/perf_$(echo "$DEV" | tr -cd 'A-Za-z0-9')_$NAME.png"; }
             run warmup 6 -screen home -level 1
+            # The player's own path (Dec 22: a hang on the last flower on a phone that no screenshot-mode run showed):
+            # a first win, the next level, a replay of a won level and the daily, with nothing switched off.
+            run real_l25 22 -screen game -level 25 -real 1
+            run real_l26 22 -screen game -level 26 -real 1
+            run real_replay_l7 20 -screen game -level 7 -real 1
+            run real_daily 30 -screen game -level 0 -real 1
+            if [ "${{ inputs.quick }}" = "real" ]; then xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"; continue; fi
             run idle_garden 12 -screen home -level 60 -decor 6 -gstars 40
             run moon_garden 12 -screen home -level 260 -decor 38 -gstars 30
             run play_l25 20 -screen game -level 25

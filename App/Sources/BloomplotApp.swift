@@ -30,7 +30,9 @@ enum Launch {
     }
     static func int(_ key: String) -> Int? { value(key).flatMap(Int.init) }
     static func double(_ key: String) -> Double? { value(key).flatMap(Double.init) }
-    static let isScreenshot: Bool = value("-screen") != nil
+    /// `-real 1` (CI only): the launch still opens the asked screen, but everything else runs as on a player's phone
+    /// (store, ads, Game Center, saved level, prompts), so the perf self-play covers the real win path.
+    static let isScreenshot: Bool = value("-screen") != nil && value("-real") == nil
 }
 
 struct RootView: View {

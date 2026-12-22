@@ -54,9 +54,10 @@ struct WinOverlay: View {
             await countCoins(to: r.coins)
         }
         .onAppear {
-            Diag.mark("cardOn")
+            Diag.mark("cardOn"); WinCard.appeared()
             if !Calm.on { withAnimation(.easeInOut(duration: 1.1).repeatCount(5, autoreverses: true)) { bob = true } }
         }
+        .onDisappear { WinCard.gone() }
         .task(id: doubled) { if doubled { try? await Task.sleep(nanoseconds: 200_000_000); await countCoins(to: r.coins * 2) } }
     }
 

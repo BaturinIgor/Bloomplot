@@ -93,7 +93,7 @@ final class Store: ObservableObject {
                 if !(restoring && id != "starter") { grant(pack) }
                 pr.d.paidTx[tx] = id
                 UserDefaults.standard.set(true, forKey: "tx_\(tx)")
-                pr.saveNow(sync: true)   // persist before finishing the transaction
+                await pr.saved()   // persist before finishing the transaction (never a blocking wait on the main thread)
                 // The transaction carries what was paid (iOS 17+); the loaded product is the fallback.
                 let price = products[id]
                 var value = NSDecimalNumber(decimal: price?.price ?? 0).doubleValue

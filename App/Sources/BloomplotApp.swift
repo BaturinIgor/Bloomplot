@@ -15,7 +15,7 @@ struct BloomplotApp: App {
                 .environmentObject(progress)
                 .preferredColorScheme(.light)
                 .environment(\.layoutDirection, L10n.direction)
-                .onChange(of: phase) { p in if p != .active { progress.saveNow(sync: true); Notify.reschedule() } else { Sound.yieldOrResume() } }
+                .onChange(of: phase) { p in if p != .active { progress.saveOnLeave(); Notify.reschedule() } else { Sound.yieldOrResume() } }
         }
     }
 }

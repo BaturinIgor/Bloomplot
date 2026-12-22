@@ -19,23 +19,27 @@ enum Notify {
             UserDefaults.standard.set(newValue, forKey: "reminders_off")
             Analytics.log("reminders_switch", ["on": newValue ? 0 : 1])
             if newValue { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids) }
-            else if UserDefaults.standard.bool(forKey: "notif_asked") { reschedule() } else { askOnce(delay: 0.3) }
+            else if UserDefaults.standard.bool(forKey: "notif_asked") { reschedule() } else { askOnce(delay: 0.3, overWin: false) }
         }
     }
 
     static func askAfterFirstDaily() { askOnce() }
 
-    static func askOnce(delay: Double = 6) {
+    static func askOnce(delay: Double = 6, overWin: Bool = true) {
         let ud = UserDefaults.standard   // per device: each phone asks once
         guard !Launch.isScreenshot, !off, !ud.bool(forKey: "notif_asked") else { return }
-        ud.set(true, forKey: "notif_asked")
-        // After the win card has settled (2.5 s landed on the reward reveal and cost opt-ins).
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        // After the win card has settled (2.5 s landed on the reward reveal and cost opt-ins), and never over
+        // the next level: if the player has already left the card, the question waits for another win.
+        let ask = {
+            guard !ud.bool(forKey: "notif_asked") else { return }
+            Diag.mark("notifAsk")
+            ud.set(true, forKey: "notif_asked")
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
                 Analytics.log("notif_permission", ["granted": ok ? 1 : 0])
                 if ok { DispatchQueue.main.async { reschedule() } }
             }
         }
+        if overWin { WinCard.whenSettled(after: delay - 1.5, ask) } else { DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: ask) }
     }
 
     /// Called on launch and when the app goes to the background.

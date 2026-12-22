@@ -60,7 +60,9 @@ enum RatingAsk {
         guard count == 0 || level % 5 == 0 else { return false }
         let last = ud.double(forKey: "rate_last")
         guard count < 3, Date().timeIntervalSince1970 - last > 90 * 86400 else { return false }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4.5) {   // after the coins have counted up
+        WinCard.whenSettled(after: 3.0) {   // after the coins have counted up, and only while the win card is up
+            Diag.mark("rateAsk")
+            guard ud.integer(forKey: "rate_count") == count else { return }   // an earlier win already asked
             guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
             SKStoreReviewController.requestReview(in: scene)
             ud.set(count + 1, forKey: "rate_count")
@@ -166,4 +168,23 @@ enum AppInfo {
     /// App Store id of Bloomplot (App Store Connect → App Information → Apple ID).
     static let appStoreId = "6848620423"
     static var storeURL: URL { URL(string: "https://apps.apple.com/app/id\(appStoreId)")! }
+}
+
+/// System sheets (rating, notifications) belong to the win card: they open only while it is on screen and has
+/// been there for a moment, never over the next level or the garden.
+enum WinCard {
+    private static var shownAt: Date?
+    static func appeared() { shownAt = Date() }
+    static func gone() { shownAt = nil; epoch += 1 }
+    private static var epoch = 0
+    /// Runs `work` once the card has been up for `after` seconds; gives up if the card is not there within 12 s.
+    /// A card that closed in between ends the wait: the question is for the win it was asked on.
+    static func whenSettled(after: Double, tries: Int = 24, epoch e: Int? = nil, _ work: @escaping () -> Void) {
+        let e = e ?? epoch
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard e == epoch else { return }
+            if let t = shownAt, Date().timeIntervalSince(t) >= after { work() }
+            else if tries > 0 { whenSettled(after: after, tries: tries - 1, epoch: e, work) }
+        }
+    }
 }

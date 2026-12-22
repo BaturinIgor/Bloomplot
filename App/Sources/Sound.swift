@@ -23,15 +23,15 @@ enum Sound {
         try? AVAudioSession.sharedInstance().setActive(true)
         DispatchQueue.main.async {
             guard observer == nil else { return }
-            observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { n in
+            observer = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { n in
                 guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                       AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
                 queue.async { try? AVAudioSession.sharedInstance().setActive(true) }
-                MainActor.assumeIsolated { yieldOrResume() }
+                DispatchQueue.main.async { Diag.mark("audioInt"); yieldOrResume() }
             }
             // The player's own music or podcast starts or stops while the game is open.
-            NotificationCenter.default.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { yieldOrResume() }
+            NotificationCenter.default.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil, queue: nil) { _ in
+                DispatchQueue.main.async { Diag.mark("audioHint"); yieldOrResume() }
             }
         }
     }
@@ -77,10 +77,13 @@ enum Sound {
 
     /// Music steps back under a jingle, then returns.
     @MainActor static func duckMusic(for seconds: Double) {
-        guard let m = music, m.isPlaying else { return }
-        m.setVolume(musicVolume * 0.3, fadeDuration: 0.2)
+        // The player's calls go to the audio server; on a phone they can wait for it, so not on the main
+        // thread and not on the frame of the last flower.
+        guard let m = music else { return }
+        let v = musicVolume
+        queue.async { if m.isPlaying { m.setVolume(v * 0.3, fadeDuration: 0.2) } }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-            if music === m { m.setVolume(musicVolume, fadeDuration: 0.8) }
+            if music === m { queue.async { m.setVolume(v, fadeDuration: 0.8) } }
         }
     }
 

@@ -17,7 +17,11 @@ enum Diag {
     static var report: String? { UserDefaults.standard.string(forKey: key) }
 
     /// A step of the game's own logic.
-    static func mark(_ s: String) { lock.lock(); crumb = s; bodies = [:]; lock.unlock() }
+    static func mark(_ s: String) {
+        lock.lock(); trail.append(s); if trail.count > 4 { trail.removeFirst() }
+        crumb = trail.joined(separator: ">"); bodies = [:]; lock.unlock()
+    }
+    private static var trail: [String] = []
     /// A view body ran (a render loop shows as a huge count since the last mark).
     static func body(_ s: String) { lock.lock(); bodies[s, default: 0] += 1; lock.unlock() }
 
@@ -39,9 +43,16 @@ enum Diag {
             if stalled > 3, !done {
                 let counts = b.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined(separator: ",")
                 let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
-                UserDefaults.standard.set("\(c) [\(counts)] \(f.string(from: now))", forKey: key)
+                let old = (UserDefaults.standard.string(forKey: key) ?? "").components(separatedBy: " | ").filter { !$0.isEmpty }
+                UserDefaults.standard.set((old.suffix(4) + ["\(c) [\(counts)] \(f.string(from: now))"]).joined(separator: " | "), forKey: key)
             }
-            DispatchQueue.main.async { lock.lock(); lastBeat = Date(); recorded = false; lock.unlock() }
+            DispatchQueue.main.async {
+                lock.lock(); let was = recorded, since = lastBeat; lastBeat = Date(); recorded = false; lock.unlock()
+                // The main thread came back: note how long it was away (no note = it never came back).
+                if was, let s = UserDefaults.standard.string(forKey: key) {
+                    UserDefaults.standard.set(s + String(format: " back=%.0fs", Date().timeIntervalSince(since)), forKey: key)
+                }
+            }
         }
         t.resume(); timer = t
     }

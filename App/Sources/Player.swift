@@ -57,10 +57,15 @@ final class Progress: ObservableObject {
         if Launch.isScreenshot { Progress.screenshotFill(&local) }
         d = local
         NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
-                                               object: NSUbiquitousKeyValueStore.default, queue: .main) { [weak self] _ in
-            guard let self, let data = NSUbiquitousKeyValueStore.default.data(forKey: self.key),
-                  let remote = try? JSONDecoder().decode(PlayerData.self, from: data) else { return }
-            self.absorb(remote)
+                                               object: NSUbiquitousKeyValueStore.default, queue: nil) { [weak self] _ in
+            // Never `queue: .main` here: the store's own thread would wait for the main thread, and the main
+            // thread may be waiting for a save that is inside the store.
+            DispatchQueue.main.async {
+                guard let self, let data = NSUbiquitousKeyValueStore.default.data(forKey: self.key),
+                      let remote = try? JSONDecoder().decode(PlayerData.self, from: data) else { return }
+                Diag.mark("cloudIn")
+                self.absorb(remote)
+            }
         }
     }
 
@@ -93,21 +98,34 @@ final class Progress: ObservableObject {
     }
 
     /// Encoding and the two stores run on one serial queue, in order, off the main thread (the save used
-    /// to land on a frame of the win celebration). `sync: true` is for the moment the app leaves the screen.
-    private static let saveQueue = DispatchQueue(label: "bloomplot.save", qos: .utility)
-    func saveNow(sync: Bool = false) {
-        guard !Launch.isScreenshot || PerfProbe.enabled else { return }
+    /// to land on a frame of the win celebration). The main thread NEVER waits for this queue: a system
+    /// sheet over the win card makes the app inactive, and a blocked main thread there is a frozen game.
+    /// `then` runs on the save queue when the bytes are in both stores.
+    private static let saveQueue = DispatchQueue(label: "bloomplot.save", qos: .userInitiated)
+    func saveNow(then: (() -> Void)? = nil) {
+        guard !Launch.isScreenshot || PerfProbe.enabled else { then?(); return }
         saveWork?.cancel()
         var copy = d; copy.savedAt = Date().timeIntervalSince1970; lastSavedAt = copy.savedAt
         // The perf run pays the real cost of a save but writes beside the real one, so its runs stay independent.
         let key = PerfProbe.enabled ? "player_perf" : self.key
-        let write = {
-            guard let data = try? JSONEncoder().encode(copy) else { return }
-            UserDefaults.standard.set(data, forKey: key)
-            NSUbiquitousKeyValueStore.default.set(data, forKey: key)
+        Self.saveQueue.async {
+            if let data = try? JSONEncoder().encode(copy) {
+                UserDefaults.standard.set(data, forKey: key)
+                NSUbiquitousKeyValueStore.default.set(data, forKey: key)
+            }
+            then?()
         }
-        if sync { Self.saveQueue.sync(execute: write) } else { Self.saveQueue.async(execute: write) }
     }
+    /// The app is leaving the screen: save, and ask the system for the few moments the write needs.
+    func saveOnLeave() {
+        Diag.mark("leave")
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = { DispatchQueue.main.async { if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid } } }
+        task = UIApplication.shared.beginBackgroundTask(withName: "save") { end() }
+        saveNow { end() }
+    }
+    /// For a purchase: the grant is on disk before the transaction is finished.
+    func saved() async { await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in saveNow { c.resume() } } }
 
     // MARK: convenience
     var level: Int { get { d.level } set { d.level = newValue } }

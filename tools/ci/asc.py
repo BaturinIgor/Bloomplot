@@ -11,6 +11,7 @@ Commands:
   iap_status    - every IAP/subscription: state, review shot, localizations, prices, territories, blockers
   iap_shots     - review screenshot for each product lacking one (store/review/map.json, branch store-review-shots)
   attach_build <n> - waits for build <n> to be VALID (30 min), attaches it to the editable version
+  event_prep [YYYY-MM-DD] - In-App Event draft from l10n/iae_winter.json + store/event/*.png (never submits)
   submit [yes]  - submits READY_TO_SUBMIT products + the version to App Review; without `yes` a dry run
 Prints a markdown report (also appended to $GITHUB_STEP_SUMMARY)."""
 import json, os, sys, time, json
@@ -587,6 +588,68 @@ def cmd_meta_push(only=None):
 
 SHOT_TYPES = ["APP_IPHONE_67", "APP_IPAD_PRO_3GEN_129"]
 
+def cmd_event_prep(start=None):
+    """In-App Event from l10n/iae_winter.json + store/event/card.png (1920x1080) and details.png (1080x1920).
+    Creates the event as a draft or updates it (found by its reference name); never submits it.
+    `start` = first day of the event, YYYY-MM-DD (default: tomorrow). It ends on Jan 18, 23:59 UTC."""
+    import hashlib, datetime
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    cfg = json.load(open(os.path.join(root, "l10n", "iae_winter.json"), encoding="utf-8"))
+    aid = app_id()
+    day = start or (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    end = os.environ.get("EVENT_END") or "2027-01-18T23:59:00+00:00"
+    terr = [t["id"] for t in paged(f"/v1/apps/{aid}/availableTerritories")] if os.environ.get("EVENT_TERRITORIES") != "none" else []
+    sched = [{"territories": terr, "publishStart": day + "T00:00:00+00:00", "eventStart": day + "T00:00:00+00:00", "eventEnd": end}]
+    attrs = {"referenceName": cfg["reference"], "badge": "SPECIAL_EVENT", "deepLink": cfg["deep_link"],
+             "purchaseRequirement": "NO_COST_ASSOCIATED", "primaryLocale": "en-US", "priority": "NORMAL",
+             "purpose": "APPROPRIATE_FOR_ALL_USERS", "territorySchedules": sched}
+    ev = next((e for e in paged(f"/v1/apps/{aid}/appEvents") if e["attributes"].get("referenceName") == cfg["reference"]), None)
+    if ev:
+        call("PATCH", f"/appEvents/{ev['id']}", {"data": {"type": "appEvents", "id": ev["id"], "attributes": attrs}})
+        say(f"- event {ev['id']} updated (state {ev['attributes'].get('eventState')})")
+    else:
+        ev = call("POST", "/appEvents", {"data": {"type": "appEvents", "attributes": attrs,
+                  "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]
+        say(f"- event {ev['id']} created")
+    say(f"- schedule: {day} .. {end}, territories {len(terr)}, link {cfg['deep_link']}")
+    have = {l["attributes"]["locale"]: l for l in paged(f"/v1/appEvents/{ev['id']}/localizations")}
+    files = {"EVENT_CARD": os.path.join(root, "store", "event", "card.png"),
+             "EVENT_DETAILS_PAGE": os.path.join(root, "store", "event", "details.png")}
+    for loc, (name, short, long_) in cfg["locales"].items():
+        try:
+            a = {"name": name, "shortDescription": short, "longDescription": long_}
+            if loc in have:
+                lid = have[loc]["id"]
+                call("PATCH", f"/appEventLocalizations/{lid}", {"data": {"type": "appEventLocalizations", "id": lid, "attributes": a}})
+            else:
+                lid = call("POST", "/appEventLocalizations", {"data": {"type": "appEventLocalizations", "attributes": {"locale": loc, **a},
+                           "relationships": {"appEvent": {"data": {"type": "appEvents", "id": ev["id"]}}}}})["data"]["id"]
+            old = paged(f"/v1/appEventLocalizations/{lid}/appEventScreenshots")
+            got = {o["attributes"].get("appEventAssetType") for o in old
+                   if (o["attributes"].get("assetDeliveryState") or {}).get("state") in ("COMPLETE", "UPLOAD_COMPLETE")}
+            up = 0
+            for kind, path in files.items():
+                if kind in got and os.environ.get("EVENT_REPLACE") != "1": continue
+                for o in old:
+                    if o["attributes"].get("appEventAssetType") == kind: call("DELETE", f"/appEventScreenshots/{o['id']}")
+                data = open(path, "rb").read()
+                sh = call("POST", "/appEventScreenshots", {"data": {"type": "appEventScreenshots",
+                          "attributes": {"fileName": os.path.basename(path), "fileSize": len(data), "appEventAssetType": kind},
+                          "relationships": {"appEventLocalization": {"data": {"type": "appEventLocalizations", "id": lid}}}}})["data"]
+                for op in sh["attributes"].get("uploadOperations") or []:
+                    hdr = {h["name"]: h["value"] for h in op.get("requestHeaders") or []}
+                    r = requests.request(op["method"], op["url"], data=data[op["offset"]: op["offset"] + op["length"]], headers=hdr, timeout=120)
+                    if r.status_code >= 400: raise RuntimeError(f"upload -> {r.status_code}")
+                call("PATCH", f"/appEventScreenshots/{sh['id']}", {"data": {"type": "appEventScreenshots", "id": sh["id"],
+                     "attributes": {"uploaded": True}}})
+                up += 1
+            say(f"- {loc}: texts set, images uploaded {up}, kept {len(got) if os.environ.get('EVENT_REPLACE') != '1' else 0}")
+        except Exception as e:
+            say(f"- {loc}: ERROR {e}")
+    e2 = call("GET", f"/appEvents/{ev['id']}")["data"]["attributes"]
+    say(f"- state: {e2.get('eventState')}; not submitted (it goes to review together with the version)")
+
+
 def cmd_shots_push(only=None):
     """Screenshots from $SHOTS_DIR/<locale>/<displayType>/*.png (default store/screens), sorted by name, max 10.
     Replaces every screenshot in each set it uploads to (they are all ours), so reruns are idempotent."""
@@ -1046,6 +1109,8 @@ if __name__ == "__main__":
     try:
         if c in ("meta_push", "shots_push"):
             {"meta_push": cmd_meta_push, "shots_push": cmd_shots_push}[c](set(",".join(args).split(",")) - {""} or None)
+        elif c == "event_prep":
+            cmd_event_prep(args[0] if args else None)
         elif c == "new_version":
             cmd_new_version(args[0] if args else "1.0.1")
         elif c in ("attach_build", "submit", "iap_submit", "app_avail"):

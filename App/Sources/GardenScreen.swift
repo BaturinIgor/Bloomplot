@@ -134,6 +134,7 @@ struct GardenScreen: View {
             }
         }
         .onDisappear { onScreen = false }
+        .onReceive(NotificationCenter.default.publisher(for: DeepLink.arrived)) { _ in if onScreen { openLink() } }
         .onAppear {
             Sound.music("main")
             progress.d.race?.tick()
@@ -141,6 +142,7 @@ struct GardenScreen: View {
             LevelCache.prefetch(progress.level)
             Art.warm(Art.levelSprites + ["bg_\(Zone.playing(level: progress.level).rawValue)_puzzle"])
             if progress.level >= Unlocks.daily && !DailyPuzzle.doneToday { LevelCache.prefetch(DailyPuzzle.levelCode) }
+            openLink()
             if let s = Launch.value("-sheet") {
                 sheet = Self.sheet(named: s)
                 if s == "intro" { intro = garden.zone }
@@ -159,6 +161,14 @@ struct GardenScreen: View {
             }
             else { maybeIntro() }
         }
+    }
+
+    /// A link from the App Store event (bloomplot://daily). Only a window the player has already unlocked opens.
+    private func openLink() {
+        guard let s = DeepLink.pending else { return }
+        DeepLink.pending = nil
+        if s == "daily", progress.level < Unlocks.daily { return }
+        if let h = Self.sheet(named: s), h != .settings { withAnimation(.easeInOut(duration: 0.2)) { sheet = h } }
     }
 
     static func sheet(named s: String) -> HomeSheet? {
@@ -481,5 +491,16 @@ private struct DecorLook: ViewModifier {
         else if ghost { content.saturation(0).opacity(0.55) }
         else if moon { content.colorMultiply(night) }
         else { content }
+    }
+}
+
+/// The last link the system opened the game with; the garden reads it when it is on screen.
+enum DeepLink {
+    static var pending: String?
+    static let arrived = Notification.Name("bloomplot.link")
+    static func take(_ url: URL) {
+        guard url.scheme == "bloomplot", let host = url.host, ["daily", "race", "album", "shop"].contains(host) else { return }
+        pending = host
+        NotificationCenter.default.post(name: arrived, object: nil)
     }
 }

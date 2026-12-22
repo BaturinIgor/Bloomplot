@@ -96,6 +96,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # bloomplot://daily : the link of the App Store In-App Event opens the daily puzzle window.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.dawnwell.bloomplot
+            CFBundleURLSchemes: [bloomplot]
         GADApplicationIdentifier: ca-app-pub-9867750696429328~1870880512
         # Consent mode: nothing is stored from the very first moment of launch, before the code that
         # sets consent has run. The game switches analytics on after the consent step (Ads.applyAnalyticsConsent).

@@ -15,6 +15,7 @@ struct BloomplotApp: App {
                 .environmentObject(progress)
                 .preferredColorScheme(.light)
                 .environment(\.layoutDirection, L10n.direction)
+                .onOpenURL { DeepLink.take($0) }
                 .onChange(of: phase) { p in if p != .active { progress.saveOnLeave(); Notify.reschedule() } else { Sound.yieldOrResume() } }
         }
     }

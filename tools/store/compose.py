@@ -62,16 +62,18 @@ def caption(img, lang, text):
 
 def before_after(a, b):
     """One frame from two shots of the same screen: `a` (before) on the upper left, `b` (after) on the
-    lower right, cut along a slanted cream line. The bars at the top and bottom are the same in both."""
+    lower right, cut along a slanted cream line. Only the garden itself is split: the bars above it and the
+    task plank below it come whole from `b` (a cut through the plank glued two object names into one word)."""
     w, h = b.size
     a = a.resize((w, h))
-    x1, x2 = int(w * 0.72), int(w * 0.28)          # the cut runs from (x1, 0) down to (x2, h)
+    y1, y2 = int(h * 0.335), int(h * 0.79)          # the band of the garden between the HUD and the task plank
+    x1, x2 = int(w * 0.80), int(w * 0.20)          # the cut runs from (x1, y1) down to (x2, y2)
     S = 2                                            # mask drawn at double size for a smooth edge
-    m = Image.new("L", (w * S, h * S), 0)
-    ImageDraw.Draw(m).polygon([(x1 * S, 0), (w * S, 0), (w * S, h * S), (x2 * S, h * S)], fill=255)
+    m = Image.new("L", (w * S, h * S), 255)
+    ImageDraw.Draw(m).polygon([(0, y1 * S), (x1 * S, y1 * S), (x2 * S, y2 * S), (0, y2 * S)], fill=0)
     out = Image.composite(b, a, m.resize((w, h), Image.LANCZOS))
     line = Image.new("L", (w * S, h * S), 0)
-    ImageDraw.Draw(line).line([(x1 * S, -20), (x2 * S, h * S + 20)], fill=255, width=14 * S)
+    ImageDraw.Draw(line).line([(x1 * S, y1 * S), (x2 * S, y2 * S)], fill=255, width=14 * S)
     line = line.resize((w, h), Image.LANCZOS)
     out.paste((60, 40, 20), (0, 6), line.filter(ImageFilter.GaussianBlur(8)).point(lambda v: v // 2))
     out.paste((255, 247, 228), (0, 0), line)

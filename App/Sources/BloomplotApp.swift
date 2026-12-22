@@ -40,6 +40,7 @@ struct RootView: View {
     @State private var playing: Int? = nil
 
     var body: some View {
+        let _ = Diag.body("R")
         ZStack {
             if let lv = playing {
                 LevelLoader(level: lv, onExit: { withAnimation(.easeInOut(duration: 0.35)) { playing = nil } },
@@ -57,6 +58,7 @@ struct RootView: View {
             if let s = Launch.value("-screen"), s != "home" { playing = Launch.int("-level") ?? progress.level }
             if !Launch.isScreenshot { Store.shared.start(); Ads.shared.start(); GameCenter.start() }
             PerfProbe.shared.start()
+            Diag.start()
             Sound.warmUp()
         }
     }

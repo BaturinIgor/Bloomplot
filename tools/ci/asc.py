@@ -819,6 +819,8 @@ def cmd_attach_build(number=None):
     say(f"- version {v['attributes'].get('versionString')}: build attached = {cur['attributes'].get('version') if cur else 'NONE'}")
 
 def cmd_submit(confirm=None):
+    _diag = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "App", "Sources", "Diag.swift")
+    if os.path.exists(_diag): sys.exit("App/Sources/Diag.swift (the test-build hang finder) is still in the code: remove it before a store submit")
     """Submits IAPs/subscriptions that are READY_TO_SUBMIT plus the editable version to App Review.
     Runs only as `submit yes`; anything else is a dry run."""
     real = confirm == "yes"

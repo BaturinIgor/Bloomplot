@@ -121,6 +121,7 @@ final class Progress: ObservableObject {
     func finish(level: Int, kind: Progression.Kind, stars: Int, mistakes: Int, hints: Int) -> WinReward {
         // One write to `d` for the whole win: each assignment used to run the ledger, publish to every
         // screen and re-arm the save on its own (eight times on the frame the win celebration starts).
+        Diag.mark("fin0")
         var m = d
         let firstTime = level > m.maxWon && level >= m.level
         let prev = m.stars[level] ?? 0
@@ -144,7 +145,9 @@ final class Progress: ObservableObject {
         var racePts = 0
         if firstTime, var r = m.race, r.active { racePts = 1; r.addPlayerWin(); m.race = r }
         // Funnel event only for first wins; replays are counted apart.
+        Diag.mark("fin1")
         d = m
+        Diag.mark("fin2")
         var info: [String: Any] = ["level": level, "stars": stars, "mistakes": mistakes, "hints": hints, "streak": m.streak]
         // Every 5th level also says what the player holds, so the economy sim can be checked against real players.
         if firstTime && level % 5 == 0 { info["coins"] = m.coins; info["dew"] = m.dew; info["garden_stars"] = m.gardenStars }

@@ -174,9 +174,11 @@ final class GameModel: ObservableObject {
     func tap(_ c: Int) {
         guard !state.solved, !state.isLocked(c) else { return }
         if let o = onlyCell, o != c { Haptics.soft(); return }
+        Diag.mark("tap0")
         clearWhy()
         let before = state.mistakes
         let m = state.tap(c)
+        Diag.mark("tap1")
         if PerfProbe.enabled { PerfProbe.shared.event(m == .sprout ? "plant" : m == .pebble ? "pebble" : "clear") }
         Haptics.tap()
         if m == .sprout {
@@ -185,7 +187,9 @@ final class GameModel: ObservableObject {
         } else if m == .pebble {
             if Juice.on { Sound.play(.tick, volume: 0.35) }
         }
+        Diag.mark("tap2")
         afterMove()
+        Diag.mark("tap3")
     }
 
     private var strokeStart: Int? = nil
@@ -412,15 +416,18 @@ final class GameModel: ObservableObject {
     let dailyNumber = DailyPuzzle.number
 
     private func win() {
+        Diag.mark("win0")
         seconds = Launch.isScreenshot ? 134 : max(1, Int(playedSeconds))
         setMood(.cheer, for: 100)
         Haptics.success()
+        Diag.mark("win1")
         // Bloom wave: row by row, bud first, then open.
         let cells = puzzle.solution.sorted()
         waveTask = Task { [weak self] in
             for (i, c) in cells.enumerated() {
                 try? await Task.sleep(nanoseconds: i == 0 ? 250_000_000 : 110_000_000)
                 if Task.isCancelled { return }
+                Diag.mark("wave\(i)")
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { _ = self?.budded.insert(c) }
                 if PerfProbe.enabled { PerfProbe.shared.event("bloom") }
                 Haptics.soft()
@@ -436,12 +443,14 @@ final class GameModel: ObservableObject {
             if Task.isCancelled { return }
             try? await Task.sleep(nanoseconds: 400_000_000)
             if Task.isCancelled { return }
+            Diag.mark("jingle")
             Sound.duckMusic(for: 2.5)
             // The fanfare is for the big moments (a boss garden, a new streak step); every other win gets the jingle.
             let big = self?.kind == .boss || [3, 6, 10].contains(self?.reward.streak ?? 0) && (self?.reward.firstTime ?? false)
             Sound.play(big ? .fanfare : .win)
             try? await Task.sleep(nanoseconds: 900_000_000)
             if Task.isCancelled { return }
+            Diag.mark("card")
             withAnimation(.easeInOut(duration: 0.35)) { self?.showWin = true }
         }
         // Safety net: whatever happens to the bloom wave, a solved board always gets its win screen.
@@ -449,6 +458,7 @@ final class GameModel: ObservableObject {
             guard let self, !self.showWin else { return }
             withAnimation(.easeInOut(duration: 0.35)) { self.showWin = true }
         }
+        Diag.mark("win2")
         if isDaily {
             let p = Progress.shared
             let isNew = !p.d.dailyDone.contains(dailyKey)
@@ -475,11 +485,14 @@ final class GameModel: ObservableObject {
         } else {
             reward = Progress.shared.finish(level: level, kind: kind, stars: stars,
                                             mistakes: state.mistakes, hints: state.hintsUsed)
+            Diag.mark("win3")
             let asked = RatingAsk.maybeAsk(level: level, stars: stars, mistakes: state.mistakes)
             // One system prompt per win: when the rating sheet shows, the reminders question waits for the next win.
             if reward.firstTime, level >= 10, level <= 20, !asked { Notify.askOnce() }
         }
+        Diag.mark("win4")
         GameCenter.submit()
+        Diag.mark("win5")
     }
 
     func setMood(_ m: GardenerMood, for seconds: Double, then: (() -> Void)? = nil) {

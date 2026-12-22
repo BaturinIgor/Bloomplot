@@ -598,7 +598,7 @@ def cmd_event_prep(start=None):
     aid = app_id()
     day = start or (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
     end = os.environ.get("EVENT_END") or "2027-01-18T23:59:00+00:00"
-    terr = [t["id"] for t in paged(f"/v1/apps/{aid}/availableTerritories")] if os.environ.get("EVENT_TERRITORIES") != "none" else []
+    terr = [t for t in territories() if t not in ("CHN", "KOR")]   # the app itself is not sold in these two
     sched = [{"territories": terr, "publishStart": day + "T00:00:00+00:00", "eventStart": day + "T00:00:00+00:00", "eventEnd": end}]
     attrs = {"referenceName": cfg["reference"], "badge": "SPECIAL_EVENT", "deepLink": cfg["deep_link"],
              "purchaseRequirement": "NO_COST_ASSOCIATED", "primaryLocale": "en-US", "priority": "NORMAL",

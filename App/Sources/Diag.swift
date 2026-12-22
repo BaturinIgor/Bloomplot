@@ -22,6 +22,11 @@ enum Diag {
         crumb = trail.joined(separator: ">"); bodies = [:]; lock.unlock()
     }
     private static var trail: [String] = []
+    /// The trail and the body counts right now, without spaces (the perf run puts it beside a long frame).
+    static var now: String {
+        lock.lock(); defer { lock.unlock() }
+        return crumb + "/" + bodies.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined(separator: ",")
+    }
     /// A view body ran (a render loop shows as a huge count since the last mark).
     static func body(_ s: String) { lock.lock(); bodies[s, default: 0] += 1; lock.unlock() }
 

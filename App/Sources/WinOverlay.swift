@@ -28,6 +28,7 @@ struct WinOverlay: View {
     private var r: WinReward { model.reward }
 
     var body: some View {
+        let _ = Diag.body("W")
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
             SunRays().frame(width: 520, height: 520).offset(y: -170).opacity(0.55).allowsHitTesting(false)

@@ -43,7 +43,7 @@ final class PerfProbe: NSObject {
         if ms > 34 { hitches += 1 }          // dropped two or more frames at 60 Hz
         if ms > 250 { freezes += 1 }
         if ms > 100, bigAt.count < 60 {
-            let ev = Date().timeIntervalSince(lastEventAt) < 0.35 ? lastEvent : "-"
+            let ev = Date().timeIntervalSince(lastEventAt) < 0.35 ? lastEvent : "~" + Diag.now   // no game event: the hang finder's trail
             bigAt.append(String(format: "%.1fs:%.0fms:%@", Date().timeIntervalSince(startWall), ms, ev))
         }
         if frames % 30 == 0 { peakMB = max(peakMB, Self.footprintMB()) }

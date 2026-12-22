@@ -930,6 +930,24 @@ def cmd_submit(confirm=None):
         say(f"- item added {it['id']} (appStoreVersion {va.get('versionString')})")
     else:
         say("- version already an item of this submission")
+    # The In-App Event drafts go to review together with the version (their link and prize live in this build).
+    for ev in paged(f"/v1/apps/{aid}/appEvents"):
+        if ev["attributes"].get("eventState") not in ("DRAFT", "READY_FOR_REVIEW", "REJECTED"): continue
+        try:
+            it = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": rs["id"]}},
+                "appEvent": {"data": {"type": "appEvents", "id": ev["id"]}}}}})["data"]
+            say(f"- item added {it['id']} (event {ev['attributes'].get('referenceName')})")
+        except RuntimeError as e:
+            say(f"- event {ev['attributes'].get('referenceName')}: NOT added: {e}")
+    # Phased release: the update reaches players over 7 days and can be paused (anyone can still update by hand).
+    try:
+        call("POST", "/appStoreVersionPhasedReleases", {"data": {"type": "appStoreVersionPhasedReleases",
+             "attributes": {"phasedReleaseState": "INACTIVE"},
+             "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
+        say("- phased release on (7 days)")
+    except RuntimeError as e:
+        say(f"- phased release: {str(e)[:160]}")
     s = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"],
         "attributes": {"submitted": True}}})["data"]
     say(f"- reviewSubmission {rs['id']}: {s['attributes'].get('state')}")

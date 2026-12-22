@@ -91,7 +91,7 @@ struct DailyPopup: View {
                             }
                     } else {
                         Art.image(got ? "node_done" : "pot_empty").resizable()   // an empty pot, not a padlock: nothing here is locked or sold
-                           .scaledToFit().frame(width: got ? 30 : 20, height: 30, alignment: .bottom)
+                           .scaledToFit().padding(.horizontal, got ? 0 : 5).frame(width: 30, height: 30, alignment: .bottom)
                     }
                 }
             }

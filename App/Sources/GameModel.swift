@@ -180,7 +180,7 @@ final class GameModel: ObservableObject {
         let m = state.tap(c)
         Diag.mark("tap1")
         if PerfProbe.enabled { PerfProbe.shared.event(m == .sprout ? "plant" : m == .pebble ? "pebble" : "clear") }
-        Haptics.tap()
+        if !state.solved { Haptics.tap() }   // the winning tap gets one buzz (success), not two in one frame
         if m == .sprout {
             planted.send(c)
             if state.mistakes > before { mistake(c) } else { if Juice.on { Sound.play(.pop, volume: 0.55) }; checkLines(around: c) }

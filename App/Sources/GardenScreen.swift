@@ -19,6 +19,7 @@ struct GardenScreen: View {
     @EnvironmentObject var progress: Progress
     let onPlay: (Int) -> Void
     @State private var sheet: HomeSheet? = nil
+    @State private var dailyNudge = false
     @State private var poof: String? = nil
     /// Breeze: −1…1, moved in short gusts (not an endless loop), so the idle garden mostly rests.
     @State private var breeze: Double = 0
@@ -75,6 +76,7 @@ struct GardenScreen: View {
                             IconButton(icon: "ic_daily", size: 50, badge: DailyPuzzle.doneToday || progress.level < Unlocks.daily ? 0 : 1, label: L10n.t(.daily),
                                        lockedUntil: progress.level >= Unlocks.daily ? nil : Unlocks.daily,
                                        tag: DailyPuzzle.holiday && !DailyPuzzle.doneToday ? "×\(RC.int("event_mult", min: 1, max: 5))" : nil) { open(.daily) }
+                                .scaleEffect(dailyNudge ? 1.3 : 1)
                             IconButton(icon: "ic_settings", size: 46, label: nil) { open(.settings) }
                         }
                     }
@@ -156,7 +158,7 @@ struct GardenScreen: View {
                     guard onScreen, sheet == nil, intro == nil, !showDone else { return }
                     progress.d.flags.insert("starter_offer_shown")
                     withAnimation { sheet = .shop }
-                    Analytics.log("offer_show", ["id": "starter"])
+                    Analytics.log("offer_show", ["id": "starter", "place": "level"])
                 }
             }
             else { maybeIntro() }
@@ -167,8 +169,21 @@ struct GardenScreen: View {
     private func openLink() {
         guard let s = DeepLink.pending else { return }
         DeepLink.pending = nil
-        if s == "daily", progress.level < Unlocks.daily { return }
-        if let h = Self.sheet(named: s), h != .settings { withAnimation(.easeInOut(duration: 0.2)) { sheet = h } }
+        Analytics.log("link_open", ["host": s, "locked": progress.level < Unlocks.daily ? 1 : 0])
+        guard s == "daily", sheet == nil, intro == nil else { return }
+        if progress.level < Unlocks.daily {
+            // Not open yet: the Daily button (it shows the level that opens it) hops twice, so the link answers.
+            Task { @MainActor in
+                for _ in 0..<2 {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.45)) { dailyNudge = true }
+                    try? await Task.sleep(nanoseconds: 320_000_000)
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { dailyNudge = false }
+                    try? await Task.sleep(nanoseconds: 380_000_000)
+                }
+            }
+            return
+        }
+        withAnimation(.easeInOut(duration: 0.2)) { sheet = .daily }
     }
 
     static func sheet(named s: String) -> HomeSheet? {
@@ -499,7 +514,7 @@ enum DeepLink {
     static var pending: String?
     static let arrived = Notification.Name("bloomplot.link")
     static func take(_ url: URL) {
-        guard url.scheme == "bloomplot", let host = url.host, ["daily", "race", "album", "shop"].contains(host) else { return }
+        guard url.scheme == "bloomplot", let host = url.host, host == "daily" else { return }
         pending = host
         NotificationCenter.default.post(name: arrived, object: nil)
     }

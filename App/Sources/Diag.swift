@@ -48,7 +48,7 @@ enum Diag {
 
     static func start() {
         guard timer == nil else { return }
-        let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "bloomplot.diag", qos: .utility))
+        let t = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "bloomplot.diag", qos: .userInitiated))
         t.schedule(deadline: .now() + 1, repeating: 0.5)
         t.setEventHandler {
             let now = Date()

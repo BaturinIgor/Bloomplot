@@ -93,6 +93,10 @@ struct WinOverlay: View {
                     }
                     .offset(y: -6)
                     // Title sits on the wreath's ribbon.
+                    // The gold wreath has a bow and flowers there instead of a ribbon: the title gets its own plate.
+                    if model.kind == .boss {
+                        Art.image("reward_chip").resizable().frame(width: 196, height: 40).offset(y: 101)
+                    }
                     InkText(text: L10n.win, size: 22)
                         .lineLimit(1).minimumScaleFactor(0.55)
                         .frame(width: 168, height: 30)

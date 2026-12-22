@@ -15,9 +15,11 @@ enum GameCenter {
         guard !Launch.isScreenshot else { return }
         GKLocalPlayer.local.authenticateHandler = { vc, _ in
             // We never force the sign-in sheet: players who skip it just play without boards.
-            signIn = vc
-            ready = vc == nil && GKLocalPlayer.local.isAuthenticated
-            if ready { submit() }
+            DispatchQueue.main.async {   // the handler may come on any thread
+                signIn = vc
+                ready = vc == nil && GKLocalPlayer.local.isAuthenticated
+                if ready { submit() }
+            }
         }
     }
 

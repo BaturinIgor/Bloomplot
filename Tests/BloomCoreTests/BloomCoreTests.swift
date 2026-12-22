@@ -152,7 +152,7 @@ final class PlayTests: XCTestCase {
                 let h = HintEngine.useHint(on: &s)
                 XCTAssertEqual(h, .wrongSprout(cell: c))
                 XCTAssertEqual(s.marks[c], .empty)
-                for x in p.solution where !s.isLocked(x) { XCTAssertNotEqual(s.marks[x], .pebble) }
+                for x in covered { XCTAssertNotEqual(s.marks[x], .pebble) }
                 s.undo()
                 XCTAssertEqual(s.marks, before)
                 done = true; break
@@ -160,6 +160,16 @@ final class PlayTests: XCTestCase {
             XCTAssertTrue(done, "level \(lv): no lawful wrong guess that Pebbles covers")
             _ = g
         }
+    }
+
+    /// A board painted with pebbles must not give the answer away: a hint lifts one pebble.
+    func testHintNeverUnveilsTheBoard() {
+        let p = Progression.puzzle(level: 27).puzzle
+        var s = PlayState(p)
+        s.set((0..<p.cellCount).filter { !s.isLocked($0) }, to: .pebble)
+        let open0 = s.marks.filter { $0 == .empty }.count
+        HintEngine.useHint(on: &s)
+        XCTAssertLessThanOrEqual(s.marks.filter { $0 == .empty }.count - open0, 1)
     }
 
     func testHintsSolveWholeBoard() {

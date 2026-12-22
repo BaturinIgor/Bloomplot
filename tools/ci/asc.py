@@ -597,12 +597,12 @@ def cmd_event_prep(start=None):
     cfg = json.load(open(os.path.join(root, "l10n", "iae_winter.json"), encoding="utf-8"))
     aid = app_id()
     day = start or (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-    end = os.environ.get("EVENT_END") or "2027-01-18T23:59:00+00:00"
+    end = os.environ.get("EVENT_END") or "2027-01-18T12:00:00+00:00"
     terr = [t for t in territories() if t not in ("CHN", "KOR")]   # the app itself is not sold in these two
     sched = [{"territories": terr, "publishStart": day + "T00:00:00+00:00", "eventStart": day + "T00:00:00+00:00", "eventEnd": end}]
     attrs = {"referenceName": cfg["reference"], "badge": "SPECIAL_EVENT", "deepLink": cfg["deep_link"],
              "purchaseRequirement": "NO_COST_ASSOCIATED", "primaryLocale": "en-US", "priority": "NORMAL",
-             "purpose": "APPROPRIATE_FOR_ALL_USERS", "territorySchedules": sched}
+             "purpose": "KEEP_ACTIVE_USERS_INFORMED", "territorySchedules": sched}
     ev = next((e for e in paged(f"/v1/apps/{aid}/appEvents") if e["attributes"].get("referenceName") == cfg["reference"]), None)
     if ev:
         call("PATCH", f"/appEvents/{ev['id']}", {"data": {"type": "appEvents", "id": ev["id"], "attributes": attrs}})
@@ -731,7 +731,7 @@ In-app purchases: 7 consumable products only (no subscriptions, no non-consumabl
 
 Ads: optional rewarded video ads only, shown when the player taps a "watch ad" button for a bonus. No banner or interstitial ads. The app does not track users and does not show the App Tracking Transparency prompt. In the EEA/UK, the Google UMP consent form is shown; Privacy options are in Settings.
 Game Center is optional (two leaderboards: total stars and best clean streak); the game is fully playable without signing in.
-Local notifications are optional. The permission is asked once, a few seconds after the player wins level 10 or the first daily puzzle. If allowed, the game schedules at most five local reminders: the daily puzzle (9:00), a daily streak about to break (20:00), a flower race ending soon, and two come-back notes (2 and 5 days after the last visit). At most one reminder is shown per day. Settings has a Reminders switch that removes all of them; if notifications are turned off in iOS Settings, the switch shows off and a tap opens the system page. No remote push notifications are used.
+Local notifications are optional. The permission is asked once, a few seconds after the player wins level 10 or the first daily puzzle. If allowed, the game schedules at most five local reminders: the daily puzzle (9:00), a daily streak about to break (20:00), a flower race ending soon, and two come-back notes (2 and 5 days after the last visit). At most one reminder is shown per day. Settings has a Reminders switch that removes all of them; if notifications are turned off in iOS Settings, the switch shows off and a tap opens the system page. No remote push notifications are used.\nIn-App Event "Winter Garden": until January 18 the Daily Puzzle gives double coins and dew. The Daily Puzzle opens at level 10 (about ten minutes of play). The event link bloomplot://daily opens the Daily Puzzle window; before level 10 the Daily button in the garden hops and shows the level that opens it.
 There is no user-generated content, chat or social feature between players. Daily results can be shared as a spoiler-free text via the system share sheet."""
 
 def cmd_review_prep():

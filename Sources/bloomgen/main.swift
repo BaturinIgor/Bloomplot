@@ -163,12 +163,15 @@ case "players":
     }
 case "export":
     let from = Int(args[2]) ?? 1, to = Int(args[3]) ?? 100
-    var all: [Puzzle] = []
-    for lv in from...to { all.append(Progression.puzzle(level: lv).puzzle) }
+    // The app ships these boards (App/Resources/Boards/levels.json) so a level opens at once: a tricky bed
+    // took 3–7 s to grow on the phone's own generator. Keyed by level; the grade travels with the board.
+    var all: [String: GeneratedPuzzle] = [:]
+    let t0 = Date()
+    for lv in from...to { all[String(lv)] = Progression.puzzle(level: lv) }
     let enc = JSONEncoder()
     enc.outputFormatting = [.sortedKeys]
     try! enc.encode(all).write(to: URL(fileURLWithPath: args[4]))
-    print("wrote \(all.count) levels")
+    print(String(format: "wrote %d levels in %.1f s", all.count, Date().timeIntervalSince(t0)))
 default:
     let from = args.count > 2 ? Int(args[2]) ?? 1 : 1
     let to = args.count > 3 ? Int(args[3]) ?? 60 : 60

@@ -92,8 +92,19 @@ enum LevelCache {
         guard level == DailyPuzzle.levelCode else { return level }
         let t = DailyPuzzle.today; return -(t.y * 10000 + t.m * 100 + t.d)
     }
+    /// Boards made at build time (Resources/Boards/levels.json), read once, off the main thread.
+    /// The generator gives the very same board for a level; it stays as the fallback and for levels past the file.
+    private static let shipped: [String: GeneratedPuzzle] = {
+        guard let url = Bundle.main.url(forResource: "levels", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let all = try? JSONDecoder().decode([String: GeneratedPuzzle].self, from: data) else { return [:] }
+        return all
+    }()
     private static func build(_ level: Int) -> GeneratedPuzzle {
-        level == DailyPuzzle.levelCode ? DailyPuzzle.puzzle() : Progression.puzzle(level: level)
+        if level == DailyPuzzle.levelCode { return DailyPuzzle.puzzle() }
+        // A board of the wrong size can only come from a file built by other code: grow the level instead.
+        if let g = shipped[String(level)], g.puzzle.size == Progression.spec(level).config.size { return g }
+        return Progression.puzzle(level: level)
     }
 
     static func get(_ level: Int) -> GeneratedPuzzle {

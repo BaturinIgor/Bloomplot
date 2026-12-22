@@ -56,6 +56,10 @@ targets:
       - path: Resources/Secrets
         excludes: ["README.txt"]
         buildPhase: resources
+      # CI writes levels.json here (gitignored); absent -> levels grow on the phone as before
+      - path: Resources/Boards
+        excludes: ["README.txt"]
+        buildPhase: resources
     dependencies:
       - package: BloomCore
         product: BloomCore

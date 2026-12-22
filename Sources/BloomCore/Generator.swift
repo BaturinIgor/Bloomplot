@@ -21,7 +21,7 @@ public struct GeneratorConfig: Codable, Hashable, Sendable {
     }
 }
 
-public struct GeneratedPuzzle: Sendable {
+public struct GeneratedPuzzle: Codable, Sendable {
     public var puzzle: Puzzle
     public var grade: Grade
     public var attempts: Int

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import BloomCore
 
 // MARK: Daily puzzle
@@ -135,7 +136,14 @@ struct SettingsPopup: View {
     @State private var credits = false
     @State private var remindersOff = Notify.off
     @State private var hapticsOff = Haptics.userOff
+    @State private var denied = false
+    @Environment(\.scenePhase) private var phase
     var body: some View {
+        content
+            .onAppear { Notify.isDenied { denied = $0 } }
+            .onChange(of: phase) { if $0 == .active { Notify.isDenied { denied = $0 } } }
+    }
+    private var content: some View {
         Popup(title: L10n.t(.settings), onClose: onClose) {
             if credits {
                 // Short credits on one page (no scroll); the full list ships in Audio/CREDITS.txt.
@@ -157,7 +165,13 @@ struct SettingsPopup: View {
                         mini(L10n.t(.music), "ic_music", progress.d.music) { progress.d.music.toggle(); Sound.musicToggled() }
                     }
                     HStack(spacing: 16) {
-                        mini(L10n.t(.reminders), "ic_bell", !remindersOff) { Notify.off.toggle(); remindersOff = Notify.off }
+                        // iOS says no: the switch shows "off" (it used to show "on" and do nothing), and a tap
+                        // opens the system page where reminders can be allowed.
+                        mini(L10n.t(.reminders), "ic_bell", !remindersOff && !denied) {
+                            if denied {
+                                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                            } else { Notify.off.toggle(); remindersOff = Notify.off }
+                        }
                         mini(L10n.t(.vibration), "ic_vibration", !hapticsOff) { Haptics.userOff.toggle(); hapticsOff = Haptics.userOff; Haptics.tap() }
                     }
                 } else {

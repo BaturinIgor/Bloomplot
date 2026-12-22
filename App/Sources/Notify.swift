@@ -23,6 +23,15 @@ enum Notify {
         }
     }
 
+    /// True when iOS itself refuses notifications for the app (answered on the main thread).
+    static func isDenied(_ done: @escaping (Bool) -> Void) {
+        guard !Launch.isScreenshot else { done(false); return }
+        UNUserNotificationCenter.current().getNotificationSettings { s in
+            let no = s.authorizationStatus == .denied
+            DispatchQueue.main.async { done(no) }
+        }
+    }
+
     static func askAfterFirstDaily() { askOnce() }
 
     static func askOnce(delay: Double = 6, overWin: Bool = true) {

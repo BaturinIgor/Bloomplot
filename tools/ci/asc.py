@@ -731,7 +731,7 @@ In-app purchases: 7 consumable products only (no subscriptions, no non-consumabl
 
 Ads: optional rewarded video ads only, shown when the player taps a "watch ad" button for a bonus. No banner or interstitial ads. The app does not track users and does not show the App Tracking Transparency prompt. In the EEA/UK, the Google UMP consent form is shown; Privacy options are in Settings.
 Game Center is optional (two leaderboards: total stars and best clean streak); the game is fully playable without signing in.
-Local notifications are optional. The permission is asked once, a few seconds after the player wins level 10 or the first daily puzzle. If allowed, the game schedules at most five local reminders: the daily puzzle (9:00), a daily streak about to break (20:00), a flower race ending soon, and two come-back notes (2 and 5 days after the last visit). No remote push notifications are used.
+Local notifications are optional. The permission is asked once, a few seconds after the player wins level 10 or the first daily puzzle. If allowed, the game schedules at most five local reminders: the daily puzzle (9:00), a daily streak about to break (20:00), a flower race ending soon, and two come-back notes (2 and 5 days after the last visit). At most one reminder is shown per day. Settings has a Reminders switch that removes all of them; if notifications are turned off in iOS Settings, the switch shows off and a tap opens the system page. No remote push notifications are used.
 There is no user-generated content, chat or social feature between players. Daily results can be shared as a spoiler-free text via the system share sheet."""
 
 def cmd_review_prep():

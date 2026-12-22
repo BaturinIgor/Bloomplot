@@ -85,6 +85,7 @@ enum LevelCache {
     private static var store: [Int: GeneratedPuzzle] = [:]
     private static var pending: Set<Int> = []
     private static let lock = NSLock()
+    static var lastTiming = "-"
     private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .utility)
 
     /// Cache key: levels as they are, today's daily as a negative date code (never stale after midnight).
@@ -124,11 +125,16 @@ enum LevelCache {
         let k = key(level)
         lock.lock(); let hit = store[k]; let inFlight = pending.contains(k); lock.unlock()
         if let hit { return hit }
+        let asked = Date()
         return await withCheckedContinuation { (c: CheckedContinuation<GeneratedPuzzle, Never>) in
             let work = {
+                let began = Date()
                 lock.lock(); let ready = store[k]; lock.unlock()
                 let g = ready ?? build(level)
-                lock.lock(); store[k] = g; trim(keep: k); lock.unlock()
+                lock.lock(); store[k] = g; trim(keep: k)
+                // CI reads this: how long the board waited for a thread, and how long it took to make.
+                lastTiming = String(format: "wait=%.0f build=%.0f", began.timeIntervalSince(asked) * 1000, Date().timeIntervalSince(began) * 1000)
+                lock.unlock()
                 c.resume(returning: g)
             }
             if inFlight { queue.async(execute: work) } else { DispatchQueue.global(qos: .userInitiated).async(execute: work) }

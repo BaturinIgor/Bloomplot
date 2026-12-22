@@ -353,7 +353,7 @@ struct LevelLoader: View {
             // CI launches only: how long the board took to open (the screenshot and perf steps wait for this file).
             if Launch.value("-screen") != nil {
                 let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("level_open.txt")
-                try? String(format: "%.0f", Date().timeIntervalSince(t0) * 1000).write(to: url, atomically: true, encoding: .utf8)
+                try? (String(format: "%.0f", Date().timeIntervalSince(t0) * 1000) + "(" + LevelCache.lastTiming.replacingOccurrences(of: " ", with: ",") + ")").write(to: url, atomically: true, encoding: .utf8)
             }
         }
     }

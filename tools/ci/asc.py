@@ -744,7 +744,7 @@ def cmd_review_prep():
     say(f"- review detail: demoAccountRequired={r.get('demoAccountRequired')}, notes {len(r.get('notes') or '')} chars (contact untouched)")
     if "copyright" in v["attributes"]:
         a = call("PATCH", f"/appStoreVersions/{v['id']}", {"data": {"type": "appStoreVersions", "id": v["id"],
-            "attributes": {"copyright": "2026 dawnwell"}}})["data"]["attributes"]
+            "attributes": {"copyright": "2026 Igor Baturin"}}})["data"]["attributes"]
         say(f"- version {a.get('versionString')}: copyright {a.get('copyright')!r}")
     else:
         say("- copyright field not on appStoreVersions in this API version; not set")

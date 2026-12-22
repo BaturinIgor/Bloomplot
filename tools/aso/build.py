@@ -9,6 +9,11 @@ ALL={**A,**B,**C}
 OVER=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"keywords_r6.json"),encoding="utf-8"))
 for k,v in OVER.items():
     if not k.startswith("_"): ALL[k]={**ALL[k],**v}
+# Descriptions live in descriptions.json (round 7: a rebuild put the first drafts back over the live texts).
+DESC=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"descriptions.json"),encoding="utf-8"))
+for k,v in DESC.items():
+    if not k.startswith("_"): ALL[k]={**ALL[k],**v}
+STALE=["a forgotten garden back to life. Restore 12"]   # the one-garden draft must never ship again
 assert set(ALL)==set(ORDER), set(ORDER)^set(ALL)
 LIM={"name":30,"subtitle":30,"promotional_text":170,"description":4000,"keywords_chars":100}
 facts={
@@ -51,6 +56,8 @@ for k in ORDER:
     for b in BAN:
         if b in blob: errs.append((k,"banned",b))
     if "\n\n" not in desc: errs.append((k,"desc structure"))
+    for b in STALE:
+        if b in desc: errs.append((k,"stale description"))
     rows.append((k,len(n),len(s),kb,len(p),len(desc)))
 print(f"{'locale':8} {'name':>4} {'sub':>4} {'kwC':>4} {'promo':>5} {'desc':>5}")
 for r in rows: print(f"{r[0]:8} {r[1]:4} {r[2]:4} {r[3]:4} {r[4]:5} {r[5]:5}")

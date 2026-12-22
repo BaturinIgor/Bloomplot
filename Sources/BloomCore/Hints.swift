@@ -56,8 +56,11 @@ public enum HintEngine {
             // Remove the newest wrong sprout among the conflicts.
             let sol = Set(s.puzzle.solution)
             if let c = cells.first(where: { !sol.contains($0) && s.marks[$0] == .sprout }) { s.set([c], to: .empty) }
-        case .wrongSprout(let c): s.set([c], to: .empty)
-        case .wrongPebble(let c): s.set([c], to: .empty)
+        case .wrongSprout(let c), .wrongPebble(let c):
+            // One step mends the whole guess: the wrong mark and every pebble lying where a flower must grow
+            // (Pebbles after a lawful but wrong flower covers real cells; that used to cost a hint each).
+            let covered = s.puzzle.solution.filter { s.marks[$0] == .pebble && !s.isLocked($0) }
+            s.set([c] + covered.filter { $0 != c }, to: .empty)
         case .step(let st):
             if !st.clear.isEmpty { s.set(st.clear, to: .pebble) }
             if !st.plant.isEmpty { s.set(st.plant, to: .sprout) }

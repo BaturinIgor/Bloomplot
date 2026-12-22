@@ -132,6 +132,36 @@ final class PlayTests: XCTestCase {
         for c in marked { XCTAssertFalse(p.solution.contains(c)) }
     }
 
+    /// A lawful but wrong flower, then Pebbles: one hint takes the flower off together with every pebble
+    /// that lies where a flower must grow, and one undo brings it all back.
+    func testOneHintMendsAWrongGuess() {
+        for lv in [5, 27, 55] {
+            let p = Progression.puzzle(level: lv).puzzle
+            let g = Geometry(p)
+            var done = false
+            for c in 0..<p.cellCount where !p.solution.contains(c) {
+                var s = PlayState(p)
+                guard !s.isLocked(c) else { continue }
+                s.toggleSprout(c)
+                guard s.conflicts.isEmpty else { continue }
+                let marked = s.autoMark()
+                let covered = p.solution.filter { s.marks[$0] == .pebble && !s.isLocked($0) }
+                guard !covered.isEmpty else { continue }
+                XCTAssertFalse(marked.isEmpty)
+                let before = s.marks
+                let h = HintEngine.useHint(on: &s)
+                XCTAssertEqual(h, .wrongSprout(cell: c))
+                XCTAssertEqual(s.marks[c], .empty)
+                for x in p.solution where !s.isLocked(x) { XCTAssertNotEqual(s.marks[x], .pebble) }
+                s.undo()
+                XCTAssertEqual(s.marks, before)
+                done = true; break
+            }
+            XCTAssertTrue(done, "level \(lv): no lawful wrong guess that Pebbles covers")
+            _ = g
+        }
+    }
+
     func testHintsSolveWholeBoard() {
         for lv in [1, 9, 27, 55, 120] {
             var s = PlayState(Progression.puzzle(level: lv).puzzle)

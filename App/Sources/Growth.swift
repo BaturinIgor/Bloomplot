@@ -112,15 +112,6 @@ enum LevelCache {
         return Progression.puzzle(level: level)
     }
 
-    static func get(_ level: Int) -> GeneratedPuzzle {
-        let k = key(level)
-        lock.lock(); let inFlight = pending.contains(k); lock.unlock()
-        // A prefetch for this board is already running: wait for it instead of building it twice.
-        if inFlight { queue.sync {} }
-        lock.lock(); let hit = store.removeValue(forKey: k); lock.unlock()
-        return hit ?? build(level)
-    }
-
     /// Board for a level, never built on the main thread. If a prefetch of this very board is running,
     /// wait for it (serial level queue); otherwise build right away on its own thread, so an unrelated
     /// prefetch (the daily) never delays the level the player tapped. The result stays cached, so

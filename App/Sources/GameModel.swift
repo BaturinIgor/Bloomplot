@@ -390,7 +390,10 @@ final class GameModel: ObservableObject {
         if let ui = geometry.unitsOfCell[c].last {
             let u = geometry.units[ui]
             let s = u.filter { sprouts.contains($0) }
-            if s.count == puzzle.perUnit && !s.contains(where: { bad.contains($0) }) { done.formUnion(u) }
+            // One flower per bed (295 levels of 300): any lawful flower would "finish" its bed, a wrong guess
+            // too, so the praise is kept for a bed the player has closed: every other cell is a pebble or a stone.
+            let closed = puzzle.perUnit > 1 || !u.contains { state.marks[$0] == .empty }
+            if s.count == puzzle.perUnit && closed && !s.contains(where: { bad.contains($0) }) { done.formUnion(u) }
         }
         if done.isEmpty { setMood(.happy, for: 0.7); return }
         // Each bed or line finished in a row rings a little higher (reset by a mistake).

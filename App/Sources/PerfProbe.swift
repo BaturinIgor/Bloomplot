@@ -43,7 +43,7 @@ final class PerfProbe: NSObject {
         if ms > 34 { hitches += 1 }          // dropped two or more frames at 60 Hz
         if ms > 250 { freezes += 1 }
         if ms > 100, bigAt.count < 60 {
-            let ev = Date().timeIntervalSince(lastEventAt) < 0.35 ? lastEvent : "~" + Diag.now   // no game event: the hang finder's trail
+            let ev = Date().timeIntervalSince(lastEventAt) < 0.35 ? lastEvent : "~"
             bigAt.append(String(format: "%.1fs:%.0fms:%@", Date().timeIntervalSince(startWall), ms, ev))
         }
         if frames % 30 == 0 { peakMB = max(peakMB, Self.footprintMB()) }
@@ -54,8 +54,8 @@ final class PerfProbe: NSObject {
         peakMB = max(peakMB, Self.footprintMB())
         let wall = Date().timeIntervalSince(startWall)
         let cpu = (Self.cpuSeconds() - startCPU) / max(0.1, wall) * 100
-        let text = String(format: "scene=%@ seconds=%.1f frames=%d fps=%.1f hitches=%d freezes=%d worst_ms=%.0f cpu_pct=%.0f peak_mb=%.0f juice=%@ %@ long=[%@] diag=%@\n",
-                          Launch.value("-screen") ?? "?", wall, frames, Double(frames) / max(0.1, wall), hitches, freezes, worst, cpu, peakMB, Juice.on ? "on" : "off", note, bigAt.joined(separator: " "), Diag.now)
+        let text = String(format: "scene=%@ seconds=%.1f frames=%d fps=%.1f hitches=%d freezes=%d worst_ms=%.0f cpu_pct=%.0f peak_mb=%.0f juice=%@ %@ long=[%@]\n",
+                          Launch.value("-screen") ?? "?", wall, frames, Double(frames) / max(0.1, wall), hitches, freezes, worst, cpu, peakMB, Juice.on ? "on" : "off", note, bigAt.joined(separator: " "))
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("perf.txt")
         try? text.write(to: url, atomically: true, encoding: .utf8)
         print("PERF " + text)

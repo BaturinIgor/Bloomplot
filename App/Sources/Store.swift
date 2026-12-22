@@ -34,7 +34,6 @@ final class Store: ObservableObject {
 
     func load() async {
         guard !Launch.isScreenshot else { return }
-        Diag.mark("skLoad")
         let ids = Store.packs.map { Store.prefix + $0.id }
         if let ps = try? await Product.products(for: ids) {
             products = Dictionary(uniqueKeysWithValues: ps.map { ($0.id.replacingOccurrences(of: Store.prefix, with: ""), $0) })

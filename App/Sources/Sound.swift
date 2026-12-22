@@ -27,11 +27,11 @@ enum Sound {
                 guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                       AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
                 queue.async { try? AVAudioSession.sharedInstance().setActive(true) }
-                DispatchQueue.main.async { Diag.mark("audioInt"); yieldOrResume() }
+                DispatchQueue.main.async { yieldOrResume() }
             }
             // The player's own music or podcast starts or stops while the game is open.
             NotificationCenter.default.addObserver(forName: AVAudioSession.silenceSecondaryAudioHintNotification, object: nil, queue: nil) { _ in
-                DispatchQueue.main.async { Diag.mark("audioHint"); yieldOrResume() }
+                DispatchQueue.main.async { yieldOrResume() }
             }
         }
     }

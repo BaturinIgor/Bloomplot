@@ -84,7 +84,6 @@ final class Ads: NSObject, ObservableObject {
 
     private func load() {
         #if canImport(GoogleMobileAds)
-        Diag.mark("adLoad")
         let req = Request()
         let extras = Extras(); extras.additionalParameters = ["npa": "1"]; req.register(extras)
         RewardedAd.load(with: Ads.rewardedUnit, request: req) { [weak self] ad, err in

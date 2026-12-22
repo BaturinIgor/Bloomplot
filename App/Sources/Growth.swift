@@ -63,7 +63,6 @@ enum RatingAsk {
         let last = ud.double(forKey: "rate_last")
         guard count < 3, Date().timeIntervalSince1970 - last > 90 * 86400 else { return false }
         WinCard.whenSettled(after: 3.0) {   // after the coins have counted up, and only while the win card is up
-            Diag.mark("rateAsk")
             guard ud.integer(forKey: "rate_count") == count else { return }   // an earlier win already asked
             guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
             SKStoreReviewController.requestReview(in: scene)

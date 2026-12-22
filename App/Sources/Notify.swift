@@ -41,7 +41,6 @@ enum Notify {
         // the next level: if the player has already left the card, the question waits for another win.
         let ask = {
             guard !ud.bool(forKey: "notif_asked") else { return }
-            Diag.mark("notifAsk")
             ud.set(true, forKey: "notif_asked")
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
                 Analytics.log("notif_permission", ["granted": ok ? 1 : 0])

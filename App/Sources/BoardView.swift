@@ -20,7 +20,6 @@ struct BoardView: View {
 
     var body: some View {
         let n = model.size
-        let _ = Diag.body("B")
         ZStack(alignment: .topLeading) {
             // The board itself never changes during a level: drawn once as one flattened layer,
             // so a tap re-renders only the cells' content, not 4 layers × n² clipped tiles.

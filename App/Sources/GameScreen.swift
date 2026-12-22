@@ -50,7 +50,6 @@ struct GameScreen: View {
 
     var body: some View {
         GeometryReader { geo in
-            let _ = Diag.body("G")
             let w = geo.size.width, h = geo.size.height
             let frameBorder = min(w, h) * 0.045
             let boardSide = min(w - 20 - frameBorder * 2, h * 0.6)

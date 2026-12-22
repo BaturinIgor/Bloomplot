@@ -151,10 +151,6 @@ struct SettingsPopup: View {
                     .foregroundColor(Color(red: 0.36, green: 0.22, blue: 0.12))
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let r = Diag.report {
-                    Text("diag: " + r).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(.red)
-                        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                }
                 PillButton(bg: "btn_blue", text: L10n.back, height: 50, width: 180) { credits = false }
             } else {
                 if Art.ui("ic_bell") != nil, Art.ui("ic_vibration") != nil {

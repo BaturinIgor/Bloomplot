@@ -89,7 +89,8 @@ struct DailyPopup: View {
                                 if got { Art.image("ui_check").resizable().scaledToFit().frame(width: 16, height: 16) }
                             }
                     } else {
-                        Art.image(got ? "node_done" : "node_locked").resizable().scaledToFit().frame(width: 30, height: 30)
+                        Art.image(got ? "node_done" : "pot_empty").resizable()   // an empty pot, not a padlock: nothing here is locked or sold
+                           .scaledToFit().frame(width: got ? 30 : 20, height: 30, alignment: .bottom)
                     }
                 }
             }

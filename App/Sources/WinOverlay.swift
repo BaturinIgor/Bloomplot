@@ -82,7 +82,7 @@ struct WinOverlay: View {
     private var content: some View {
             VStack(spacing: 12) {
                 ZStack {
-                    Art.image("win_wreath").resizable().scaledToFit().frame(width: 300)
+                    Art.image(model.kind == .boss ? "win_wreath_gold" : "win_wreath").resizable().scaledToFit().frame(width: 300)   // a boss win looks different at a glance
                     HStack(spacing: 8) {
                         ForEach(0..<3, id: \.self) { i in
                             Art.image(i < model.stars ? "star_gold" : "star_empty").resizable().scaledToFit()

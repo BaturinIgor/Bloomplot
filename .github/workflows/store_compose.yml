@@ -1,0 +1,47 @@
+# App Store screenshots: captions on the raw Pro Max shots (branch store-raw, from ios.yml mode=store)
+# -> branch store-shots (<asc-locale>/APP_IPHONE_67/*.png). Upload: asc.yml command shots_push.
+name: Store screenshots compose
+
+on:
+  push:
+    paths: ["tools/store/**", ".github/workflows/store_compose.yml"]
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["iOS build"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  compose:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Raw shots
+        id: raw
+        run: |
+          git fetch -q --depth 1 origin store-raw || { echo "no store-raw"; echo "skip=1" >> $GITHUB_OUTPUT; exit 0; }
+          # Only compose when store-raw changed since the last compose.
+          RAW=$(git rev-parse FETCH_HEAD)
+          if git fetch -q --depth 1 origin store-shots 2>/dev/null && git log -1 --format=%s FETCH_HEAD | grep -q "$RAW" && [ "${{ github.event_name }}" = "workflow_run" ]; then echo "skip=1" >> $GITHUB_OUTPUT; exit 0; fi
+          mkdir -p raw && git --work-tree=raw checkout "$RAW" -- . && echo "raw=$RAW" >> $GITHUB_OUTPUT
+      - name: Fonts + raqm
+        if: steps.raw.outputs.skip != '1'
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y libraqm0 libfribidi0 >/dev/null
+          python3 -m pip install --quiet pillow
+          mkdir -p /tmp/fonts && cd /tmp/fonts
+          for f in Japanese/NotoSansCJKjp Korean/NotoSansCJKkr SimplifiedChinese/NotoSansCJKsc TraditionalChinese/NotoSansCJKtc; do
+            curl -sfL -O "https://github.com/notofonts/noto-cjk/raw/main/Sans/OTF/$f-Black.otf"; done
+          for f in Thai Devanagari Arabic; do
+            curl -sfL -O "https://github.com/notofonts/notofonts.github.io/raw/main/fonts/NotoSans$f/hinted/ttf/NotoSans$f-Black.ttf"; done
+          ls -la /tmp/fonts
+      - name: Compose -> store-shots
+        if: steps.raw.outputs.skip != '1'
+        run: |
+          python3 tools/store/compose.py raw store_out
+          cd store_out && git init -q -b store-shots && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "store shots from store-raw ${{ steps.raw.outputs.raw }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-shots:store-shots

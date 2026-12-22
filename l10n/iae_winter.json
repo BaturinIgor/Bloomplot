@@ -1,0 +1,127 @@
+{
+ "_note": "App Store In-App Event 'Winter Garden' (doubled daily puzzle prize, Dec 20 - Jan 18). Limits: name 30, short 50, long 120 characters.",
+ "reference": "Winter Garden 2026",
+ "deep_link": "bloomplot://daily",
+ "locales": {
+  "en-US": [
+   "Winter Garden Days",
+   "Double prizes in the daily puzzle",
+   "Solve the daily puzzle before January 18: the hedgehog doubles your coins and dew. A new board every day."
+  ],
+  "en-GB": [
+   "Winter Garden Days",
+   "Double prizes in the daily puzzle",
+   "Solve the daily puzzle before 18 January: the hedgehog doubles your coins and dew. A new board every day."
+  ],
+  "ru": [
+   "Зимний сад",
+   "Двойные призы в пазле дня",
+   "Решайте пазл дня до 18 января: ёжик удваивает монеты и росу. Новое поле каждый день."
+  ],
+  "uk": [
+   "Зимовий сад",
+   "Подвійні призи в пазлі дня",
+   "Розв'язуйте пазл дня до 18 січня: їжачок подвоює монети й росу. Нове поле щодня."
+  ],
+  "de-DE": [
+   "Wintergarten-Tage",
+   "Doppelte Belohnung im Tagesrätsel",
+   "Löse das Tagesrätsel bis zum 18. Januar: Der Igel verdoppelt Münzen und Tau. Jeden Tag ein neues Feld."
+  ],
+  "fr-FR": [
+   "Jardin d'hiver",
+   "Récompenses doublées à l'énigme du jour",
+   "Résolvez l'énigme du jour avant le 18 janvier : le hérisson double pièces et rosée. Une grille par jour."
+  ],
+  "es-ES": [
+   "Jardín de invierno",
+   "Premios dobles en el puzle del día",
+   "Resuelve el puzle del día antes del 18 de enero: el erizo duplica monedas y rocío. Un tablero nuevo cada día."
+  ],
+  "es-MX": [
+   "Jardín de invierno",
+   "Premios dobles en el puzle del día",
+   "Resuelve el puzle del día antes del 18 de enero: el erizo duplica monedas y rocío. Un tablero nuevo cada día."
+  ],
+  "it": [
+   "Giardino d'inverno",
+   "Premi doppi nel puzzle del giorno",
+   "Risolvi il puzzle del giorno entro il 18 gennaio: il riccio raddoppia monete e rugiada. Ogni giorno uno nuovo."
+  ],
+  "pt-BR": [
+   "Jardim de inverno",
+   "Prêmios em dobro no desafio do dia",
+   "Resolva o desafio do dia até 18 de janeiro: o ouriço dobra moedas e orvalho. Um tabuleiro novo todo dia."
+  ],
+  "nl-NL": [
+   "Wintertuin",
+   "Dubbele beloning in de dagpuzzel",
+   "Los de dagpuzzel op vóór 18 januari: de egel verdubbelt je munten en dauw. Elke dag een nieuw bord."
+  ],
+  "pl": [
+   "Zimowy ogród",
+   "Podwójne nagrody w zagadce dnia",
+   "Rozwiąż zagadkę dnia do 18 stycznia: jeż podwaja monety i rosę. Codziennie nowa plansza."
+  ],
+  "tr": [
+   "Kış Bahçesi",
+   "Günün bulmacasında çift ödül",
+   "18 Ocak'a kadar günün bulmacasını çöz: kirpi altınlarını ve çiyi ikiye katlar. Her gün yeni bir tahta."
+  ],
+  "sv": [
+   "Vinterträdgården",
+   "Dubbel belöning i dagens pussel",
+   "Lös dagens pussel före 18 januari: igelkotten dubblar mynt och dagg. Ett nytt bräde varje dag."
+  ],
+  "ja": [
+   "冬のガーデン",
+   "今日のパズルのごほうびが2倍",
+   "1月18日まで、今日のパズルを解くとコインとしずくが2倍に。盤面は毎日変わります。"
+  ],
+  "ko": [
+   "겨울 정원",
+   "오늘의 퍼즐 보상 2배",
+   "1월 18일까지 오늘의 퍼즐을 풀면 코인과 이슬이 2배! 매일 새로운 퍼즐이 열려요."
+  ],
+  "zh-Hans": [
+   "冬日花园",
+   "每日谜题奖励翻倍",
+   "1月18日前完成每日谜题，小刺猬让金币和露水翻倍。每天一个新棋盘。"
+  ],
+  "zh-Hant": [
+   "冬日花園",
+   "每日謎題獎勵加倍",
+   "1月18日前完成每日謎題，小刺蝟讓金幣和露水加倍。每天一個新盤面。"
+  ],
+  "ar-SA": [
+   "حديقة الشتاء",
+   "جوائز مضاعفة في لغز اليوم",
+   "حُلّ لغز اليوم قبل 18 يناير: القنفذ يضاعف العملات والندى. لوحة جديدة كل يوم."
+  ],
+  "th": [
+   "สวนฤดูหนาว",
+   "รางวัลสองเท่าในปริศนาประจำวัน",
+   "ไขปริศนาประจำวันก่อน 18 มกราคม เม่นน้อยเพิ่มเหรียญและน้ำค้างเป็นสองเท่า กระดานใหม่ทุกวัน"
+  ],
+  "vi": [
+   "Khu vườn mùa đông",
+   "Nhân đôi thưởng câu đố hôm nay",
+   "Giải câu đố hôm nay trước 18/1: chú nhím nhân đôi xu và sương. Mỗi ngày một bàn mới."
+  ],
+  "id": [
+   "Taman Musim Dingin",
+   "Hadiah ganda di teka-teki harian",
+   "Selesaikan teka-teki harian sebelum 18 Januari: landak menggandakan koin dan embun. Papan baru tiap hari."
+  ],
+  "hi": [
+   "सर्दियों का बगीचा",
+   "आज की पहेली में दोगुने इनाम",
+   "18 जनवरी तक आज की पहेली हल करें: हेजहॉग सिक्के और ओस दोगुने कर देता है। हर दिन नया बोर्ड।"
+  ],
+  "ms": [
+   "Taman Musim Sejuk",
+   "Ganjaran berganda teka-teki harian",
+   "Selesaikan teka-teki harian sebelum 18 Januari: landak menggandakan syiling dan embun. Papan baharu setiap hari."
+  ]
+ }
+}

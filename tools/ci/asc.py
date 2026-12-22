@@ -11,6 +11,7 @@ Commands:
   iap_status    - every IAP/subscription: state, review shot, localizations, prices, territories, blockers
   iap_shots     - review screenshot for each product lacking one (store/review/map.json, branch store-review-shots)
   attach_build <n> - waits for build <n> to be VALID (30 min), attaches it to the editable version
+  event_prep [YYYY-MM-DD] - In-App Event draft from l10n/iae_winter.json + store/event/*.png (never submits)
   submit [yes]  - submits READY_TO_SUBMIT products + the version to App Review; without `yes` a dry run
 Prints a markdown report (also appended to $GITHUB_STEP_SUMMARY)."""
 import json, os, sys, time, json
@@ -190,6 +191,29 @@ def cmd_iaps():
             say(f"- {it['ref']}: created, ${it['usd']}, {len(it['locs'])} languages")
         except RuntimeError as e:
             say(f"- {it['ref']}: FAILED {e}")
+
+def cmd_iap_locs():
+    """Bring every existing IAP localization (name + description) in line with store_catalog.json."""
+    aid = app_id(); cat = catalog()
+    have = {x["attributes"]["productId"]: x for x in paged(f"/v1/apps/{aid}/inAppPurchasesV2")}
+    for it in cat["iaps"]:
+        x = have.get(it["productId"])
+        if not x: say(f"- {it['ref']}: missing"); continue
+        locs = {l["attributes"]["locale"]: l for l in paged(f"/v2/inAppPurchases/{x['id']}/inAppPurchaseLocalizations")}
+        n = 0
+        for loc, v in it["locs"].items():
+            l = locs.get(loc)
+            try:
+                if not l:
+                    call2("POST", "/v1/inAppPurchaseLocalizations", {"data": {"type": "inAppPurchaseLocalizations",
+                        "attributes": {"locale": loc, "name": v["name"], "description": v["description"]},
+                        "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}}); n += 1
+                elif l["attributes"].get("name") != v["name"] or l["attributes"].get("description") != v["description"]:
+                    call2("PATCH", f"/v1/inAppPurchaseLocalizations/{l['id']}", {"data": {"type": "inAppPurchaseLocalizations",
+                        "id": l["id"], "attributes": {"name": v["name"], "description": v["description"]}}}); n += 1
+            except RuntimeError as e:
+                say(f"- {it['ref']} {loc}: FAILED {e}")
+        say(f"- {it['ref']}: {n} localizations updated")
 
 def cmd_subs():
     aid = app_id(); cat = catalog(); g = cat["subscriptionGroup"]
@@ -412,10 +436,10 @@ def cmd_certs_revoke_api():
     say(f"- revoked {len(ids)} 'Created via API' development certificates")
 
 # Age rating (Igor asked me to fill it himself, Dec 12 01:00 MSK). Cartoon puzzle game:
-# no violence/horror/etc., has ads, paid random card packs (loot boxes), no chat/UGC/web.
+# no violence/horror/etc., has ads, no paid random items (seeds are earned only), no chat/UGC/web.
 AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride",
             "developerAgeRatingInfoUrl", "seventeenPlus", "gracRatingClassificationNumber"}
-AGE_YES = {"advertising", "lootBox"}
+AGE_YES = {"advertising"}  # seeds are earned only, never sold → no loot box
 
 def _age_decls():
     out = []
@@ -423,6 +447,14 @@ def _age_decls():
         st = info["attributes"].get("appStoreState") or info["attributes"].get("state")
         d = call("GET", f"/appInfos/{info['id']}/ageRatingDeclaration").get("data")
         if d: out.append((st, d))
+    # The submission checks the version's own declaration too (it can differ from the appInfo one).
+    try:
+        v, _ = editable_version()
+        if v:
+            d = call("GET", f"/appStoreVersions/{v['id']}/ageRatingDeclaration").get("data")
+            if d and d["id"] not in {x[1]["id"] for x in out}: out.append(("version " + v["attributes"].get("versionString", ""), d))
+    except Exception as e:
+        say(f"- version age declaration: {e}")
     return out
 
 def cmd_age_show():
@@ -439,7 +471,7 @@ def cmd_age_set():
             if k in AGE_YES: attrs[k] = True
             elif isinstance(v, bool) or (v is None and k in ("gambling", "unrestrictedWebAccess", "messagingAndChat",
                     "userGeneratedContent", "parentalControls", "ageAssurance", "healthOrWellnessTopics",
-                    "datingAndRelationships", "sharedLocation", "socialMedia", "socialMediaAgeRestricted")):
+                    "datingAndRelationships", "sharedLocation", "socialMedia", "socialMediaAgeRestricted", "lootBox")):
                 attrs[k] = False
             elif isinstance(v, str) or v is None:
                 attrs[k] = "NONE"
@@ -513,6 +545,11 @@ def _upsert(kind, parent_rel, parent_type, parent_id, have, locale, attrs):
         "relationships": {parent_rel: {"data": {"type": parent_type, "id": parent_id}}}}})
     return "created"
 
+def _whats_new(vs):
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "l10n", f"whats_new_{vs}.json")
+    if not vs or not os.path.exists(path): return {}
+    with open(path) as f: return json.load(f)
+
 def cmd_meta_push(only=None):
     m = store_meta()
     aid = app_id()
@@ -537,7 +574,11 @@ def cmd_meta_push(only=None):
         try:
             attrs = {"description": L["description"], "keywords": L["keywords"], "promotionalText": L["promotional_text"],
                      "supportUrl": L.get("support_url") or m["support_url"]}
-            if L.get("marketing_url"): attrs["marketingUrl"] = L["marketing_url"]
+            # Marketing URL: AdMob finds app-ads.txt at the root of this domain (needed for every app with ads).
+            if L.get("marketing_url") or m.get("marketing_url"): attrs["marketingUrl"] = L.get("marketing_url") or m["marketing_url"]
+            # "What's new" for updates: l10n/whats_new_<version>.json (the first version has none).
+            wn = _whats_new(v["attributes"].get("versionString", ""))
+            if wn.get(ours): attrs["whatsNew"] = wn[ours]
             res.append("version " + _upsert("appStoreVersionLocalizations", "appStoreVersion", "appStoreVersions", v["id"], have_v, loc, attrs))
         except Exception as e:
             errors += 1; res.append(f"version ERROR {e}")
@@ -546,6 +587,68 @@ def cmd_meta_push(only=None):
     if errors: raise RuntimeError(f"{errors} locale errors")
 
 SHOT_TYPES = ["APP_IPHONE_67", "APP_IPAD_PRO_3GEN_129"]
+
+def cmd_event_prep(start=None):
+    """In-App Event from l10n/iae_winter.json + store/event/card.png (1920x1080) and details.png (1080x1920).
+    Creates the event as a draft or updates it (found by its reference name); never submits it.
+    `start` = first day of the event, YYYY-MM-DD (default: tomorrow). It ends on Jan 18, 23:59 UTC."""
+    import hashlib, datetime
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    cfg = json.load(open(os.path.join(root, "l10n", "iae_winter.json"), encoding="utf-8"))
+    aid = app_id()
+    day = start or (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    end = os.environ.get("EVENT_END") or "2027-01-18T12:00:00+00:00"
+    terr = [t for t in territories() if t not in ("CHN", "KOR")]   # the app itself is not sold in these two
+    sched = [{"territories": terr, "publishStart": day + "T00:00:00+00:00", "eventStart": day + "T00:00:00+00:00", "eventEnd": end}]
+    attrs = {"referenceName": cfg["reference"], "badge": "SPECIAL_EVENT", "deepLink": cfg["deep_link"],
+             "purchaseRequirement": "NO_COST_ASSOCIATED", "primaryLocale": "en-US", "priority": "NORMAL",
+             "purpose": "KEEP_ACTIVE_USERS_INFORMED", "territorySchedules": sched}
+    ev = next((e for e in paged(f"/v1/apps/{aid}/appEvents") if e["attributes"].get("referenceName") == cfg["reference"]), None)
+    if ev:
+        call("PATCH", f"/appEvents/{ev['id']}", {"data": {"type": "appEvents", "id": ev["id"], "attributes": attrs}})
+        say(f"- event {ev['id']} updated (state {ev['attributes'].get('eventState')})")
+    else:
+        ev = call("POST", "/appEvents", {"data": {"type": "appEvents", "attributes": attrs,
+                  "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})["data"]
+        say(f"- event {ev['id']} created")
+    say(f"- schedule: {day} .. {end}, territories {len(terr)}, link {cfg['deep_link']}")
+    have = {l["attributes"]["locale"]: l for l in paged(f"/v1/appEvents/{ev['id']}/localizations")}
+    files = {"EVENT_CARD": os.path.join(root, "store", "event", "card.png"),
+             "EVENT_DETAILS_PAGE": os.path.join(root, "store", "event", "details.png")}
+    for loc, (name, short, long_) in cfg["locales"].items():
+        try:
+            a = {"name": name, "shortDescription": short, "longDescription": long_}
+            if loc in have:
+                lid = have[loc]["id"]
+                call("PATCH", f"/appEventLocalizations/{lid}", {"data": {"type": "appEventLocalizations", "id": lid, "attributes": a}})
+            else:
+                lid = call("POST", "/appEventLocalizations", {"data": {"type": "appEventLocalizations", "attributes": {"locale": loc, **a},
+                           "relationships": {"appEvent": {"data": {"type": "appEvents", "id": ev["id"]}}}}})["data"]["id"]
+            old = paged(f"/v1/appEventLocalizations/{lid}/appEventScreenshots")
+            got = {o["attributes"].get("appEventAssetType") for o in old
+                   if (o["attributes"].get("assetDeliveryState") or {}).get("state") in ("COMPLETE", "UPLOAD_COMPLETE")}
+            up = 0
+            for kind, path in files.items():
+                if kind in got and os.environ.get("EVENT_REPLACE") != "1": continue
+                for o in old:
+                    if o["attributes"].get("appEventAssetType") == kind: call("DELETE", f"/appEventScreenshots/{o['id']}")
+                data = open(path, "rb").read()
+                sh = call("POST", "/appEventScreenshots", {"data": {"type": "appEventScreenshots",
+                          "attributes": {"fileName": os.path.basename(path), "fileSize": len(data), "appEventAssetType": kind},
+                          "relationships": {"appEventLocalization": {"data": {"type": "appEventLocalizations", "id": lid}}}}})["data"]
+                for op in sh["attributes"].get("uploadOperations") or []:
+                    hdr = {h["name"]: h["value"] for h in op.get("requestHeaders") or []}
+                    r = requests.request(op["method"], op["url"], data=data[op["offset"]: op["offset"] + op["length"]], headers=hdr, timeout=120)
+                    if r.status_code >= 400: raise RuntimeError(f"upload -> {r.status_code}")
+                call("PATCH", f"/appEventScreenshots/{sh['id']}", {"data": {"type": "appEventScreenshots", "id": sh["id"],
+                     "attributes": {"uploaded": True}}})
+                up += 1
+            say(f"- {loc}: texts set, images uploaded {up}, kept {len(got) if os.environ.get('EVENT_REPLACE') != '1' else 0}")
+        except Exception as e:
+            say(f"- {loc}: ERROR {e}")
+    e2 = call("GET", f"/appEvents/{ev['id']}")["data"]["attributes"]
+    say(f"- state: {e2.get('eventState')}; not submitted (it goes to review together with the version)")
+
 
 def cmd_shots_push(only=None):
     """Screenshots from $SHOTS_DIR/<locale>/<displayType>/*.png (default store/screens), sorted by name, max 10.
@@ -620,17 +723,16 @@ def cmd_review_show():
     say(f"- build attached: {b['attributes'].get('version') if b else 'NONE'}")
 
 # ---- App Review prep / IAP status / IAP review shots / build attach / submit ----
-REVIEW_NOTES = """No login or demo account is needed: the game starts immediately, all progress is stored on the device (optional iCloud sync).
+REVIEW_NOTES = """Bloomplot is a logic puzzle game (place one flower per row, column and garden bed; flowers never touch). No login or demo account is needed: the game starts immediately. Progress is stored on the device with optional iCloud sync.
 
-The game is free to play. It offers optional consumable and non-consumable in-app purchases and optional auto-renewable VIP subscriptions (weekly / monthly / yearly, one subscription group).
-- Shop: tap the Shop tab at the bottom-left of the home screen. All coin, gem, pack and bundle purchases are there.
-- VIP subscriptions: Shop tab > VIP. The paywall shows price, period, trial terms, Terms of Use, Privacy Policy, Restore Purchases and Manage Subscription links.
-- Card packs: the odds of every pack are shown in the shop via the "i" (odds) button on each pack.
+In-app purchases: 7 consumable products only (no subscriptions, no non-consumables). They are coins, dew (used for magic watering cans) and a one-time starter pack with coins, dew and 3 of each booster. Nothing random is sold: mystery seeds are earned by playing and are never for sale.
+- Shop: tap the basket "Shop" icon at the top-right of the home (garden) screen, or the "+" next to the coin or dew counter at the top.
+- Restore purchases: Settings (gear icon on the home screen). All products are consumables, so there is nothing to re-deliver: what was bought is part of the saved progress, which iCloud restores on a new device.
 
-Ads: rewarded video ads are optional and are shown only when the player taps a "watch ad" button for a bonus. There are no forced ads.
-App Tracking Transparency: the ATT prompt is not shown on first launch; it appears after a few play sessions.
-Game Center is optional (leaderboards and achievements); the game is fully playable without signing in.
-There is no user-generated content, chat or social feature between players."""
+Ads: optional rewarded video ads only, shown when the player taps a "watch ad" button for a bonus. No banner or interstitial ads. The app does not track users and does not show the App Tracking Transparency prompt. In the EEA/UK, the Google UMP consent form is shown; Privacy options are in Settings.
+Game Center is optional (two leaderboards: total stars and best clean streak); the game is fully playable without signing in.
+Local notifications are optional. The permission is asked once, a few seconds after the player wins level 10 or the first daily puzzle. If allowed, the game schedules at most five local reminders: the daily puzzle (9:00), a daily streak about to break (20:00), a flower race ending soon, and two come-back notes (2 and 5 days after the last visit). At most one reminder is shown per day. Settings has a Reminders switch that removes all of them; if notifications are turned off in iOS Settings, the switch shows off and a tap opens the system page. No remote push notifications are used.\nIn-App Event "Winter Garden": until January 18 the Daily Puzzle gives double coins and dew. The Daily Puzzle opens at level 10 (about ten minutes of play). The event link bloomplot://daily opens the Daily Puzzle window; before level 10 the Daily button in the garden hops and shows the level that opens it.
+There is no user-generated content, chat or social feature between players. Daily results can be shared as a spoiler-free text via the system share sheet."""
 
 def cmd_review_prep():
     v, _ = editable_version()
@@ -642,7 +744,7 @@ def cmd_review_prep():
     say(f"- review detail: demoAccountRequired={r.get('demoAccountRequired')}, notes {len(r.get('notes') or '')} chars (contact untouched)")
     if "copyright" in v["attributes"]:
         a = call("PATCH", f"/appStoreVersions/{v['id']}", {"data": {"type": "appStoreVersions", "id": v["id"],
-            "attributes": {"copyright": "2026 dawnwell"}}})["data"]["attributes"]
+            "attributes": {"copyright": "2026 Igor Baturin"}}})["data"]["attributes"]
         say(f"- version {a.get('versionString')}: copyright {a.get('copyright')!r}")
     else:
         say("- copyright field not on appStoreVersions in this API version; not set")
@@ -780,6 +882,8 @@ def cmd_attach_build(number=None):
     say(f"- version {v['attributes'].get('versionString')}: build attached = {cur['attributes'].get('version') if cur else 'NONE'}")
 
 def cmd_submit(confirm=None):
+    _diag = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "App", "Sources", "Diag.swift")
+    if os.path.exists(_diag): sys.exit("App/Sources/Diag.swift (the test-build hang finder) is still in the code: remove it before a store submit")
     """Submits IAPs/subscriptions that are READY_TO_SUBMIT plus the editable version to App Review.
     Runs only as `submit yes`; anything else is a dry run."""
     real = confirm == "yes"
@@ -826,11 +930,38 @@ def cmd_submit(confirm=None):
         say(f"- item added {it['id']} (appStoreVersion {va.get('versionString')})")
     else:
         say("- version already an item of this submission")
+    # The In-App Event drafts go to review together with the version (their link and prize live in this build).
+    for ev in paged(f"/v1/apps/{aid}/appEvents"):
+        if ev["attributes"].get("eventState") not in ("DRAFT", "READY_FOR_REVIEW", "REJECTED"): continue
+        try:
+            it = call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": rs["id"]}},
+                "appEvent": {"data": {"type": "appEvents", "id": ev["id"]}}}}})["data"]
+            say(f"- item added {it['id']} (event {ev['attributes'].get('referenceName')})")
+        except RuntimeError as e:
+            say(f"- event {ev['attributes'].get('referenceName')}: NOT added: {e}")
+    # Phased release: the update reaches players over 7 days and can be paused (anyone can still update by hand).
+    try:
+        call("POST", "/appStoreVersionPhasedReleases", {"data": {"type": "appStoreVersionPhasedReleases",
+             "attributes": {"phasedReleaseState": "INACTIVE"},
+             "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": v["id"]}}}}})
+        say("- phased release on (7 days)")
+    except RuntimeError as e:
+        say(f"- phased release: {str(e)[:160]}")
     s = call("PATCH", f"/reviewSubmissions/{rs['id']}", {"data": {"type": "reviewSubmissions", "id": rs["id"],
         "attributes": {"submitted": True}}})["data"]
     say(f"- reviewSubmission {rs['id']}: {s['attributes'].get('state')}")
     v2 = call("GET", f"/appStoreVersions/{v['id']}")["data"]["attributes"]
     say(f"- version state now {v2.get('appStoreState')}")
+
+def cmd_new_version(vs="1.0.1"):
+    """After the previous version is live: open the next version (then meta_push, attach_build, submit with the owner's OK)."""
+    v, vs_all = editable_version()
+    if v: say(f"- editable version already exists: {v['attributes'].get('versionString')} ({_state(v['attributes'])})"); return
+    v = call("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
+        "attributes": {"platform": "IOS", "versionString": vs},
+        "relationships": {"app": {"data": {"type": "apps", "id": app_id()}}}}})["data"]
+    say(f"- created appStoreVersion {vs} ({v['id']})")
 
 def cmd_set_version(vs="1.0.0"):
     """Make the store version string match the build's CFBundleShortVersionString."""
@@ -980,14 +1111,15 @@ def cmd_app_avail(confirm=None):
         n = len(avail)
         say(f"- territories listed {len(rr.get('data', []))}, available {n}; states {sorted(set(str(x['attributes'].get('contentStatuses')) for x in rr.get('data', [])))[:5]}")
     if n == 0 and confirm == "yes":
-        terr = territories()
+        # Mainland China needs a game ISBN licence, Korea a GRN rating: leave both out until we have them.
+        terr = territories(); off = {"CHN", "KOR"}
         body = {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
                          "relationships": {"app": {"data": {"type": "apps", "id": aid}},
                                            "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t}}}"} for t in terr]}}},
-                "included": [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": True},
+                "included": [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": t not in off},
                               "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]}
         call2("POST", "/v2/appAvailabilities", body)
-        say(f"- app made available in {len(terr)} territories")
+        say(f"- app made available in {len(terr) - len(off)} territories (not {sorted(off)})")
 
 if __name__ == "__main__":
     argv = (" ".join(sys.argv[1:]) or "status").split()
@@ -995,11 +1127,15 @@ if __name__ == "__main__":
     try:
         if c in ("meta_push", "shots_push"):
             {"meta_push": cmd_meta_push, "shots_push": cmd_shots_push}[c](set(",".join(args).split(",")) - {""} or None)
+        elif c == "event_prep":
+            cmd_event_prep(args[0] if args else None)
+        elif c == "new_version":
+            cmd_new_version(args[0] if args else "1.0.1")
         elif c in ("attach_build", "submit", "iap_submit", "app_avail"):
             {"attach_build": cmd_attach_build, "submit": cmd_submit, "iap_submit": cmd_iap_submit, "app_avail": cmd_app_avail}[c](args[0] if args else None)
         else:
             {"review_prep": cmd_review_prep, "iap_status": cmd_iap_status, "iap_shots": cmd_iap_shots, "status": cmd_status, "bundle": cmd_bundle, "testflight": cmd_testflight,
-             "iaps": cmd_iaps, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
+             "iaps": cmd_iaps, "iap_locs": cmd_iap_locs, "builds": cmd_builds, "compliance": cmd_compliance, "subs": cmd_subs, "gamecenter": cmd_gamecenter, "crashes": cmd_crashes, "certs": cmd_certs, "diag": cmd_diag, "certs_snapshot": cmd_certs_snapshot, "certs_revoke_new": cmd_certs_revoke_new, "certs_revoke_api": cmd_certs_revoke_api, "age_show": cmd_age_show, "review_show": cmd_review_show, "age_set": cmd_age_set,
              "meta_show": cmd_meta_show, "set_version": cmd_set_version, "store_basics": cmd_store_basics, "gc_version": cmd_gc_version, "cancel_review": cmd_cancel_review, "versions": cmd_versions, "sub_items": cmd_sub_items, "resubmit": cmd_resubmit}[c]()
         code = 0
     except Exception as e:

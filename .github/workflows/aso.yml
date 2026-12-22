@@ -1,0 +1,36 @@
+# ASO research for Bloomplot: public App Store data (search hints by country, search results). Results -> branch aso-data.
+name: ASO research
+# Runs when tools/aso/RUN changes (a new workflow cannot be dispatched by hand until it is on the default branch).
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-phgl1e]
+    paths: ["tools/aso/RUN"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet requests
+      - name: Collect
+        env:
+          SHARD: ${{ matrix.shard }}
+          NSHARD: 4
+        run: python3 tools/aso/collect_bloom.py
+      - name: Save to aso-data
+        if: always()
+        run: |
+          mkdir -p /tmp/o aso_out && cp -r aso_out/. /tmp/o/
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          for i in 1 2 3 4 5 6 7 8; do
+            if git fetch -q origin aso-data; then git checkout -q -f -B aso-data FETCH_HEAD; else git checkout -q --orphan aso-data; git rm -rqf . || true; fi
+            cp -r /tmp/o/. . ; git add -A; git commit -qm "aso data shard ${{ matrix.shard }} $(date -u +%FT%T)" || true
+            git push -q origin HEAD:aso-data && break; sleep $((RANDOM % 20 + 5))
+          done

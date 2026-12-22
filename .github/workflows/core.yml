@@ -10,6 +10,14 @@ on:
         description: "Generate levels 1..N and print grades"
         required: false
         default: "120"
+      bots_to:
+        description: "Bots play levels 1..N (+ 90 dailies); 0 = skip"
+        required: false
+        default: "300"
+      players_to:
+        description: "Player-type data for levels 1..N (+ 30 dailies); 0 = skip"
+        required: false
+        default: "0"
 
 jobs:
   test:
@@ -25,3 +33,36 @@ jobs:
       - name: Level generator bench
         if: always()
         run: swift run -c release bloomgen bench 1 ${{ inputs.bench_to || '120' }}
+      - name: Golden boards (fingerprints)
+        if: always()
+        run: swift run -c release bloomgen golden
+      # On every push too (27 s): solvable, unique, hint bots finish, and the difficulty curve holds.
+      - name: Bots play every level
+        if: always() && inputs.bots_to != '0'
+        run: swift run -c release bloomgen bots 1 ${{ inputs.bots_to || '300' }} 90
+      - name: Player-type data (economy sim input)
+        if: always() && inputs.players_to != '' && inputs.players_to != '0'
+        run: swift run -c release bloomgen players 1 ${{ inputs.players_to }} 30
+
+  # Texts: every language has every key with the same placeholders, and the built file is committed.
+  l10n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build strings and check nothing changed
+        run: |
+          python3 tools/l10n/build.py
+          git diff --exit-code -- App/Resources/l10n.json
+      - name: Every key used in code exists
+        run: python3 tools/ci/check_keys.py
+      - name: Economy sim uses the game's numbers
+        run: python3 tools/sim/check_constants.py
+      - name: Lint for mistakes that came back twice
+        run: python3 tools/ci/lint.py
+      - name: No crimson rim on UI sprites (left by the magenta key)
+        run: |
+          python3 -m pip install --quiet numpy scipy pillow
+          cd App/Resources/Sprites
+          python3 ../../../tools/decrimson.py --check $(ls | sed 's/.png$//' | grep -E "^(panel_|toggle_|btn_|ic_|ui_|hud_|bar_|label_|node_|count_badge|reward_chip|b_|star_|tile_gold|dq_|tut_|t_stone|booster_disc)") | sort -k2 -n -r | head -5
+          python3 ../../../tools/decrimson.py --check $(ls | sed 's/.png$//' | grep -E "^(panel_|toggle_|btn_|ic_|ui_|hud_|bar_|label_|node_|count_badge|reward_chip|b_|star_|tile_gold|dq_|tut_|t_stone|booster_disc)") > /dev/null

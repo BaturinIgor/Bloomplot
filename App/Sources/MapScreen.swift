@@ -18,7 +18,7 @@ struct MapScreen: View {
             let w = g.size.width, h = g.size.height
             let first = page * Self.perPage + 1
             ZStack {
-                GardenBackground(zone: Zone.of(level: first), puzzle: true)
+                GardenBackground(zone: Zone.playing(level: first), puzzle: true)
                 // stepping stones between pots
                 ForEach(0..<(Self.perPage - 1), id: \.self) { i in
                     let a = Self.spots[i], b = Self.spots[i + 1]
@@ -37,7 +37,7 @@ struct MapScreen: View {
                     HStack {
                         Button { Sound.play(.click); onClose() } label: { Art.image("btn_back").resizable().frame(width: 50, height: 50) }.buttonStyle(Squish())
                         Spacer()
-                        OutlinedText(text: L10n.zoneName(Zone.of(level: first)), size: 24)
+                        OutlinedText(text: L10n.zoneName(Zone.playing(level: first)), size: 24)
                         Spacer()
                         CurrencyPill(icon: "cur_star", value: progress.totalStars, width: 92)
                     }

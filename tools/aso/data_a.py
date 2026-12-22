@@ -13,20 +13,19 @@ HOW TO PLAY
 • Plant exactly one flower in each row, each column and each bed
 • Flowers can't touch, not even diagonally
 • Tap to drop a pebble on a cell you've ruled out, tap again to plant a sprout
-• Boards grow from 5×5 to 10×10, with fresh twists along the way: stones, ice, golden sprouts, brambles and "two per row" boss beds
+• Boards grow from 5×5 to 10×10, with fresh twists along the way: stones, golden sprouts and "two per row" boss beds
 
 GROW YOUR SECRET GARDEN
-Meet the hedgehog gardener and earn stars to bring a forgotten garden back to life. Restore 12 charming pieces (path, bench, fountain, arch, birdhouse, pond, lanterns, tree, swing, greenhouse, gazebo and fence) and upgrade each one through 3 stages. Wander through 5 garden zones: cottage, Japanese, desert, tropical and moonlight.
+Meet the hedgehog gardener and earn stars to bring a forgotten garden back to life. Restore 12 charming pieces (path, bench, fountain, arch, birdhouse, pond, lanterns, tree, swing, greenhouse, gazebo and fence) and upgrade each one through 3 stages. Levels travel through 5 garden zones: cottage, Japanese, desert, tropical and moonlight.
 
 COLLECT
 • Mystery seeds drop every 4th level and bloom into flower cards
 • 54 flower cards in 6 albums, from common to rare
-• 12 animal guests who come to visit your garden
 • Keep a no-mistake streak going to multiply your rewards
 
 DAILY & RACES
 • A fresh daily puzzle every day
-• 24-hour flower races against 4 other gardeners
+• 24-hour flower races against 4 animal friends: bunny, fox, owl and more
 • Game Center leaderboard
 
 PLAY YOUR WAY
@@ -36,13 +35,13 @@ PLAY YOUR WAY
 • Available in 22 languages
 • No forced ads: watch a short ad only when you want a reward
 
-Bloomplot is free to play. It contains optional in-app purchases, including mystery seeds with random rewards, and optional rewarded ads.""")
+Bloomplot is free to play. It contains optional in-app purchases (coins, dew and a starter pack) and optional rewarded ads. Mystery seeds can't be bought: you earn them only by playing.""")
 
 L["en-GB"] = dict(
 language="English (U.K.)",
-name="Bloomplot: Queens Logic Puzzle",
-subtitle="Cosy Garden Brain Teaser",
-keywords="star,battle,brainteaser,sudoku,nonogram,flowers,hedgehog,offline,calm,mindful,iq,training,riddle",
+name="Bloomplot: Garden Logic Puzzle",
+subtitle="Cosy Queens Brain Teaser",
+keywords="star,battle,daily,sudoku,nonogram,flowers,hedgehog,offline,calm,mindful,iq,training,riddle",
 promotional_text="A cosy Queens-style puzzle with a hedgehog gardener. One flower per row, column and bed, no guesswork. Restore a secret garden and collect 54 flower cards!",
 description="""Plant one flower in every row, every column and every garden bed, and never let two flowers touch. Bloomplot is a cosy logic puzzle in the spirit of Queens and Star Battle, set in a secret garden that blooms as you solve. Every board has exactly one solution, reachable by pure logic. No guesswork, no timers, just that lovely moment when the last sprout clicks into place.
 
@@ -51,20 +50,19 @@ HOW TO PLAY
 • Plant exactly one flower in each row, each column and each bed
 • Flowers can't touch, not even diagonally
 • Tap to place a pebble on a square you've ruled out, tap again to plant a sprout
-• Boards grow from 5×5 to 10×10, with new twists along the way: stones, ice, golden sprouts, brambles and "two per row" boss beds
+• Boards grow from 5×5 to 10×10, with new twists along the way: stones, golden sprouts and "two per row" boss beds
 
 GROW YOUR SECRET GARDEN
-Meet the hedgehog gardener and earn stars to bring a forgotten garden back to life. Restore 12 charming pieces (path, bench, fountain, arch, birdhouse, pond, lanterns, tree, swing, greenhouse, gazebo and fence) and upgrade each one through 3 stages. Wander through 5 garden zones: cottage, Japanese, desert, tropical and moonlight.
+Meet the hedgehog gardener and earn stars to bring a forgotten garden back to life. Restore 12 charming pieces (path, bench, fountain, arch, birdhouse, pond, lanterns, tree, swing, greenhouse, gazebo and fence) and upgrade each one through 3 stages. Levels travel through 5 garden zones: cottage, Japanese, desert, tropical and moonlight.
 
 COLLECT
 • Mystery seeds drop every 4th level and bloom into flower cards
 • 54 flower cards in 6 albums, from common to rare
-• 12 animal guests who pop by to visit
 • Keep a no-mistake streak going to multiply your rewards
 
 DAILY & RACES
 • A fresh daily puzzle every day
-• 24-hour flower races against 4 other gardeners
+• 24-hour flower races against 4 animal friends: bunny, fox, owl and more
 • Game Center leaderboard
 
 PLAY YOUR WAY
@@ -74,7 +72,7 @@ PLAY YOUR WAY
 • Available in 22 languages
 • No forced adverts: watch a short ad only when you fancy a reward
 
-Bloomplot is free to play. It contains optional in-app purchases, including mystery seeds with random rewards, and optional rewarded ads.""")
+Bloomplot is free to play. It contains optional in-app purchases (coins, dew and a starter pack) and optional rewarded ads. Mystery seeds can't be bought: you earn them simply by playing.""")
 
 L["es-MX"] = dict(
 language="Spanish (Mexico)",
@@ -89,20 +87,19 @@ CÓMO SE JUEGA
 • Planta exactamente una flor en cada fila, cada columna y cada parcela
 • Las flores no pueden tocarse, ni siquiera en diagonal
 • Toca una casilla para poner una piedrita donde no va flor; vuelve a tocar para plantar un brote
-• Los tableros crecen de 5×5 a 10×10 y traen sorpresas: piedras, hielo, brote dorado, zarzas y parcelas jefe de «dos por fila»
+• Los tableros crecen de 5×5 a 10×10 y traen sorpresas: piedras, brote dorado y parcelas jefe de «dos por fila»
 
 HAZ CRECER TU JARDÍN SECRETO
-Conoce al erizo jardinero y gana estrellas para devolverle la vida a un jardín olvidado. Restaura 12 rincones (sendero, banca, fuente, arco, casita para pájaros, estanque, farolitos, árbol, columpio, invernadero, kiosco y cerca) y mejora cada uno en 3 etapas. Recorre 5 zonas: jardín campestre, japonés, desértico, tropical y de luz de luna.
+Conoce al erizo jardinero y gana estrellas para devolverle la vida a un jardín olvidado. Restaura 12 rincones (sendero, banca, fuente, arco, casita para pájaros, estanque, farolitos, árbol, columpio, invernadero, kiosco y cerca) y mejora cada uno en 3 etapas. Los niveles recorren 5 zonas: jardín campestre, japonés, desértico, tropical y de luz de luna.
 
 COLECCIONA
 • Cada 4 niveles cae una semilla misteriosa que florece en cartas de flores
 • 54 cartas de flores en 6 álbumes, de comunes a raras
-• 12 animalitos que vienen de visita a tu jardín
 • Juega sin errores y multiplica tus premios con la racha
 
 RETO DIARIO Y CARRERAS
 • Un rompecabezas nuevo cada día
-• Carreras de flores de 24 horas contra 4 jardineros
+• Carreras de flores de 24 horas contra 4 amigos animales: conejo, zorro, búho y más
 • Tabla de clasificación en Game Center
 
 JUEGA A TU MANERA
@@ -112,7 +109,7 @@ JUEGA A TU MANERA
 • Disponible en 22 idiomas
 • Sin anuncios forzados: ve un anuncio solo si quieres una recompensa
 
-Bloomplot es gratis. Incluye compras opcionales dentro de la app, entre ellas semillas misteriosas con recompensas aleatorias, y anuncios con recompensa opcionales.""")
+Bloomplot es gratis. Incluye compras opcionales dentro de la app (monedas, rocío y un paquete de inicio) y anuncios con recompensa opcionales. Las semillas misteriosas no se venden: solo se ganan jugando.""")
 
 L["es-ES"] = dict(
 language="Spanish (Spain)",
@@ -127,20 +124,19 @@ CÓMO SE JUEGA
 • Planta exactamente una flor en cada fila, cada columna y cada bancal
 • Las flores no pueden tocarse, ni siquiera en diagonal
 • Toca para poner un guijarro en una casilla descartada; vuelve a tocar para plantar un brote
-• Los tableros crecen de 5×5 a 10×10 con nuevas sorpresas: piedras, hielo, brote dorado, zarzas y bancales jefe de «dos por fila»
+• Los tableros crecen de 5×5 a 10×10 con nuevas sorpresas: piedras, brote dorado y bancales jefe de «dos por fila»
 
 HAZ CRECER TU JARDÍN SECRETO
-Conoce al erizo jardinero y consigue estrellas para devolver la vida a un jardín olvidado. Restaura 12 elementos (camino, banco, fuente, arco, casita para pájaros, estanque, farolillos, árbol, columpio, invernadero, cenador y valla) y mejora cada uno en 3 fases. Descubre 5 zonas: jardín rústico, japonés, desértico, tropical y a la luz de la luna.
+Conoce al erizo jardinero y consigue estrellas para devolver la vida a un jardín olvidado. Restaura 12 elementos (camino, banco, fuente, arco, casita para pájaros, estanque, farolillos, árbol, columpio, invernadero, cenador y valla) y mejora cada uno en 3 fases. Los niveles recorren 5 zonas: jardín rústico, japonés, desértico, tropical y a la luz de la luna.
 
 COLECCIONA
 • Cada 4 niveles cae una semilla misteriosa que se abre en cartas de flores
 • 54 cartas de flores en 6 álbumes, de comunes a raras
-• 12 animales que vienen de visita
 • Encadena niveles sin errores y multiplica tus recompensas
 
 RETO DIARIO Y CARRERAS
 • Un puzle nuevo cada día
-• Carreras de flores de 24 horas contra 4 jardineros
+• Carreras de flores de 24 horas contra 4 amigos animales: conejo, zorro, búho y más
 • Clasificación en Game Center
 
 JUEGA A TU AIRE
@@ -150,7 +146,7 @@ JUEGA A TU AIRE
 • Disponible en 22 idiomas
 • Sin anuncios obligatorios: mira un anuncio solo si quieres una recompensa
 
-Bloomplot es gratuito. Contiene compras opcionales dentro de la app, incluidas semillas misteriosas con recompensas aleatorias, y anuncios con recompensa opcionales.""")
+Bloomplot es gratuito. Contiene compras opcionales dentro de la app (monedas, rocío y un pack de inicio) y anuncios con recompensa opcionales. Las semillas misteriosas no se venden: solo se consiguen jugando.""")
 
 L["pt-BR"] = dict(
 language="Portuguese (Brazil)",
@@ -165,20 +161,19 @@ COMO JOGAR
 • Plante exatamente uma flor em cada linha, cada coluna e cada canteiro
 • As flores não podem se tocar, nem na diagonal
 • Toque para colocar uma pedrinha numa casa descartada; toque de novo para plantar um broto
-• Os tabuleiros crescem de 5×5 até 10×10, com novidades pelo caminho: pedras, gelo, broto dourado, espinheiros e canteiros chefe de "dois por linha"
+• Os tabuleiros crescem de 5×5 até 10×10, com novidades pelo caminho: pedras, broto dourado e canteiros chefe de "dois por linha"
 
 CULTIVE SEU JARDIM SECRETO
-Conheça o ouriço jardineiro e ganhe estrelas para trazer um jardim esquecido de volta à vida. Restaure 12 cantinhos (caminho, banco, chafariz, arco, casinha de passarinho, lago, lanternas, árvore, balanço, estufa, gazebo e cerca) e melhore cada um em 3 etapas. Passeie por 5 zonas: jardim campestre, japonês, do deserto, tropical e ao luar.
+Conheça o ouriço jardineiro e ganhe estrelas para trazer um jardim esquecido de volta à vida. Restaure 12 cantinhos (caminho, banco, chafariz, arco, casinha de passarinho, lago, lanternas, árvore, balanço, estufa, gazebo e cerca) e melhore cada um em 3 etapas. As fases percorrem 5 zonas: jardim campestre, japonês, do deserto, tropical e ao luar.
 
 COLECIONE
 • A cada 4 fases cai uma semente mistério que vira cartas de flores
 • 54 cartas de flores em 6 álbuns, das comuns às raras
-• 12 bichinhos que vêm visitar o seu jardim
 • Mantenha a sequência sem erros e multiplique suas recompensas
 
 DESAFIO DIÁRIO E CORRIDAS
 • Um quebra-cabeça novo todo dia
-• Corridas de flores de 24 horas contra 4 jardineiros
+• Corridas de flores de 24 horas contra 4 amigos bichinhos: coelho, raposa, coruja e outros
 • Ranking no Game Center
 
 JOGUE DO SEU JEITO
@@ -188,7 +183,7 @@ JOGUE DO SEU JEITO
 • Disponível em 22 idiomas
 • Sem anúncios forçados: assista a um anúncio só quando quiser uma recompensa
 
-Bloomplot é gratuito. Contém compras opcionais no app, incluindo sementes mistério com recompensas aleatórias, e anúncios com recompensa opcionais.""")
+Bloomplot é gratuito. Contém compras opcionais no app (moedas, orvalho e um pacote inicial) e anúncios com recompensa opcionais. As sementes mistério não são vendidas: você só as ganha jogando.""")
 
 L["fr-FR"] = dict(
 language="French (France)",
@@ -203,20 +198,19 @@ COMMENT JOUER
 • Plantez exactement une fleur par ligne, par colonne et par parterre
 • Les fleurs ne doivent pas se toucher, même en diagonale
 • Touchez une case pour y poser un caillou quand elle est exclue, touchez encore pour planter une pousse
-• Les grilles passent de 5×5 à 10×10, avec des surprises en chemin : pierres, glace, pousse dorée, ronces et parterres boss « deux par ligne »
+• Les grilles passent de 5×5 à 10×10, avec des surprises en chemin : pierres, pousse dorée et parterres boss « deux par ligne »
 
 FAITES REVIVRE VOTRE JARDIN SECRET
-Rencontrez le hérisson jardinier et gagnez des étoiles pour redonner vie à un jardin oublié. Restaurez 12 éléments (allée, banc, fontaine, arche, nichoir, bassin, lanternes, arbre, balançoire, serre, kiosque et clôture) et améliorez chacun en 3 étapes. Explorez 5 zones : jardin de campagne, japonais, désertique, tropical et au clair de lune.
+Rencontrez le hérisson jardinier et gagnez des étoiles pour redonner vie à un jardin oublié. Restaurez 12 éléments (allée, banc, fontaine, arche, nichoir, bassin, lanternes, arbre, balançoire, serre, kiosque et clôture) et améliorez chacun en 3 étapes. Les niveaux traversent 5 zones : jardin de campagne, japonais, désertique, tropical et au clair de lune.
 
 COLLECTIONNEZ
 • Une graine mystère tombe tous les 4 niveaux et donne des cartes fleurs
 • 54 cartes fleurs réparties dans 6 albums, des communes aux rares
-• 12 petits animaux qui viennent vous rendre visite
 • Enchaînez les niveaux sans erreur pour multiplier vos récompenses
 
 DÉFI DU JOUR ET COURSES
 • Une nouvelle grille chaque jour
-• Courses de fleurs de 24 heures contre 4 jardiniers
+• Courses de fleurs de 24 heures contre 4 amis animaux : lapin, renard, hibou et compagnie
 • Classement Game Center
 
 JOUEZ À VOTRE RYTHME
@@ -226,7 +220,7 @@ JOUEZ À VOTRE RYTHME
 • Disponible en 22 langues
 • Aucune pub imposée : regardez une vidéo seulement si vous voulez une récompense
 
-Bloomplot est gratuit. Il contient des achats intégrés facultatifs, dont des graines mystère aux récompenses aléatoires, ainsi que des publicités récompensées facultatives.""")
+Bloomplot est gratuit. Il contient des achats intégrés facultatifs (pièces, rosée et pack de démarrage) ainsi que des publicités récompensées facultatives. Les graines mystère ne s'achètent pas : on les gagne uniquement en jouant.""")
 
 L["it"] = dict(
 language="Italian",
@@ -241,20 +235,19 @@ COME SI GIOCA
 • Pianta esattamente un fiore in ogni riga, colonna e aiuola
 • I fiori non possono toccarsi, nemmeno in diagonale
 • Tocca per mettere un sassolino sulle caselle escluse, tocca di nuovo per piantare un germoglio
-• Gli schemi crescono da 5×5 a 10×10, con nuove sorprese: pietre, ghiaccio, germoglio d'oro, rovi e aiuole boss "due per riga"
+• Gli schemi crescono da 5×5 a 10×10, con nuove sorprese: pietre, germoglio d'oro e aiuole boss "due per riga"
 
 FAI RINASCERE IL TUO GIARDINO SEGRETO
-Conosci il riccio giardiniere e guadagna stelle per riportare in vita un giardino dimenticato. Restaura 12 elementi (sentiero, panchina, fontana, arco, casetta per uccelli, laghetto, lanterne, albero, altalena, serra, gazebo e staccionata) e migliora ciascuno in 3 fasi. Esplora 5 zone: giardino all'inglese, giapponese, del deserto, tropicale e al chiaro di luna.
+Conosci il riccio giardiniere e guadagna stelle per riportare in vita un giardino dimenticato. Restaura 12 elementi (sentiero, panchina, fontana, arco, casetta per uccelli, laghetto, lanterne, albero, altalena, serra, gazebo e staccionata) e migliora ciascuno in 3 fasi. I livelli attraversano 5 zone: giardino all'inglese, giapponese, del deserto, tropicale e al chiaro di luna.
 
 COLLEZIONA
 • Ogni 4 livelli cade un seme misterioso che sboccia in carte fiore
 • 54 carte fiore in 6 album, dalle comuni alle rare
-• 12 animaletti che vengono a farti visita
 • Mantieni la serie senza errori e moltiplica le ricompense
 
 SFIDA DEL GIORNO E GARE
 • Un nuovo rompicapo ogni giorno
-• Gare di fiori di 24 ore contro altri 4 giardinieri
+• Gare di fiori di 24 ore contro 4 amici animali: coniglietto, volpe, gufo e altri
 • Classifica Game Center
 
 GIOCA COME VUOI
@@ -264,7 +257,7 @@ GIOCA COME VUOI
 • Disponibile in 22 lingue
 • Nessuna pubblicità forzata: guarda un video solo se vuoi una ricompensa
 
-Bloomplot è gratuito. Contiene acquisti in-app facoltativi, inclusi semi misteriosi con ricompense casuali, e pubblicità con ricompensa facoltative.""")
+Bloomplot è gratuito. Contiene acquisti in-app facoltativi (monete, rugiada e un pacchetto iniziale) e pubblicità con ricompensa facoltative. I semi misteriosi non si comprano: si guadagnano solo giocando.""")
 
 L["de-DE"] = dict(
 language="German",
@@ -279,20 +272,19 @@ SO WIRD GESPIELT
 • Setze genau eine Blume in jede Reihe, jede Spalte und jedes Beet
 • Blumen dürfen sich nicht berühren, auch nicht diagonal
 • Tippe, um ein ausgeschlossenes Feld mit einem Kieselstein zu markieren, tippe erneut, um einen Spross zu pflanzen
-• Die Felder wachsen von 5×5 bis 10×10, mit neuen Kniffen: Steine, Eis, goldener Spross, Dornenranken und Boss-Beete mit „zwei pro Reihe“
+• Die Felder wachsen von 5×5 bis 10×10, mit neuen Kniffen: Steine, goldener Spross und Boss-Beete mit „zwei pro Reihe“
 
 LASS DEINEN GEHEIMEN GARTEN WACHSEN
-Lerne den Igel-Gärtner kennen und sammle Sterne, um einen vergessenen Garten wiederzubeleben. Stelle 12 Schmuckstücke wieder her (Weg, Bank, Brunnen, Bogen, Vogelhaus, Teich, Laternen, Baum, Schaukel, Gewächshaus, Pavillon und Zaun) und verschönere jedes in 3 Stufen. Entdecke 5 Gartenwelten: Bauerngarten, Japanischer Garten, Wüste, Tropen und Mondschein.
+Lerne den Igel-Gärtner kennen und sammle Sterne, um einen vergessenen Garten wiederzubeleben. Stelle 12 Schmuckstücke wieder her (Weg, Bank, Brunnen, Bogen, Vogelhaus, Teich, Laternen, Baum, Schaukel, Gewächshaus, Pavillon und Zaun) und verschönere jedes in 3 Stufen. Die Level führen durch 5 Gartenwelten: Bauerngarten, Japanischer Garten, Wüste, Tropen und Mondschein.
 
 SAMMELN
 • Alle 4 Level gibt es einen Wundersamen, aus dem Blumenkarten sprießen
 • 54 Blumenkarten in 6 Alben, von häufig bis selten
-• 12 tierische Gäste, die deinen Garten besuchen
 • Halte deine fehlerfreie Serie und vervielfache deine Belohnungen
 
 TÄGLICHES RÄTSEL & WETTRENNEN
 • Jeden Tag ein neues Tagesrätsel
-• 24-Stunden-Blumenrennen gegen 4 andere Gärtner
+• 24-Stunden-Blumenrennen gegen 4 tierische Freunde: Hase, Fuchs, Eule und Co.
 • Game Center-Bestenliste
 
 SPIEL, WIE DU MAGST
@@ -302,4 +294,4 @@ SPIEL, WIE DU MAGST
 • In 22 Sprachen verfügbar
 • Keine Zwangswerbung: Sieh dir nur dann ein Video an, wenn du eine Belohnung möchtest
 
-Bloomplot ist kostenlos. Es enthält optionale In-App-Käufe, darunter Wundersamen mit zufälligen Belohnungen, sowie optionale Belohnungswerbung.""")
+Bloomplot ist kostenlos. Es enthält optionale In-App-Käufe (Münzen, Tau und ein Starterpaket) sowie optionale Belohnungswerbung. Wundersamen kann man nicht kaufen: Du verdienst sie nur durchs Spielen.""")

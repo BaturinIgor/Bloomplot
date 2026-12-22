@@ -36,16 +36,31 @@ public enum Progression {
         case ...350:  size = 9; lo = .groupConfinement; hi = .contradiction
         default:      size = level % 3 == 0 ? 10 : 9; lo = .groupConfinement; hi = .contradiction; minScore = 30
         }
+        // Ceiling of a normal level here; tricky beds and bosses are measured against it.
+        let normalCeil = max(minScore + 10, 8 + level / 6)
+        let trickyCeil = normalCeil + 4 + max(4, normalCeil / 5)
         switch kind {
-        case .normal: if level > 10 { maxScore = max(minScore + 10, 8 + level / 6) }
-        case .hard: lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
+        case .normal: if level > 10 { maxScore = normalCeil }
+        case .hard:
+            lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = max(hi, lo)
+            if level > 120 { hi = .contradiction }   // 8×8 group-only boards can't reach the tricky band
+            // «Tricky bed» must be noticeably harder than its neighbours, not just a different technique label.
+            // Band = normal ceiling + 4 … + a third more (round 5: tricky beds fell into the normal band,
+            // or spiked 3× above it). Bosses start right above this band.
+            if level > 10 { minScore = max(minScore, normalCeil + 4); maxScore = trickyCeil }
         case .boss:
             size = min(10, size + 1)
-            lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!); hi = .contradiction
-            givens = givens || level < 60
+            lo = min(.contradiction, Technique(rawValue: lo.rawValue + 1)!)
+            // Early bosses: a step up, not a wall. No what-if chains before level 100, and a score cap
+            // that the golden-sprout pass enforces.
+            hi = level < 100 ? max(lo, .groupConfinement) : .contradiction
+            maxScore = min(level < 60 ? 45 : level < 200 ? 80 : 120, trickyCeil + 24)   // a step, not a 3× wall
+            // Always above the tricky beds around it (round 5: boss 100 scored below tricky 90).
+            minScore = max(minScore, trickyCeil + 1)
+            givens = true
         }
         var perUnit = 1
-        if kind == .boss && level >= 200 && level % 40 == 0 { perUnit = 2; size = 10; lo = .lastSpot; hi = .contradiction; minScore = 0; maxScore = .max; givens = true }
+        if kind == .boss && level >= 200 && level % 40 == 0 { perUnit = 2; size = 10; lo = .lastSpot; hi = .contradiction; minScore = trickyCeil + 1; maxScore = trickyCeil + 40; givens = true }
         let stones = level > 40 && level % 3 == 1 ? min(3, 1 + level / 150) : 0
         let cfg = GeneratorConfig(size: size, perUnit: perUnit, stones: stones, minTechnique: lo, maxTechnique: hi,
                                   allowGivens: givens, minScore: minScore, maxScore: maxScore)
@@ -80,15 +95,16 @@ public enum Scoring {
 public enum Daily {
     public static let salt: UInt64 = 0xDA11_7000_0001
     /// Day 1 of the daily numbering (for «Bloomplot #123»).
-    public static let epoch = (year: 2027, month: 1, day: 1)
+    public static let epoch = (year: 2026, month: 12, day: 1)
 
-    /// weekday: 1 = Monday … 7 = Sunday. Monday is gentle, weekend is big.
+    /// weekday: 1 = Monday … 7 = Sunday. The daily opens early (level 12), so it stays friendly:
+    /// weekdays at most a short chain of group reasoning (score ≤ 30), the weekend a bit longer (≤ 40),
+    /// never "what if" contradictions. Golden sprouts may be added to keep it inside the window.
     public static func config(weekday: Int) -> GeneratorConfig {
         switch weekday {
-        case 1: return GeneratorConfig(size: 7, minTechnique: .confinement, maxTechnique: .confinement)
-        case 2, 3: return GeneratorConfig(size: 8, minTechnique: .confinement, maxTechnique: .groupConfinement)
-        case 4, 5: return GeneratorConfig(size: 8, minTechnique: .groupConfinement, maxTechnique: .groupConfinement)
-        default: return GeneratorConfig(size: 9, minTechnique: .groupConfinement, maxTechnique: .contradiction)
+        case 1: return GeneratorConfig(size: 7, minTechnique: .confinement, maxTechnique: .confinement, allowGivens: true, maxScore: 24)
+        case 2, 3, 4, 5: return GeneratorConfig(size: 8, minTechnique: .confinement, maxTechnique: .groupConfinement, allowGivens: true, maxScore: 30)
+        default: return GeneratorConfig(size: 8, minTechnique: .groupConfinement, maxTechnique: .groupConfinement, allowGivens: true, maxScore: 40)
         }
     }
 
@@ -127,4 +143,10 @@ public enum Daily {
         garden += String(repeating: "🌱", count: min(5, mistakes + hintsUsed))
         return "\(title) #\(number) 🌼 \(time) \(starLine)\n\(garden)"
     }
+}
+
+/// The boards the golden test pins: one of every kind and size band, and three dailies.
+public enum Golden {
+    public static let levels = [1, 7, 20, 43, 100, 120, 200, 241, 280, 300, 320]
+    public static let days = [(2026, 12, 25), (2027, 1, 3), (2027, 3, 14)]
 }

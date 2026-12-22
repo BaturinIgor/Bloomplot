@@ -7,15 +7,23 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "compile | screens | testflight"
+        description: "compile | screens | store | testflight | perf"
         required: true
         default: screens
         type: choice
-        options: [compile, screens, testflight]
+        options: [compile, screens, store, testflight, perf]
       marketing_version:
         description: "Version shown in the store"
         required: false
         default: "1.0.0"
+      quick:
+        description: "perf mode: 'real' runs only the player's-path runs"
+        required: false
+        default: ""
+      runner:
+        description: "macos-15 (arm64) or macos-15-intel when GitHub has no arm64 machines"
+        required: false
+        default: "macos-15"
   push:
     paths: ["App/**", "Sources/**", "Package.swift", ".github/workflows/ios.yml"]
 
@@ -28,8 +36,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 90
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 150
     env:
       BUNDLE_ID: ${{ vars.BUNDLE_ID || 'com.dawnwell.bloomplot' }}
       MARKETING_VERSION: ${{ inputs.marketing_version || '1.0.0' }}
@@ -56,6 +64,10 @@ jobs:
             mkdir -p "$RUNNER_TEMP/asc"; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
             echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
           fi
+      - name: Precompute boards
+        run: |
+          swift run -c release bloomgen export 1 400 App/Resources/Boards/levels.json
+          ls -la App/Resources/Boards/
       - name: Generate project
         working-directory: App
         run: xcodegen generate
@@ -70,12 +82,12 @@ jobs:
         working-directory: App
         run: |
           set -o pipefail
-          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration Debug \
+          xcodebuild -project Bloomplot.xcodeproj -scheme Bloomplot -configuration ${{ inputs.mode == 'perf' && 'Release' || 'Debug' }} \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             -clonedSourcePackagesDirPath ~/spm \
             CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions | tail -80
       - name: Screenshots
-        if: inputs.mode == 'screens' || github.event_name == 'push'
+        if: inputs.mode == 'screens'
         working-directory: App
         run: |
           APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
@@ -87,16 +99,37 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             TAG=$(echo "$DEV" | tr -cd 'A-Za-z0-9')
             shot() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-                     xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 6
+                     xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 8
+                     xcrun simctl io "$UDID" screenshot "../screens/${TAG}_$NAME.png"; }
+            # Big boards build for a while in a Debug simulator: wait for the board, not the loader.
+            shotw() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                     xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 30
                      xcrun simctl io "$UDID" screenshot "../screens/${TAG}_$NAME.png"; }
             NAME=home;    shot -screen home -level 1
             NAME=l1;      shot -screen game -level 1 -fill 0.4
             NAME=l25;     shot -screen game -level 25 -fill 0.5
-            NAME=l120;    shot -screen game -level 120 -fill 0.3
+            NAME=l120;    shotw -screen game -level 120 -fill 0.3
             NAME=win;     shot -screen win -level 7 -fill 1 -streak 4
             NAME=garden0; shot -screen home -level 1 -gstars 3
             NAME=garden6; shot -screen home -level 60 -decor 6 -gstars 40
             NAME=garden12; shot -screen home -level 200 -decor 12
+            NAME=japan3; shot -screen home -level 200 -decor 15 -gstars 30
+            NAME=desert2; shot -screen home -level 220 -decor 20 -gstars 30
+            NAME=tropic2; shot -screen home -level 240 -decor 26 -gstars 30
+            NAME=moon2; shot -screen home -level 260 -decor 38 -gstars 30
+            NAME=all_done; shot -screen home -level 300 -decor 42
+            NAME=tut;     shot -screen tutorial -level 1
+            NAME=rules;   shot -screen game -level 25 -sheet rules
+            NAME=album_se; shot -screen home -level 30 -sheet album -cards 40
+            NAME=newrule_boss;   shot -screen game -level 20 -sheet newrule
+            NAME=newrule_stones; shot -screen game -level 43 -sheet newrule
+            NAME=l200;    shotw -screen game -level 200 -fill 0.3
+            NAME=intro;   shot -screen home -level 1 -sheet intro
+            NAME=intro_japan; shot -screen home -level 80 -decor 12 -sheet intro
+            NAME=hint;    shot -screen game -level 25 -fill 0.3 -sheet hint
+            NAME=whatif;  shot -screen game -level 25 -sheet newrule -rule whatif
+            NAME=outof;   shot -screen game -level 25 -fill 0.3 -sheet outof -coins 100
+            NAME=restore_gold; shot -screen home -level 60 -golden 1 -gstars 40 -coins 100 -sheet restore
             for SH in shop album race seeds daily settings map; do NAME=sheet_$SH; shot -screen home -level 30 -sheet $SH -cards 12 -seeds 2 -race 1 -decor 3; done
             if [ "$TAG" = "iPhoneSE3rdgeneration" ]; then
               # Every language on the smallest phone: text must fit everywhere.
@@ -104,12 +137,103 @@ jobs:
                 NAME=lang_${LG}_home; shot -screen home -level 1 -lang $LG
                 NAME=lang_${LG}_game; shot -screen game -level 25 -fill 0.5 -lang $LG
                 NAME=lang_${LG}_win;  shot -screen win -level 7 -fill 1 -streak 4 -lang $LG
-                for SH in shop race seeds daily settings; do NAME=lang_${LG}_$SH; shot -screen home -level 30 -sheet $SH -seeds 2 -race 1 -decor 3 -lang $LG; done
+                NAME=lang_${LG}_tut;  shot -screen tutorial -level 1 -lang $LG
+                NAME=lang_${LG}_rules; shot -screen game -level 25 -sheet rules -lang $LG
+                NAME=lang_${LG}_newrule; shot -screen game -level 43 -sheet newrule -lang $LG
+                NAME=lang_${LG}_garden; shot -screen home -level 60 -decor 6 -gstars 40 -lang $LG
+                NAME=lang_${LG}_intro; shot -screen home -level 80 -decor 12 -sheet intro -lang $LG
+                NAME=lang_${LG}_hint; shot -screen game -level 25 -fill 0.3 -sheet hint -lang $LG
+                NAME=lang_${LG}_whatif; shot -screen game -level 25 -sheet newrule -rule whatif -lang $LG
+                NAME=lang_${LG}_outof; shot -screen game -level 25 -fill 0.3 -sheet outof -coins 100 -lang $LG
+                NAME=lang_${LG}_restore; shot -screen home -level 60 -golden 1 -gstars 40 -coins 100 -sheet restore -lang $LG
+                for SH in shop race seeds daily settings album map; do NAME=lang_${LG}_$SH; shot -screen home -level 30 -sheet $SH -cards 12 -seeds 2 -race 1 -decor 3 -lang $LG; done
               done
             fi
             xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
           done
           ls -la ../screens
+      - name: Performance probe (Release build, app plays itself)
+        if: inputs.mode == 'perf'
+        working-directory: App
+        run: |
+          APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
+          mkdir -p ../screens; : > ../screens/perf.txt
+          for DEV in "iPhone SE (3rd generation)" "iPhone 17 Pro Max"; do
+            UDID=$(xcrun simctl create "perf" "$DEV" 2>/dev/null) || { echo "no $DEV"; continue; }
+            xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            run() { NAME=$1; SECS=$2; shift 2
+                    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                    DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data); rm -f "$DATA/Documents/perf.txt" "$DATA/Documents/level_open.txt"
+                    xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" -perf "$SECS" >/dev/null
+                    sleep $((SECS + 5))
+                    # A big level can open late: give the report up to 20 s more before calling it missing.
+                    for w in 1 2 3 4 5 6 7 8 9 10; do [ -f "$DATA/Documents/perf.txt" ] && break; sleep 2; done
+                    echo "$DEV $NAME $(cat "$DATA/Documents/perf.txt" 2>/dev/null || echo 'no result') level_open_ms=$(cat "$DATA/Documents/level_open.txt" 2>/dev/null || echo -)" | tr -d '\n' | tee -a ../screens/perf.txt; echo >> ../screens/perf.txt
+                    xcrun simctl io "$UDID" screenshot "../screens/perf_$(echo "$DEV" | tr -cd 'A-Za-z0-9')_$NAME.png"; }
+            run warmup 6 -screen home -level 1
+            # The player's own path (Dec 22: a hang on the last flower on a phone that no screenshot-mode run showed):
+            # a first win, the next level, a replay of a won level and the daily, with nothing switched off.
+            run real_l25 22 -screen game -level 25 -real 1
+            run real_l26 22 -screen game -level 26 -real 1
+            run real_replay_l7 20 -screen game -level 7 -real 1
+            run real_daily 30 -screen game -level 0 -real 1
+            if [ "${{ inputs.quick }}" = "real" ]; then xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"; continue; fi
+            run idle_garden 12 -screen home -level 60 -decor 6 -gstars 40
+            run moon_garden 12 -screen home -level 260 -decor 38 -gstars 30
+            run play_l25 20 -screen game -level 25
+            run play_l120 30 -screen game -level 120
+            run play_l200 34 -screen game -level 200
+            # Same runs without the new effects: what the juice itself costs.
+            run play_l120_nojuice 30 -screen game -level 120 -nojuice 1
+            run play_l120_nosound 30 -screen game -level 120 -nosound 1
+            run play_l200_nojuice 34 -screen game -level 200 -nojuice 1
+            # The simulator has no Taptic Engine: if these two are clean, the stalls are its haptic calls.
+            run play_l120_nohaptics 30 -screen game -level 120 -nohaptics 1
+            run play_l200_nohaptics 34 -screen game -level 200 -nohaptics 1
+            # Heat is what a phone does while nobody touches it: a level left open, and the win screen left open.
+            run idle_level 40 -screen game -level 120 -idle 1
+            run idle_win 45 -screen game -level 25
+            xcrun simctl shutdown "$UDID"; xcrun simctl delete "$UDID"
+          done
+          cat ../screens/perf.txt
+      - name: Store screenshots (6.9", every language)
+        if: inputs.mode == 'store'
+        working-directory: App
+        run: |
+          APP=$(find build/Build/Products -name 'Bloomplot.app' -path '*simulator*' | head -1)
+          mkdir -p ../screens
+          UDID=$(xcrun simctl create "store" "iPhone 17 Pro Max")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$APP"
+          DATA=""
+          shot() { xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+                   [ -n "$DATA" ] && rm -f "$DATA/Documents/level_open.txt"
+                   xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null; sleep 7
+                   DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)
+                   # A level frame is taken only once its board is open (a busy runner can take longer than 7 s).
+                   case "$*" in *"-screen game"*)
+                     for w in $(seq 20); do [ -f "$DATA/Documents/level_open.txt" ] && break; sleep 2; done
+                     echo "$LG $NAME level_open_ms=$(cat "$DATA/Documents/level_open.txt" 2>/dev/null || echo none)" >> ../screens/level_open.txt
+                     sleep 4;; esac
+                   xcrun simctl io "$UDID" screenshot "../screens/$LG/$NAME.png"; }
+          for LG in en ru de fr es it pt nl pl tr uk sv ja ko zh-Hans zh-Hant ar th vi id hi ms; do
+            mkdir -p ../screens/$LG
+            # 1: flowers, not pebbles. 2: the same garden bare and golden (compose.py joins the two halves).
+            # 3: step one of the hint. Win: today's "double for an ad" views are spent, so the frame shows no ad button
+            #    (a launch argument is a UserDefaults value; the key is Ads.dayKey).
+            NAME=1_game;         shot -screen game -level 25 -fill 0.85 -clean 1 -lang $LG
+            NAME=2_japan_before; shot -screen home -level 200 -decor 12 -bare 1 -gstars 30 -lang $LG
+            NAME=2_japan;        shot -screen home -level 200 -decor 17 -gstars 30 -lang $LG
+            NAME=3_hint;         shot -screen game -level 25 -fill 0.5 -sheet hint -lang $LG
+            NAME=3_win;          shot -screen win -level 7 -fill 1 -streak 4 "-ads_win_double_$(date +%Y_%-m_%-d)" 9 -lang $LG
+            NAME=4_tropic; shot -screen home -level 240 -decor 26 -gstars 30 -lang $LG
+            NAME=5_album;  shot -screen home -level 30 -sheet album -cards 40 -lang $LG
+            NAME=6_moon;   shot -screen home -level 260 -decor 33 -gstars 30 -lang $LG
+            NAME=7_daily;  shot -screen home -level 30 -sheet daily -decor 3 -lang $LG
+          done
+          ls ../screens | head
       - name: Snapshot throw-away signing certs
         if: inputs.mode == 'testflight'
         continue-on-error: true
@@ -170,6 +294,15 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee "$RUNNER_TEMP/upload.log" | xcbeautify --renderer github-actions
           echo "### Uploaded build $MARKETING_VERSION ($BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload dSYMs to Crashlytics
+        if: inputs.mode == 'testflight'
+        continue-on-error: true
+        run: |
+          # Round 5: crashes would have arrived without symbols.
+          US=$(find ~/Library/Developer/Xcode/DerivedData -path '*firebase-ios-sdk/Crashlytics/upload-symbols' -type f 2>/dev/null | head -1)
+          GSP=$(find "$RUNNER_TEMP/Bloomplot.xcarchive/Products/Applications" -name GoogleService-Info.plist | head -1)
+          echo "upload-symbols: $US  plist: $GSP"
+          [ -n "$US" ] && [ -n "$GSP" ] && "$US" -gsp "$GSP" -p ios "$RUNNER_TEMP/Bloomplot.xcarchive/dSYMs" && echo "dSYMs uploaded" >> "$GITHUB_STEP_SUMMARY"
       - name: Revoke this run's throw-away signing cert
         if: always() && inputs.mode == 'testflight'
         continue-on-error: true
@@ -191,4 +324,9 @@ jobs:
           cd screens || exit 0
           git init -q -b screens && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens run ${{ github.run_number }} (${{ github.sha }})"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:screens
+          BR=screens; [ "${{ inputs.mode }}" = "store" ] && BR=store-raw; [ "${{ inputs.mode }}" = "perf" ] && BR=perf
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens:$BR
+      # After the results are pushed, so a red gate never hides the numbers.
+      - name: Performance gate (solved, win screen shown; smoothness as warnings)
+        if: inputs.mode == 'perf'
+        run: python3 tools/ci/check_perf.py screens/perf.txt

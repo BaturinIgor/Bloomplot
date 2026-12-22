@@ -40,9 +40,11 @@ public struct PlayState: Codable, Hashable, Sendable {
     }
 
     /// Drag with pebbles: marks many cells in one undo step. Only empty cells change.
-    public mutating func dragPebbles(_ cells: [Int]) {
-        let targets = cells.filter { marks[$0] == .empty }
+    @discardableResult
+    public mutating func dragPebbles(_ cells: [Int]) -> Int {
+        let targets = cells.filter { marks[$0] == .empty && !isLocked($0) }
         set(targets, to: .pebble)
+        return targets.count
     }
 
     public mutating func set(_ cells: [Int], to mark: Mark) {
@@ -57,6 +59,17 @@ public struct PlayState: Codable, Hashable, Sendable {
             if cells.contains(where: { now.contains($0) }) && now.count > conflictsBefore.count { mistakes += 1 }
         }
         solved = Rules.isSolution(puzzle, sprouts: sprouts)
+    }
+
+    public var historyCount: Int { history.count }
+
+    /// One drag stroke = one undo step: fold every move since `i` into a single move.
+    public mutating func squashHistory(from i: Int) {
+        guard i >= 0, history.count - i > 1 else { return }
+        var cells: [Int] = [], before: [Mark] = []
+        for m in history[i...] { for (c, b) in zip(m.cells, m.before) where !cells.contains(c) { cells.append(c); before.append(b) } }
+        history.removeSubrange(i...)
+        history.append(Move(cells: cells, before: before))
     }
 
     public mutating func undo() {
@@ -77,7 +90,9 @@ public struct PlayState: Codable, Hashable, Sendable {
     @discardableResult
     public mutating func autoMark() -> [Int] {
         let g = Geometry(puzzle)
-        let s = sprouts
+        // By the rules only, from every flower that breaks none: reading the solution here made the booster
+        // a free guess checker (round 6: plant a guess, press Pebbles, see whether anything gets marked).
+        let s = sprouts.subtracting(conflicts)
         var out = Set<Int>()
         for c in s { for nb in g.neighbors[c] where marks[nb] == .empty { out.insert(nb) } }
         for u in g.units where u.filter({ s.contains($0) }).count >= puzzle.perUnit {
@@ -88,7 +103,16 @@ public struct PlayState: Codable, Hashable, Sendable {
         return cells
     }
 
-    mutating func countHint() { hintsUsed += 1 }
+    /// Put back a board the player left unfinished (saved on every move). Locked cells keep their mark.
+    public mutating func restore(marks m: [Mark], mistakes mi: Int, hints h: Int) {
+        guard m.count == marks.count else { return }
+        for i in m.indices where !isLocked(i) { marks[i] = m[i] }
+        mistakes = mi; hintsUsed = h
+        solved = Rules.isSolution(puzzle, sprouts: sprouts)
+    }
+
+    /// Public so the magic watering can counts as a hint (stars, daily share) like the hint booster.
+    public mutating func countHint() { hintsUsed += 1 }
 
     public var progress: Double {
         Double(sprouts.intersection(puzzle.solution).count) / Double(puzzle.sproutCount)

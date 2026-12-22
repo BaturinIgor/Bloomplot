@@ -45,18 +45,31 @@ public enum HintEngine {
     public static func useHint(on s: inout PlayState) -> Hint {
         let h = hint(for: s)
         s.countHint()
+        perform(h, on: &s)
+        return h
+    }
+
+    /// Plays a hint out on the board without counting it again (the second step of a two-step hint).
+    public static func perform(_ h: Hint, on s: inout PlayState) {
         switch h {
         case .conflict(let cells):
             // Remove the newest wrong sprout among the conflicts.
             let sol = Set(s.puzzle.solution)
             if let c = cells.first(where: { !sol.contains($0) && s.marks[$0] == .sprout }) { s.set([c], to: .empty) }
-        case .wrongSprout(let c): s.set([c], to: .empty)
+        case .wrongSprout(let c):
+            // One step mends the guess: the wrong flower goes, and with it the pebbles that it alone explains,
+            // the ones on flower cells in its row, column, bed and next to it (Pebbles put them there). Never
+            // every pebble on the board: a board painted with pebbles would show the whole answer for one hint.
+            let g = Geometry(s.puzzle)
+            var near = Set(g.neighbors[c])
+            for u in g.unitsOfCell[c] { near.formUnion(g.units[u]) }
+            let covered = s.puzzle.solution.filter { near.contains($0) && $0 != c && s.marks[$0] == .pebble && !s.isLocked($0) }
+            s.set([c] + covered, to: .empty)
         case .wrongPebble(let c): s.set([c], to: .empty)
         case .step(let st):
             if !st.clear.isEmpty { s.set(st.clear, to: .pebble) }
             if !st.plant.isEmpty { s.set(st.plant, to: .sprout) }
         case .none: break
         }
-        return h
     }
 }

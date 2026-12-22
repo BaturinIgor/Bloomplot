@@ -24,6 +24,16 @@ public struct Puzzle: Codable, Hashable, Sendable {
     }
 
     public var cellCount: Int { size * size }
+
+    /// A stable number for this exact board (FNV-1a over every field). The golden tests compare it,
+    /// so a change in the generator that would give players a different level N is caught before release.
+    public var fingerprint: UInt64 {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        func mix(_ v: Int) { h = (h ^ UInt64(truncatingIfNeeded: v)) &* 0x0000_0100_0000_01B3 }
+        mix(size); mix(perUnit)
+        for list in [regions, stones, givens, solution] { mix(list.count); for v in list { mix(v) } }
+        return h
+    }
     public var sproutCount: Int { size * perUnit }
     @inlinable public func row(_ c: Int) -> Int { c / size }
     @inlinable public func col(_ c: Int) -> Int { c % size }

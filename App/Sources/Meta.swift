@@ -24,8 +24,65 @@ struct Decor: Identifiable {
         Decor(id: "gazebo",     x: 0.73, y: 0.38, w: 0.32, z: 2,  costs: [7, 10, 14]),
         Decor(id: "fence",      x: 0.74, y: 0.82, w: 0.32, z: 9,  costs: [4, 6, 8]),
     ]
-    static func byId(_ id: String) -> Decor? { all.first { $0.id == id } }
+    /// Japanese garden (opens when the cottage garden is fully golden). Sprites decor_japan_<obj>_<stage>.
+    static let japan: [Decor] = [
+        Decor(id: "japan_lantern",  x: 0.17, y: 0.73, w: 0.20, z: 8, costs: [6, 9, 12]),
+        Decor(id: "japan_bridge",   x: 0.28, y: 0.41, w: 0.40, z: 2, costs: [7, 10, 14]),
+        Decor(id: "japan_koi",      x: 0.27, y: 0.56, w: 0.44, z: 4, costs: [8, 11, 15]),
+        Decor(id: "japan_bonsai",   x: 0.82, y: 0.60, w: 0.24, z: 6, costs: [7, 10, 13]),
+        Decor(id: "japan_teahouse", x: 0.72, y: 0.43, w: 0.44, z: 3, costs: [9, 13, 18]),
+        Decor(id: "japan_bamboo",   x: 0.80, y: 0.75, w: 0.28, z: 9, costs: [6, 9, 12]),
+    ]
+    /// Desert oasis (opens after the Japanese garden).
+    static let desert: [Decor] = [
+        Decor(id: "desert_well",   x: 0.30, y: 0.47, w: 0.36, z: 4, costs: [8, 11, 15]),
+        Decor(id: "desert_tent",   x: 0.70, y: 0.40, w: 0.42, z: 2, costs: [9, 13, 17]),
+        Decor(id: "desert_palm",   x: 0.86, y: 0.56, w: 0.30, z: 5, costs: [8, 12, 16]),
+        Decor(id: "desert_cactus", x: 0.22, y: 0.71, w: 0.34, z: 8, costs: [7, 10, 14]),
+        Decor(id: "desert_pots",   x: 0.79, y: 0.74, w: 0.28, z: 9, costs: [7, 10, 13]),
+        Decor(id: "desert_arch",   x: 0.50, y: 0.33, w: 0.30, z: 1, costs: [9, 13, 18]),
+    ]
+    /// Tropical garden (after the desert).
+    static let tropic: [Decor] = [
+        Decor(id: "tropic_waterfall", x: 0.27, y: 0.45, w: 0.42, z: 3, costs: [9, 13, 17]),
+        Decor(id: "tropic_hut",       x: 0.72, y: 0.42, w: 0.40, z: 2, costs: [10, 14, 19]),
+        Decor(id: "tropic_parrot",    x: 0.85, y: 0.62, w: 0.20, z: 6, costs: [8, 11, 15]),
+        Decor(id: "tropic_bananas",   x: 0.18, y: 0.68, w: 0.30, z: 7, costs: [8, 12, 16]),
+        Decor(id: "tropic_lagoon",    x: 0.50, y: 0.36, w: 0.40, z: 1, costs: [9, 13, 18]),
+        Decor(id: "tropic_totem",     x: 0.79, y: 0.75, w: 0.24, z: 9, costs: [8, 11, 15]),
+    ]
+    /// Moonlit garden, the last one.
+    static let moon: [Decor] = [
+        Decor(id: "moon_gate",        x: 0.50, y: 0.33, w: 0.22, z: 1, costs: [10, 14, 19]),
+        Decor(id: "moon_moonwell",    x: 0.29, y: 0.50, w: 0.40, z: 3, costs: [11, 15, 20]),
+        Decor(id: "moon_telescope",   x: 0.75, y: 0.45, w: 0.38, z: 2, costs: [10, 14, 19]),
+        Decor(id: "moon_owlpost",     x: 0.13, y: 0.61, w: 0.20, z: 5, costs: [9, 13, 17]),
+        Decor(id: "moon_swing",       x: 0.80, y: 0.63, w: 0.32, z: 6, costs: [11, 16, 21]),
+        Decor(id: "moon_glowshrooms", x: 0.23, y: 0.76, w: 0.26, z: 8, costs: [9, 13, 17]),
+    ]
+    /// 0-based index of the garden an object belongs to.
+    static func gardenIndex(of id: String) -> Int { Garden.all.firstIndex { $0.decor.contains { $0.id == id } } ?? 0 }
+    static func byId(_ id: String) -> Decor? { Garden.all.lazy.flatMap(\.decor).first { $0.id == id } }
     static var totalCost: Int { all.reduce(0) { $0 + $1.costs.reduce(0, +) } }
+    /// Coins on top of stars only for the last (golden) stage, 40 per star: the first two passes
+    /// through the garden are stars only, so there is no early coin wall (review r2).
+    static func coinCost(stars: Int, stage: Int, garden: Int = 0) -> Int {
+        stage >= 2 ? stars * RC.ints("gold_per_star", count: 5)[min(max(garden, 0), 4)] : 0
+    }
+}
+
+/// Gardens are restored one after another; the next opens when every object of the last one is golden.
+struct Garden {
+    let zone: Zone
+    let decor: [Decor]
+    static let all: [Garden] = [Garden(zone: .cottage, decor: Decor.all), Garden(zone: .japan, decor: Decor.japan),
+                                     Garden(zone: .desert, decor: Decor.desert),
+                                     Garden(zone: .tropic, decor: Decor.tropic),
+                                     Garden(zone: .moon, decor: Decor.moon)]
+    func done(_ d: [String: Int]) -> Bool { decor.allSatisfy { (d[$0.id] ?? 0) >= 3 } }
+    static func done(all d: [String: Int]) -> Bool { all.allSatisfy { $0.done(d) } }
+    /// The garden the player is working on now (the last one once everything is golden).
+    static func current(_ d: [String: Int]) -> Garden { all.first { !$0.done(d) } ?? all[all.count - 1] }
 }
 
 enum Rarity: Int, CaseIterable, Codable {
@@ -98,46 +155,14 @@ enum Streak {
     static func multiplier(_ s: Int) -> Double { [1.0, 1.0, 1.25, 1.5, 2.0][tier(s)] }
 }
 
-/// «Flower Race»: 24-hour race up 12 steps against four bot gardeners. Each new level won = one step.
-struct RaceState: Codable, Equatable {
-    var startedAt: Double
-    var endsAt: Double
-    var player = 0
-    var bots: [Bot]
-    var claimed = false
-    var place: Int? = nil       // finishing place, 1-based, once the player reaches the top
-
-    struct Bot: Codable, Equatable { var name: String; var guest: String; var pace: Double; var steps = 0 }
-    static let goal = 12
-
-    var active: Bool { !claimed && Date().timeIntervalSince1970 < endsAt && place == nil }
-
-    static func start(now: Date) -> RaceState {
-        var rng = SplitMix64(seed: UInt64(now.timeIntervalSince1970))
-        let guests = ["bunny", "fox", "squirrel", "frog", "owl", "duckling", "kitten", "robin"]
-        var g = guests; rng.shuffle(&g)
-        // Bots finish in 5–20 hours; one is always fast so the race feels alive.
-        let paces = [5.5, 9.0, 13.0, 19.0].map { $0 + Double(rng.next() % 30) / 10 }
-        let bots = zip(g.prefix(4), paces).map { Bot(name: $0.0, guest: "guest_\($0.0)", pace: $0.1) }
-        let t = now.timeIntervalSince1970
-        return RaceState(startedAt: t, endsAt: t + 24 * 3600, bots: bots)
+/// Race prizes (the race itself is `RaceState` in BloomCore).
+extension RaceState {
+    static var firstPrize: (coins: Int, dew: Int, seeds: Int) { prize(place: 1) }
+    /// Coins and dew by place come from Remote Config (shipped: 500/300/180/80 and 10/5/3/0); a seed for the top two.
+    static func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
+        let i = min(max(place, 1), 4) - 1
+        return (RC.ints("race_coins", count: 4)[i], RC.ints("race_dew", count: 4)[i], place <= 2 ? 1 : 0)
     }
-
-    /// Bot progress follows the clock (deterministic, so it is the same after a relaunch).
-    mutating func tick(now: Date = Date()) {
-        let hours = (min(now.timeIntervalSince1970, endsAt) - startedAt) / 3600
-        for i in bots.indices { bots[i].steps = min(RaceState.goal, Int(Double(RaceState.goal) * hours / bots[i].pace)) }
-    }
-
-    mutating func addPlayerWin() {
-        tick()
-        player = min(RaceState.goal, player + 1)
-        if player >= RaceState.goal && place == nil { place = 1 + bots.filter { $0.steps >= RaceState.goal }.count }
-    }
-
-    func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) {
-        switch place { case 1: return (600, 20, 2); case 2: return (350, 10, 1); case 3: return (200, 5, 1); default: return (80, 0, 0) }
-    }
-
-    mutating func debugFill() { player = 7; bots[0].steps = 9; bots[1].steps = 6; bots[2].steps = 4; bots[3].steps = 2 }
+    /// A race the player never ran pays nothing (it used to pay the 4th-place coins for zero levels).
+    func prize(place: Int) -> (coins: Int, dew: Int, seeds: Int) { player == 0 ? (0, 0, 0) : RaceState.prize(place: place) }
 }

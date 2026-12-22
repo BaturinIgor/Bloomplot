@@ -1,0 +1,379 @@
+{
+  "prefix": "com.dawnwell.bloomplot.",
+  "iaps": [
+    {
+      "productId": "com.dawnwell.bloomplot.starter",
+      "ref": "starter",
+      "type": "CONSUMABLE",
+      "usd": "1.99",
+      "locs": {
+        "en-US": {
+          "name": "Starter pack",
+          "description": "Coins, dew and 3 of each booster"
+        },
+        "ru": {
+          "name": "Набор новичка",
+          "description": "Монеты, роса и по 3 бустера"
+        },
+        "de-DE": {
+          "name": "Startpaket",
+          "description": "Münzen, Tau und je 3 Booster"
+        },
+        "fr-FR": {
+          "name": "Pack de départ",
+          "description": "Pièces, rosée et 3 bonus de chaque"
+        },
+        "es-ES": {
+          "name": "Pack inicial",
+          "description": "Monedas, rocío y 3 de cada potenciador"
+        },
+        "pt-BR": {
+          "name": "Pacote inicial",
+          "description": "Moedas, orvalho e 3 de cada reforço"
+        },
+        "ja": {
+          "name": "スターターパック",
+          "description": "コイン、しずく、ブースター各3個"
+        },
+        "ko": {
+          "name": "스타터 팩",
+          "description": "코인, 이슬, 부스터 각 3개"
+        },
+        "zh-Hans": {
+          "name": "新手礼包",
+          "description": "金币、露水和各3个道具"
+        },
+        "zh-Hant": {
+          "name": "新手禮包",
+          "description": "金幣、露水和各3個道具"
+        }
+      }
+    },
+    {
+      "productId": "com.dawnwell.bloomplot.coins_s",
+      "ref": "coins_s",
+      "type": "CONSUMABLE",
+      "usd": "0.99",
+      "locs": {
+        "en-US": {
+          "name": "600 coins",
+          "description": "A bag of 600 coins"
+        },
+        "ru": {
+          "name": "600 монет",
+          "description": "Мешочек: 600 монет"
+        },
+        "de-DE": {
+          "name": "600 Münzen",
+          "description": "Ein Beutel mit 600 Münzen"
+        },
+        "fr-FR": {
+          "name": "600 pièces",
+          "description": "Un sac de 600 pièces"
+        },
+        "es-ES": {
+          "name": "600 monedas",
+          "description": "Una bolsa de 600 monedas"
+        },
+        "pt-BR": {
+          "name": "600 moedas",
+          "description": "Um saco com 600 moedas"
+        },
+        "ja": {
+          "name": "コイン600枚",
+          "description": "コイン600枚の袋"
+        },
+        "ko": {
+          "name": "코인 600개",
+          "description": "코인 600개 주머니"
+        },
+        "zh-Hans": {
+          "name": "600金币",
+          "description": "一袋600金币"
+        },
+        "zh-Hant": {
+          "name": "600金幣",
+          "description": "一袋600金幣"
+        }
+      }
+    },
+    {
+      "productId": "com.dawnwell.bloomplot.coins_m",
+      "ref": "coins_m",
+      "type": "CONSUMABLE",
+      "usd": "4.99",
+      "locs": {
+        "en-US": {
+          "name": "3500 coins",
+          "description": "A bag of 3500 coins"
+        },
+        "ru": {
+          "name": "3500 монет",
+          "description": "Мешочек: 3500 монет"
+        },
+        "de-DE": {
+          "name": "3500 Münzen",
+          "description": "Ein Beutel mit 3500 Münzen"
+        },
+        "fr-FR": {
+          "name": "3500 pièces",
+          "description": "Un sac de 3500 pièces"
+        },
+        "es-ES": {
+          "name": "3500 monedas",
+          "description": "Una bolsa de 3500 monedas"
+        },
+        "pt-BR": {
+          "name": "3500 moedas",
+          "description": "Um saco com 3500 moedas"
+        },
+        "ja": {
+          "name": "コイン3500枚",
+          "description": "コイン3500枚の袋"
+        },
+        "ko": {
+          "name": "코인 3500개",
+          "description": "코인 3500개 주머니"
+        },
+        "zh-Hans": {
+          "name": "3500金币",
+          "description": "一袋3500金币"
+        },
+        "zh-Hant": {
+          "name": "3500金幣",
+          "description": "一袋3500金幣"
+        }
+      }
+    },
+    {
+      "productId": "com.dawnwell.bloomplot.coins_l",
+      "ref": "coins_l",
+      "type": "CONSUMABLE",
+      "usd": "9.99",
+      "locs": {
+        "en-US": {
+          "name": "8000 coins",
+          "description": "A bag of 8000 coins"
+        },
+        "ru": {
+          "name": "8000 монет",
+          "description": "Мешочек: 8000 монет"
+        },
+        "de-DE": {
+          "name": "8000 Münzen",
+          "description": "Ein Beutel mit 8000 Münzen"
+        },
+        "fr-FR": {
+          "name": "8000 pièces",
+          "description": "Un sac de 8000 pièces"
+        },
+        "es-ES": {
+          "name": "8000 monedas",
+          "description": "Una bolsa de 8000 monedas"
+        },
+        "pt-BR": {
+          "name": "8000 moedas",
+          "description": "Um saco com 8000 moedas"
+        },
+        "ja": {
+          "name": "コイン8000枚",
+          "description": "コイン8000枚の袋"
+        },
+        "ko": {
+          "name": "코인 8000개",
+          "description": "코인 8000개 주머니"
+        },
+        "zh-Hans": {
+          "name": "8000金币",
+          "description": "一袋8000金币"
+        },
+        "zh-Hant": {
+          "name": "8000金幣",
+          "description": "一袋8000金幣"
+        }
+      }
+    },
+    {
+      "productId": "com.dawnwell.bloomplot.dew_s",
+      "ref": "dew_s",
+      "type": "CONSUMABLE",
+      "usd": "1.99",
+      "locs": {
+        "en-US": {
+          "name": "40 dew drops",
+          "description": "Dew for magic watering cans"
+        },
+        "ru": {
+          "name": "40 капель росы",
+          "description": "Роса для волшебной лейки"
+        },
+        "de-DE": {
+          "name": "40 Tautropfen",
+          "description": "Tau für magische Gießkannen"
+        },
+        "fr-FR": {
+          "name": "40 gouttes de rosée",
+          "description": "Rosée pour arrosoirs magiques"
+        },
+        "es-ES": {
+          "name": "40 gotas de rocío",
+          "description": "Rocío para regaderas mágicas"
+        },
+        "pt-BR": {
+          "name": "40 gotas de orvalho",
+          "description": "Orvalho para regadores mágicos"
+        },
+        "ja": {
+          "name": "しずく40個",
+          "description": "魔法のじょうろ用のしずく"
+        },
+        "ko": {
+          "name": "이슬 40방울",
+          "description": "마법 물뿌리개용 이슬"
+        },
+        "zh-Hans": {
+          "name": "40滴露水",
+          "description": "用于魔法水壶的露水"
+        },
+        "zh-Hant": {
+          "name": "40滴露水",
+          "description": "用於魔法水壺的露水"
+        }
+      }
+    },
+    {
+      "productId": "com.dawnwell.bloomplot.dew_m",
+      "ref": "dew_m",
+      "type": "CONSUMABLE",
+      "usd": "4.99",
+      "locs": {
+        "en-US": {
+          "name": "120 dew drops",
+          "description": "Dew for magic watering cans"
+        },
+        "ru": {
+          "name": "120 капель росы",
+          "description": "Роса для волшебной лейки"
+        },
+        "de-DE": {
+          "name": "120 Tautropfen",
+          "description": "Tau für magische Gießkannen"
+        },
+        "fr-FR": {
+          "name": "120 gouttes de rosée",
+          "description": "Rosée pour arrosoirs magiques"
+        },
+        "es-ES": {
+          "name": "120 gotas de rocío",
+          "description": "Rocío para regaderas mágicas"
+        },
+        "pt-BR": {
+          "name": "120 gotas de orvalho",
+          "description": "Orvalho para regadores mágicos"
+        },
+        "ja": {
+          "name": "しずく120個",
+          "description": "魔法のじょうろ用のしずく"
+        },
+        "ko": {
+          "name": "이슬 120방울",
+          "description": "마법 물뿌리개용 이슬"
+        },
+        "zh-Hans": {
+          "name": "120滴露水",
+          "description": "用于魔法水壶的露水"
+        },
+        "zh-Hant": {
+          "name": "120滴露水",
+          "description": "用於魔法水壺的露水"
+        }
+      }
+    },
+    {
+      "productId": "com.dawnwell.bloomplot.dew_l",
+      "ref": "dew_l",
+      "type": "CONSUMABLE",
+      "usd": "19.99",
+      "locs": {
+        "en-US": {
+          "name": "600 dew drops",
+          "description": "Dew for magic watering cans"
+        },
+        "ru": {
+          "name": "600 капель росы",
+          "description": "Роса для волшебной лейки"
+        },
+        "de-DE": {
+          "name": "600 Tautropfen",
+          "description": "Tau für magische Gießkannen"
+        },
+        "fr-FR": {
+          "name": "600 gouttes de rosée",
+          "description": "Rosée pour arrosoirs magiques"
+        },
+        "es-ES": {
+          "name": "600 gotas de rocío",
+          "description": "Rocío para regaderas mágicas"
+        },
+        "pt-BR": {
+          "name": "600 gotas de orvalho",
+          "description": "Orvalho para regadores mágicos"
+        },
+        "ja": {
+          "name": "しずく600個",
+          "description": "魔法のじょうろ用のしずく"
+        },
+        "ko": {
+          "name": "이슬 600방울",
+          "description": "마법 물뿌리개용 이슬"
+        },
+        "zh-Hans": {
+          "name": "600滴露水",
+          "description": "用于魔法水壶的露水"
+        },
+        "zh-Hant": {
+          "name": "600滴露水",
+          "description": "用於魔法水壺的露水"
+        }
+      }
+    }
+  ],
+  "subscriptions": [],
+  "leaderboards": [
+    {
+      "vendorId": "com.dawnwell.bloomplot.lb.stars",
+      "ref": "lb.stars",
+      "weekly": false,
+      "names": {
+        "en-US": "Garden stars",
+        "ru": "Звёзды сада",
+        "de-DE": "Gartensterne",
+        "fr-FR": "Étoiles du jardin",
+        "es-ES": "Estrellas del jardín",
+        "pt-BR": "Estrelas do jardim",
+        "ja": "庭の星",
+        "ko": "정원 별",
+        "zh-Hans": "花园星星",
+        "zh-Hant": "花園星星"
+      }
+    },
+    {
+      "vendorId": "com.dawnwell.bloomplot.lb.streak",
+      "ref": "lb.streak",
+      "weekly": false,
+      "names": {
+        "en-US": "Best clean streak",
+        "ru": "Лучшая серия без ошибок",
+        "de-DE": "Beste fehlerfreie Serie",
+        "fr-FR": "Meilleure série sans faute",
+        "es-ES": "Mejor racha perfecta",
+        "pt-BR": "Melhor sequência perfeita",
+        "ja": "ノーミス最高記録",
+        "ko": "최고 무실수 연속",
+        "zh-Hans": "最佳零失误连胜",
+        "zh-Hant": "最佳零失誤連勝"
+      }
+    }
+  ],
+  "achievements": []
+}

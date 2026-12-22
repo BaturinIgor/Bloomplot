@@ -16,7 +16,21 @@ enum Analytics {
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil,
               FirebaseApp.app() == nil else { return }
         FirebaseApp.configure()
+        #if canImport(FirebaseAnalytics)
+        // Consent mode v2: nothing is stored until the consent step (Google UMP) has run;
+        // ad storage/personalisation stay denied for good (ads are npa=1, no ATT).
+        FirebaseAnalytics.Analytics.setConsent([.analyticsStorage: .denied, .adStorage: .denied,
+                                                .adUserData: .denied, .adPersonalization: .denied])
+        #endif
         enabled = true
+        #endif
+    }
+
+    /// Called once the consent step is done: analytics storage on only where consent was given or isn't required.
+    static func setAnalyticsConsent(_ granted: Bool) {
+        guard enabled else { return }
+        #if canImport(FirebaseAnalytics)
+        FirebaseAnalytics.Analytics.setConsent([.analyticsStorage: granted ? .granted : .denied])
         #endif
     }
 

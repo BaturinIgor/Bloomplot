@@ -4,3 +4,5 @@
 DerivedData/
 .DS_Store
 App/Resources/Secrets/GoogleService-Info.plist
+__pycache__/
+App/Resources/Boards/levels.json

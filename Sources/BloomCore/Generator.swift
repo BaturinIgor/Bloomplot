@@ -21,7 +21,7 @@ public struct GeneratorConfig: Codable, Hashable, Sendable {
     }
 }
 
-public struct GeneratedPuzzle: Sendable {
+public struct GeneratedPuzzle: Codable, Sendable {
     public var puzzle: Puzzle
     public var grade: Grade
     public var attempts: Int
@@ -44,7 +44,7 @@ public enum Generator {
             // Too hard or needs guessing: plant golden sprouts until it fits.
             if cfg.allowGivens {
                 var tries = 0
-                while (!grade.solvedByLogic || grade.hardest > cfg.maxTechnique || grade.score > cfg.maxScore) && tries < cfg.size / 2 + 1 {
+                while (!grade.solvedByLogic || grade.hardest > cfg.maxTechnique || grade.score > cfg.maxScore) && tries < cfg.size * cfg.perUnit / 3 + 1 {
                     let free = p.solution.filter { !p.givens.contains($0) }
                     guard !free.isEmpty else { break }
                     p.givens = (p.givens + [rng.pick(free)]).sorted()
@@ -149,7 +149,11 @@ public enum Generator {
             sizes[choice.0] += 1
             left -= 1
         }
-        if cfg.perUnit == 1 { return owner }
+        if cfg.perUnit == 1 {
+            // No tiny beds on bigger boards (a 1-cell bed gives its flower away): ≥2 cells on 6–7, ≥3 on 8+.
+            let minBed = n < 6 ? 0 : n < 8 ? 2 : 3
+            return (sizes.min() ?? 0) < minBed ? nil : owner
+        }
 
         // Pair up 2n small beds into n beds.
         let m = seeds.count

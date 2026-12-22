@@ -14,18 +14,34 @@ enum Diag {
     private static var timer: DispatchSourceTimer?
     static let key = "diag_hang"
 
-    static var report: String? { UserDefaults.standard.string(forKey: key) }
+    /// Hangs of 3 s and more, then the slow steps of a tap (ms), if any.
+    static var report: String? {
+        let parts = [UserDefaults.standard.string(forKey: key), UserDefaults.standard.string(forKey: key + "_slow").map { "slow: " + $0 }].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " || ")
+    }
 
     /// A step of the game's own logic.
     static func mark(_ s: String) {
-        lock.lock(); trail.append(s); if trail.count > 4 { trail.removeFirst() }
+        lock.lock()
+        // Steps of one tap run back to back on the main thread: a long gap between two of them names the slow step.
+        let t = Date(), gap = t.timeIntervalSince(lastMarkAt) * 1000
+        let chain = { (n: String) in n.hasPrefix("tap") || n.hasPrefix("win") || n.hasPrefix("fin") }
+        if let prev = trail.last, gap > 60, gap < 60_000, chain(prev), chain(s), s != "tap0" {
+            slow.append(String(format: "%@-%@=%.0f", prev, s, gap)); if slow.count > 6 { slow.removeFirst() }
+            UserDefaults.standard.set(slow.joined(separator: ","), forKey: key + "_slow")
+        }
+        lastMarkAt = t
+        trail.append(s); if trail.count > 4 { trail.removeFirst() }
         crumb = trail.joined(separator: ">"); bodies = [:]; lock.unlock()
     }
     private static var trail: [String] = []
+    private static var slow: [String] = []
+    private static var lastMarkAt = Date()
     /// The trail and the body counts right now, without spaces (the perf run puts it beside a long frame).
     static var now: String {
         lock.lock(); defer { lock.unlock() }
         return crumb + "/" + bodies.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined(separator: ",")
+            + (slow.isEmpty ? "" : "/slow:" + slow.joined(separator: ","))
     }
     /// A view body ran (a render loop shows as a huge count since the last mark).
     static func body(_ s: String) { lock.lock(); bodies[s, default: 0] += 1; lock.unlock() }

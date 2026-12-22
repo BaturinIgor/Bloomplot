@@ -54,8 +54,8 @@ final class PerfProbe: NSObject {
         peakMB = max(peakMB, Self.footprintMB())
         let wall = Date().timeIntervalSince(startWall)
         let cpu = (Self.cpuSeconds() - startCPU) / max(0.1, wall) * 100
-        let text = String(format: "scene=%@ seconds=%.1f frames=%d fps=%.1f hitches=%d freezes=%d worst_ms=%.0f cpu_pct=%.0f peak_mb=%.0f juice=%@ %@ long=[%@]\n",
-                          Launch.value("-screen") ?? "?", wall, frames, Double(frames) / max(0.1, wall), hitches, freezes, worst, cpu, peakMB, Juice.on ? "on" : "off", note, bigAt.joined(separator: " "))
+        let text = String(format: "scene=%@ seconds=%.1f frames=%d fps=%.1f hitches=%d freezes=%d worst_ms=%.0f cpu_pct=%.0f peak_mb=%.0f juice=%@ %@ long=[%@] diag=%@\n",
+                          Launch.value("-screen") ?? "?", wall, frames, Double(frames) / max(0.1, wall), hitches, freezes, worst, cpu, peakMB, Juice.on ? "on" : "off", note, bigAt.joined(separator: " "), Diag.now)
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("perf.txt")
         try? text.write(to: url, atomically: true, encoding: .utf8)
         print("PERF " + text)

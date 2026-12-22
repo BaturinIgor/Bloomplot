@@ -86,7 +86,9 @@ enum LevelCache {
     private static var pending: Set<Int> = []
     private static let lock = NSLock()
     static var lastTiming = "-"
-    private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .utility)
+    // Not .utility: a level the player opens may wait on this queue for its own prefetch, and right after
+    // launch the system starves utility work for seconds.
+    private static let queue = DispatchQueue(label: "bloomplot.levels", qos: .userInitiated)
 
     /// Cache key: levels as they are, today's daily as a negative date code (never stale after midnight).
     private static func key(_ level: Int) -> Int {
